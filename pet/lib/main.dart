@@ -10,6 +10,7 @@ import 'reused_motion.dart';
 import 'reused_layout.dart';
 import 'photo_avatar.dart';
 import 'avatar_editor.dart';
+import 'portrait_crop.dart';
 import 'pet_presets.dart';
 import 'pet_roles.dart';
 import 'pet_activities.dart';
@@ -154,7 +155,10 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     try {
       final file=File(path);
       if(await file.length()>20*1024*1024) throw const FormatException('Image too large');
-      final avatar=await PhotoAvatar.fromBytes(await file.readAsBytes());
+      final bytes=await file.readAsBytes();
+      if(!mounted)return;
+      final avatar=await Navigator.of(context).push<PhotoAvatar>(MaterialPageRoute(builder:(_)=>PortraitCropPage(bytes:bytes)));
+      if(avatar==null)return;
       if(mounted) {setState(()=>photo=avatar);await saveAvatar();record(DiagnosticComponent.runtime,DiagnosticEvent.completed);}
     } catch (_) {
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to decode image')));
