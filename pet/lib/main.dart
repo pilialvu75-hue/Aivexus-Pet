@@ -10,6 +10,7 @@ import 'reused_motion.dart';
 import 'reused_layout.dart';
 import 'photo_avatar.dart';
 import 'avatar_editor.dart';
+import 'pet_presets.dart';
 import 'package:aivexus_original_diagnostics/aivexus_original_diagnostics.dart';
 import 'pet_updater.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -130,6 +131,11 @@ class _PetHomeState extends State<PetHome> {
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to decode image')));
     }
   }
+  Future<void> choosePreset() async {
+    final selected=await Navigator.of(context).push<PhotoAvatar>(MaterialPageRoute(
+      builder:(_)=>PresetPicker(style:style)));
+    if(selected!=null&&mounted){setState(()=>photo=selected);await saveAvatar();}
+  }
   Future<void> editAvatar() async {
     final current=photo;
     if(current==null)return;
@@ -189,6 +195,7 @@ class _PetHomeState extends State<PetHome> {
       if(photo!=null) DropdownButton<AvatarStyle>(value:style,items:AvatarStyle.values.map((s)=>DropdownMenuItem(value:s,child:Text(s.name))).toList(),onChanged:(s){if(s!=null){setState(()=>style=s);unawaited(saveAvatar());}}),
       Row(mainAxisAlignment: MainAxisAlignment.center,children:[
         if(photo!=null) IconButton(tooltip:'Customize avatar',onPressed:editAvatar,icon:const Icon(Icons.tune)),
+        IconButton(tooltip:'Preset characters',onPressed:avatarReady?choosePreset:null,icon:const Icon(Icons.groups)),
         IconButton(tooltip:'Import photo',onPressed:avatarReady?importPhoto:null,icon:const Icon(Icons.add_photo_alternate)),
         IconButton(tooltip:'Restore sheep',onPressed:avatarReady?(){setState(()=>photo=null);unawaited(saveAvatar());}:null,icon:const Icon(Icons.pets)),
         IconButton(tooltip:'Sound',onPressed:()=>setState(()=>sound=!sound),icon:Icon(sound?Icons.volume_up:Icons.volume_off)),
