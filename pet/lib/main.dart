@@ -67,7 +67,21 @@ class _PetHomeState extends State<PetHome> {
         style=AvatarStyle.values.firstWhere((s)=>s.name==savedStyle,orElse:()=>AvatarStyle.chibi);
         avatarReady=true;
       });
+      await syncWindowsAvatar();
     } catch (_) {if(mounted)setState(()=>avatarReady=true);}
+  }
+  Future<void> syncWindowsAvatar() async {
+    if(!Platform.isWindows) return;
+    final root=Platform.environment['LOCALAPPDATA'];
+    if(root==null) return;
+    final dir=Directory('$root\\AIVEXUS Pet');
+    await dir.create(recursive:true);
+    final f=File('${dir.path}\\avatar-rig.txt');
+    final a=photo;
+    if(a==null){if(await f.exists()) await f.delete();return;}
+    final tmp=File('${f.path}.tmp');
+    await tmp.writeAsString('${a.skin.toARGB32()} ${a.hair.toARGB32()} ${a.outfit.toARGB32()} ${style.index}',flush:true);
+    await tmp.rename(f.path);
   }
   Future<void> saveAvatar() async {
     final avatar=photo;
@@ -77,6 +91,7 @@ class _PetHomeState extends State<PetHome> {
       if(avatar==null) {await p.remove('pet.avatar.colors');}
       else {await p.setStringList('pet.avatar.colors',[avatar.skin,avatar.hair,avatar.outfit].map((c)=>c.toARGB32().toString()).toList());}
       await p.setString('pet.avatar.style',selected);
+      await syncWindowsAvatar();
     } catch (_) {if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to save avatar')));}
   }
   Future<void> importPhoto() async {

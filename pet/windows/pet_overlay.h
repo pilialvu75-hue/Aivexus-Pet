@@ -3,6 +3,9 @@
 #include <shellapi.h>
 #include <algorithm>
 #include <cmath>
+#include <fstream>
+#include <filesystem>
+#include <cstdint>
 
 namespace pet {
 inline HWND overlay = nullptr;
@@ -24,6 +27,19 @@ inline BOOL CALLBACK FindSurface(HWND h, LPARAM data) {
       r.top-size >= y-12 && r.top-size < *best) *best=r.top-size;
   return TRUE;
 }
+inline bool custom=false;
+inline COLORREF skin{},hair{},outfit{};
+inline unsigned style=0;
+inline void ReadAvatar(){
+  wchar_t root[32768]{};
+  const DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",root,32768);
+  if(!n||n>=32768){custom=false;return;}
+  std::ifstream input(std::filesystem::path(root)/L"AIVEXUS Pet"/L"avatar-rig.txt");
+  uint32_t a{},b{},c{}; unsigned d{};
+  if(!(input>>a>>b>>c>>d)||d>2){custom=false;return;}
+  auto rgb=[](uint32_t v){return RGB((v>>16)&255,(v>>8)&255,v&255);};
+  skin=rgb(a);hair=rgb(b);outfit=rgb(c);style=d;custom=true;
+}
 inline void Draw(HWND h) {
   HDC screen=GetDC(nullptr), dc=CreateCompatibleDC(screen);
   HBITMAP bitmap=CreateCompatibleBitmap(screen,size,size);
@@ -36,17 +52,32 @@ inline void Draw(HWND h) {
     if(dir<0){int t=a;a=size-c;c=size-t;}
     Ellipse(dc,a,b,c,d);SelectObject(dc,pen);SelectObject(dc,prev);DeleteObject(brush);
   };
+  if(custom){
+    int step=int(std::sin(phase)*5);
+    ellipse(35,68,44,90+step,hair);ellipse(52,68,61,90-step,hair);
+    ellipse(25,52,36,73-step,skin);ellipse(60,52,71,73+step,skin);
+    ellipse(31,46,65,77,outfit);
+    const int radius=style==0?29:25;
+    ellipse(48-radius,29-radius,48+radius,29+radius,hair);
+    ellipse(48-int(radius*.825),34-int(radius*.76),48+int(radius*.825),34+int(radius*.76),skin);
+    ellipse(36,29,42,39,RGB(36,32,44));ellipse(54,29,60,39,RGB(36,32,44));
+    ellipse(44,42,52,45,RGB(105,65,60));
+    if(style==2){for(int j=17;j<47;j+=5)for(int i=32;i<65;i+=6)if((i-48)*(i-48)+(j-31)*(j-31)<361)ellipse(i,j,i+3,j+2,RGB(220,210,190));}
+  }else{
   for(int i=0;i<4;i++){int a=22+i*13;int step=int(std::sin(phase+i)*5);ellipse(a,60,a+9,82+step,RGB(69,60,72));}
   ellipse(5,29,43,68,RGB(245,234,213));ellipse(20,17,58,56,RGB(245,234,213));
   ellipse(39,19,77,58,RGB(245,234,213));ellipse(47,32,85,71,RGB(245,234,213));
   ellipse(21,37,59,76,RGB(245,234,213));ellipse(4,39,42,77,RGB(245,234,213));
   ellipse(60,40,90,74,RGB(69,60,72));ellipse(74,48,84,58,RGB(255,255,255));ellipse(79,50,83,56,RGB(0,0,0));
+  }
   HDC target=GetDC(h);BitBlt(target,0,0,size,size,dc,0,0,SRCCOPY);ReleaseDC(h,target);
   SelectObject(dc,old);DeleteObject(bitmap);DeleteDC(dc);ReleaseDC(nullptr,screen);
 }
 inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
   switch(msg) {
     case WM_TIMER:{
+      static unsigned ticks=0;
+      if(++ticks%25==1){ReadAvatar();if(paused)Draw(h);}
       if(paused||dragging)return 0;
       RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
       HWND fg=GetForegroundWindow();RECT fr{};MONITORINFO mi{sizeof(mi)};
