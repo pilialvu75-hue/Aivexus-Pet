@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'package:flutter/services.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'pet_motion.dart';
@@ -32,6 +34,15 @@ class _PetHomeState extends State<PetHome> {
   }
   @override
   void dispose() {timer?.cancel(); super.dispose();}
+  Future<void> overlay(String method) async {
+    try {
+      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method);
+      if (!mounted) return;
+      if (ok == false) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Allow overlay, then press Start again.')));
+    } on PlatformException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+    }
+  }
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('AIVEXUS Pet · beta')),
@@ -48,6 +59,10 @@ class _PetHomeState extends State<PetHome> {
         ]);
       })),
       Text(motion.action.name),
+      if (Platform.isAndroid) Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        TextButton(onPressed: () => overlay('start'), child: const Text('Start overlay')),
+        TextButton(onPressed: () => overlay('stop'), child: const Text('Stop overlay')),
+      ]),
       Row(mainAxisAlignment: MainAxisAlignment.center,children:[
         IconButton(tooltip:'Pause / Resume', onPressed:()=>setState(()=>motion.paused=!motion.paused),
           icon:Icon(motion.paused?Icons.play_arrow:Icons.pause)),
