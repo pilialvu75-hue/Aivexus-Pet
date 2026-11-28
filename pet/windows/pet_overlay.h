@@ -1,6 +1,7 @@
 #pragma once
 #include <windows.h>
 #include <shellapi.h>
+#include <mmsystem.h>
 #include <algorithm>
 #include <cmath>
 #include <fstream>
@@ -63,8 +64,10 @@ inline bool EffectsEnabled(){
   std::ifstream input(std::filesystem::path(root)/L"AIVEXUS Pet"/L"effects.txt");
   int value=0;return bool(input>>value)&&value==1;
 }
+inline void PlayPetEffect(){if(!EffectsEnabled())return;if(custom)MessageBeep(MB_OK);else PlaySoundW(MAKEINTRESOURCEW(701),GetModuleHandleW(nullptr),SND_RESOURCE|SND_ASYNC|SND_NODEFAULT);}
 inline void ClearProp(){if(prop){DestroyWindow(prop);prop=nullptr;}propTicks=0;}
 inline void Silence(){
+  PlaySoundW(nullptr,nullptr,0);
   ClearProp();
   if(bubble){DestroyWindow(bubble);bubble=nullptr;}
   if(speech)speech->Speak(nullptr,SPF_ASYNC|SPF_PURGEBEFORESPEAK,nullptr);
@@ -212,7 +215,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(splash)--splash;
       if(landingTicks)--landingTicks;
       if(propTicks&&!--propTicks)ClearProp();
-      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=unsigned(rng()%5);restTicks=routine==0?100:routine==3?90:45;wet=false;}
+      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=unsigned(rng()%5);restTicks=routine==0?100:routine==3?90:45;wet=false;if(!custom&&routine==3)PlayPetEffect();}
       if(restTicks){
         --restTicks;
         if(routine%3==1&&restTicks%9==0)dir=-dir;
@@ -231,7 +234,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_SETCURSOR:if(LOWORD(lp)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_HAND));return TRUE;}break;
     case WM_LBUTTONDOWN:ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;SetCapture(h);return 0;
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}return 0;
-    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){jumping=true;vy=moved?0:-17;if(!moved&&EffectsEnabled())MessageBeep(MB_OK);}return 0;
+    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){jumping=true;vy=moved?0:-17;if(!moved)PlayPetEffect();}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
     case WM_PAINT:{PAINTSTRUCT ps{};BeginPaint(h,&ps);EndPaint(h,&ps);Draw(h);return 0;}
     case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");AppendMenuW(menu,MF_STRING,3,L"Talk");SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused)Silence();}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk(); }return 0;

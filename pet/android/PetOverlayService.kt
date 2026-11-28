@@ -4,6 +4,7 @@ import android.app.*
 import android.content.*
 import android.graphics.*
 import android.media.AudioManager
+import android.media.MediaPlayer
 import android.speech.tts.TextToSpeech
 import android.widget.TextView
 import android.graphics.drawable.GradientDrawable
@@ -103,6 +104,7 @@ class PetOverlayService : Service() {
         bubble=null
     }
     private fun silence(){
+        stopBleat()
         dialogueGeneration++
         hideBubble()
         speech?.stop()
@@ -161,9 +163,18 @@ class PetOverlayService : Service() {
             }
         }
     }
+    private var bleatPlayer: MediaPlayer?=null
+    private fun stopBleat(){bleatPlayer?.release();bleatPlayer=null}
     private fun playJumpEffect(){
         if(getSharedPreferences("pet_native_settings",MODE_PRIVATE).getBoolean("effects",false)){
-            (getSystemService(AUDIO_SERVICE) as AudioManager).playSoundEffect(AudioManager.FX_KEY_CLICK)
+            if(custom){(getSystemService(AUDIO_SERVICE) as AudioManager).playSoundEffect(AudioManager.FX_KEY_CLICK);return}
+            stopBleat()
+            try {
+                val player=MediaPlayer.create(this,R.raw.pet_bleat) ?: return
+                bleatPlayer=player
+                player.setOnCompletionListener { if(bleatPlayer===it)stopBleat() }
+                player.start()
+            } catch(_:Exception){stopBleat()}
         }
     }
     private var custom = false
@@ -197,7 +208,7 @@ class PetOverlayService : Service() {
                 if(obstacleTicks>0&&--obstacleTicks==0)clearObstacle()
                 if(splash>0)splash--
                 if(landingTicks>0)landingTicks--
-                if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=kotlin.random.Random.nextInt(5);restTicks=if(routine==0)100 else if(routine==3)90 else 45;wet=false}
+                if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=kotlin.random.Random.nextInt(5);restTicks=if(routine==0)100 else if(routine==3)90 else 45;wet=false;if(!custom&&routine==3)playJumpEffect()}
                 if(restTicks>0){
                     restTicks--
                     if(routine%3==1&&restTicks%9==0)direction=-direction
