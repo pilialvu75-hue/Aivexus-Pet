@@ -12,6 +12,7 @@ import 'reused_layout.dart';
 import 'photo_avatar.dart';
 import 'avatar_editor.dart';
 import 'portrait_crop.dart';
+import 'pet_export.dart';
 import 'pet_presets.dart';
 import 'pet_roles.dart';
 import 'pet_activities.dart';
@@ -186,6 +187,38 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
       builder:(_)=>AvatarEditor(initial:current,style:style)));
     if(edited!=null&&mounted){setState(()=>photo=edited);await saveAvatar();}
   }
+  bool exporting=false;
+  String exportLabel(List<String> labels){
+    final i=['it','fr','en','es'].indexOf(Localizations.localeOf(context).languageCode);
+    return labels[i<0?2:i];
+  }
+  Future<void> exportCharacter() async {
+    if(exporting)return;
+    final avatar=photo;
+    final selectedStyle=style;
+    final options=await showDialog<(int,bool)>(context:context,builder:(dialogContext){
+      int pixels=512;
+      bool transparent=true;
+      return StatefulBuilder(builder:(context,change)=>AlertDialog(
+        title:Text(exportLabel(['Esporta PNG','Exporter PNG','Export PNG','Exportar PNG'])),
+        content:Column(mainAxisSize:MainAxisSize.min,children:[
+          DropdownButton<int>(value:pixels,items:[for(final n in [512,1024,2048])DropdownMenuItem(value:n,child:Text('$n × $n'))],onChanged:(v){if(v!=null)change(()=>pixels=v);}),
+          SwitchListTile(contentPadding:EdgeInsets.zero,title:Text(exportLabel(['Sfondo trasparente','Fond transparent','Transparent background','Fondo transparente'])),value:transparent,onChanged:(v)=>change(()=>transparent=v)),
+        ]),
+        actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext),child:Text(MaterialLocalizations.of(context).cancelButtonLabel)),FilledButton(onPressed:()=>Navigator.pop(dialogContext,(pixels,transparent)),child:Text(exportLabel(['Esporta','Exporter','Export','Exportar'])))],
+      ));
+    });
+    if(options==null||!mounted)return;
+    setState(()=>exporting=true);
+    try{
+      final painter=avatar==null?SheepPainter(500,PetAction.walk):AvatarPainter(avatar,selectedStyle,500,PetAction.walk);
+      final bytes=await renderPetPng(painter,pixels:options.$1,transparent:options.$2);
+      final path=await FilePicker.platform.saveFile(dialogTitle:exportLabel(['Salva personaggio','Enregistrer le personnage','Save character','Guardar personaje']),fileName:'AIVEXUS-Pet-${options.$1}.png',type:FileType.custom,allowedExtensions:['png'],bytes:bytes);
+      if(path!=null&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(exportLabel(['PNG esportato','PNG exporté','PNG exported','PNG exportado']))));
+    }catch(_){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(exportLabel(['Esportazione non riuscita','Échec de l’exportation','Export failed','Error de exportación']))));
+    }finally{if(mounted)setState(()=>exporting=false);}
+  }
   double width = 0, phase = 0;
   @override
   void initState() {
@@ -238,6 +271,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
       Text(motion.action.name),
       if(photo!=null) DropdownButton<AvatarStyle>(value:style,items:AvatarStyle.values.map((s)=>DropdownMenuItem(value:s,child:Text(s.name))).toList(),onChanged:(s){if(s!=null){setState(()=>style=s);unawaited(saveAvatar());}}),
       Row(mainAxisAlignment: MainAxisAlignment.center,children:[
+        IconButton(tooltip:exportLabel(['Esporta PNG','Exporter PNG','Export PNG','Exportar PNG']),onPressed:avatarReady&&!exporting?exportCharacter:null,icon:const Icon(Icons.download)),
         if(photo!=null) IconButton(tooltip:'Customize avatar',onPressed:editAvatar,icon:const Icon(Icons.tune)),
         IconButton(tooltip:'Preset characters',onPressed:avatarReady?choosePreset:null,icon:const Icon(Icons.groups)),
         IconButton(tooltip:'Import photo',onPressed:avatarReady?importPhoto:null,icon:const Icon(Icons.add_photo_alternate)),
