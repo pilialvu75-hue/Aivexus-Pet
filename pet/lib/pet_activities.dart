@@ -1,0 +1,62 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'pet_roles.dart';
+
+class MathQuestion {
+ const MathQuestion(this.a,this.b);
+ final int a,b;
+ int get answer=>a+b;
+ static MathQuestion next(Random random)=>MathQuestion(1+random.nextInt(20),1+random.nextInt(20));
+}
+
+class PetActivities extends StatefulWidget {
+ const PetActivities({super.key});
+ @override State<PetActivities> createState()=>_PetActivitiesState();
+}
+class _PetActivitiesState extends State<PetActivities>{
+ final random=Random();
+ late MathQuestion question=MathQuestion.next(random);
+ Set<PetRole>? roles;
+ PetRole? active;
+ String message='';
+ int attempts=0,correct=0;
+ int? selected;
+ @override void initState(){super.initState();load();}
+ Future<void> load() async {
+  final p=await SharedPreferences.getInstance();
+  if(mounted)setState(()=>roles=decodeRoles(p.getStringList('pet.roles')));
+ }
+ String tr(List<String> strings){
+  final i=['it','fr','en','es'].indexOf(Localizations.localeOf(context).languageCode);
+  return strings[i<0?2:i];
+ }
+ String speech(PetRole role)=>switch(role){
+  PetRole.companion=>tr(['Ciao! Ti faccio compagnia.','Salut ! Je te tiens compagnie.','Hi! I will keep you company.','¡Hola! Te haré compañía.']),
+  PetRole.presenter=>tr(['Benvenuto in AIVEXUS Pet! Scegli un personaggio, importa una foto e personalizza il tuo compagno. Avvia la sovrapposizione per vederlo sullo schermo.','Bienvenue dans AIVEXUS Pet ! Choisis un personnage, importe une photo et personnalise ton compagnon. Lance la superposition pour le voir à l’écran.','Welcome to AIVEXUS Pet! Choose a character, import a photo and customize your companion. Start the overlay to see it on your screen.','¡Bienvenido a AIVEXUS Pet! Elige un personaje, importa una foto y personaliza tu compañero. Inicia la superposición para verlo en pantalla.']),
+  PetRole.comedian=>tr(['Perché il computer aveva freddo? Aveva lasciato aperte tutte le finestre!','Pourquoi l’ordinateur avait-il froid ? Toutes ses fenêtres étaient ouvertes !','Why was the computer cold? It left all its windows open!','¿Por qué tenía frío el ordenador? ¡Dejó todas las ventanas abiertas!']),
+  PetRole.motivation=>tr(['Anche un piccolo progresso conta. Scegli un obiettivo raggiungibile per oggi.','Même un petit progrès compte. Choisis un objectif réalisable aujourd’hui.','Even small progress counts. Choose an achievable goal for today.','Cada pequeño avance cuenta. Elige un objetivo alcanzable para hoy.']),
+  PetRole.teacher=>'',
+ };
+ void start(PetRole role){setState((){active=role;message=speech(role);selected=null;question=MathQuestion.next(random);});}
+ void answer(int value){if(selected!=null)return;setState((){selected=value;attempts++;if(value==question.answer)correct++;});}
+ @override Widget build(BuildContext context){
+  final lang=Localizations.localeOf(context).languageCode;
+  final a=question.answer;
+  return Scaffold(appBar:AppBar(title:Text(tr(['Attività','Activités','Activities','Actividades']))),body:roles==null?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(16),children:[
+   if(roles!.isEmpty) Text(tr(['Attiva un ruolo nelle impostazioni.','Active un rôle dans les réglages.','Enable a role in settings.','Activa una función en ajustes.'])),
+   Wrap(spacing:8,runSpacing:8,children:[for(final role in roles!) ChoiceChip(label:Text(roleLabel(role,lang)),selected:active==role,onSelected:(_)=>start(role))]),
+   const SizedBox(height:20),
+   if(active!=null&&active!=PetRole.teacher) Card(child:Padding(padding:const EdgeInsets.all(16),child:Text(message))),
+   if(active==PetRole.teacher)...[
+    Text('${question.a} + ${question.b} = ?',style:Theme.of(context).textTheme.headlineMedium),
+    for(final n in [a-1,a,a+2]) OutlinedButton(onPressed:selected==null?()=>answer(n):null,child:Text('$n')),
+    if(selected!=null)...[
+      Text(selected==a?tr(['Bravo!','Bravo !','Correct!','¡Bien!']):tr(['Risposta corretta: $a','Bonne réponse : $a','Correct answer: $a','Respuesta correcta: $a'])),
+      FilledButton(onPressed:()=>setState((){question=MathQuestion.next(random);selected=null;}),child:Text(tr(['Prossima','Suivante','Next','Siguiente']))),
+    ],
+    Text('$correct / $attempts'),
+   ]
+  ]));
+ }
+}
