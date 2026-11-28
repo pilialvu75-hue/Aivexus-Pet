@@ -21,13 +21,14 @@ inline int x = 0, y = 0, dir = 1, ground = 0;
 inline double phase = 0;
 inline bool dragging = false;
 inline bool jumping=false,moved=false;
-inline unsigned restTicks=0, walkTicks=0;
+inline unsigned restTicks=0, walkTicks=0, routine=0;
 inline int vy=0;
 inline POINT down{};
 inline POINT last{};
 inline NOTIFYICONDATAW tray{};
 inline constexpr UINT kTray = WM_APP + 71;
 inline constexpr int size = 96;
+inline int footOffset();
 inline BOOL CALLBACK FindSurface(HWND h, LPARAM data) {
   if (h == overlay || !IsWindowVisible(h) || IsIconic(h) ||
       GetWindow(h, GW_OWNER) || (GetWindowLongPtr(h,GWL_EXSTYLE)&WS_EX_TOOLWINDOW)) return TRUE;
@@ -35,10 +36,11 @@ inline BOOL CALLBACK FindSurface(HWND h, LPARAM data) {
   if (!GetWindowRect(h,&r) || r.right-r.left < 150 || r.bottom-r.top < 100) return TRUE;
   auto* best = reinterpret_cast<int*>(data);
   if (x+size/2 >= r.left && x+size/2 < r.right && r.top >= 100 &&
-      r.top-size >= y-12 && r.top-size < *best) *best=r.top-size;
+      r.top-footOffset() >= y-12 && r.top-footOffset() < *best) *best=r.top-footOffset();
   return TRUE;
 }
 inline bool custom=false;
+inline int footOffset(){return custom?90:87;}
 inline COLORREF skin{},hair{},outfit{};
 inline unsigned style=0;
 inline int faceWidth=16,eyeSpacing=9,hairLength=0,kind=0;
@@ -148,11 +150,11 @@ inline void Draw(HWND h) {
     ellipse(44,42,52,45,RGB(105,65,60));
     if(style==2){for(int j=17;j<47;j+=5)for(int i=32;i<65;i+=6)if((i-48)*(i-48)+(j-31)*(j-31)<361)ellipse(i,j,i+3,j+2,RGB(220,210,190));}
   }else{
-  for(int i=0;i<4;i++){int a=22+i*13;int step=int(std::sin(phase+i)*5);ellipse(a,60,a+9,82+step,RGB(69,60,72));}
+  for(int i=0;i<4;i++){int a=22+i*13;int step=restTicks?0:int(std::sin(phase+i)*5);ellipse(a,60,a+9,87-(std::abs)(step),RGB(69,60,72));}
   ellipse(5,29,43,68,RGB(245,234,213));ellipse(20,17,58,56,RGB(245,234,213));
   ellipse(39,19,77,58,RGB(245,234,213));ellipse(47,32,85,71,RGB(245,234,213));
   ellipse(21,37,59,76,RGB(245,234,213));ellipse(4,39,42,77,RGB(245,234,213));
-  ellipse(60,40,90,74,RGB(69,60,72));ellipse(74,48,84,58,RGB(255,255,255));ellipse(79,50,83,56,RGB(0,0,0));
+  ellipse(60,40,90,74,RGB(69,60,72));if(restTicks&&routine%3==0){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48,84,58,RGB(255,255,255));ellipse(79,50,83,56,RGB(0,0,0));}
   }
   HDC target=GetDC(h);BitBlt(target,0,0,size,size,dc,0,0,SRCCOPY);ReleaseDC(h,target);
   SelectObject(dc,old);DeleteObject(bitmap);DeleteDC(dc);ReleaseDC(nullptr,screen);
@@ -171,16 +173,20 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         fr.left<=mi.rcMonitor.left && fr.top<=mi.rcMonitor.top &&
         fr.right>=mi.rcMonitor.right && fr.bottom>=mi.rcMonitor.bottom;
       ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen)Silence();wasFullscreen=full;if(full||paused)return 0;
-      if(!jumping&&restTicks==0&&++walkTicks>=180){walkTicks=0;restTicks=45;}
-      if(restTicks){--restTicks;if(restTicks==0){jumping=true;vy=-15;} }
-      else x+=dir*2;if(x>=work.right-size){x=work.right-size;dir=-1;}if(x<=work.left){x=work.left;dir=1;}
-      ground=work.bottom-size;EnumWindows(FindSurface,reinterpret_cast<LPARAM>(&ground));
+      if(!jumping&&restTicks==0&&++walkTicks>=150){walkTicks=0;++routine;restTicks=routine%3==0?100:45;}
+      if(restTicks){
+        --restTicks;
+        if(routine%3==1&&restTicks%9==0)dir=-dir;
+        if(restTicks==0&&routine%3!=0){jumping=true;vy=-15;}
+      }else{x+=dir*(routine%3==2?4:2);}
+      if(x>=work.right-size){x=work.right-size;dir=-1;}if(x<=work.left){x=work.left;dir=1;}
+      ground=work.bottom-footOffset();EnumWindows(FindSurface,reinterpret_cast<LPARAM>(&ground));
       if(jumping){vy+=2;y+=vy;if(y<work.top){y=work.top;vy=0;}if(vy>=0&&y>=ground){y=ground;jumping=false;vy=0;}}
       else if(y<ground)y=(std::min)(y+7,ground);else if(y>ground)y=ground;
-      if(!restTicks)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
+      if(!restTicks||routine%3==1)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
     case WM_SETCURSOR:if(LOWORD(lp)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_HAND));return TRUE;}break;
-    case WM_LBUTTONDOWN:if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;vy=0;moved=false;GetCursorPos(&last);down=last;SetCapture(h);return 0;
+    case WM_LBUTTONDOWN:if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;SetCapture(h);return 0;
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}return 0;
     case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!moved&&!paused){jumping=true;vy=-17;if(EffectsEnabled())MessageBeep(MB_OK);}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
@@ -193,7 +199,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
 inline void Start(){
   if(overlay)return;
   WNDCLASSW wc{};wc.lpfnWndProc=Proc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"AivexusPetOverlay";wc.hCursor=LoadCursor(nullptr,IDC_HAND);RegisterClassW(&wc);
-  RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);x=work.left;y=work.bottom-size;paused=false;wasFullscreen=false;restTicks=0;walkTicks=0;
+  RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);x=work.left;y=work.bottom-footOffset();paused=false;wasFullscreen=false;restTicks=0;walkTicks=0;routine=0;
   overlay=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOPMOST|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,wc.lpszClassName,L"AIVEXUS Pet",WS_POPUP,x,y,size,size,nullptr,nullptr,wc.hInstance,nullptr);
   if(!overlay)return;
   SetLayeredWindowAttributes(overlay,RGB(255,0,255),0,LWA_COLORKEY);

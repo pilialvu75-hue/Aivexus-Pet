@@ -27,6 +27,7 @@ class PetOverlayService : Service() {
     private var floorY = 0
     private var walkTicks=0
     private var restTicks=0
+    private var routine=0
     private var bubble: TextView?=null
     private var speech: TextToSpeech?=null
     private var speechReady=false
@@ -124,9 +125,12 @@ class PetOverlayService : Service() {
             wasAwake=awake
             if (awake && !paused && !dragging) {
                 val limit = (resources.displayMetrics.widthPixels - size).coerceAtLeast(0)
-                if(!jumping && restTicks==0 && ++walkTicks>=180){walkTicks=0;restTicks=45}
-                if(restTicks>0){restTicks--;if(restTicks==0){jumping=true;verticalSpeed=-size*.15f}}
-                else p.x = (p.x + direction * max(1, size / 40)).coerceIn(0, limit)
+                if(!jumping && restTicks==0 && ++walkTicks>=150){walkTicks=0;routine++;restTicks=if(routine%3==0)100 else 45}
+                if(restTicks>0){
+                    restTicks--
+                    if(routine%3==1&&restTicks%9==0)direction=-direction
+                    if(restTicks==0&&routine%3!=0){jumping=true;verticalSpeed=-size*.15f}
+                }else p.x = (p.x + direction * max(1, size / (if(routine%3==2)20 else 40))).coerceIn(0, limit)
                 if (p.x == limit) direction = -1
                 if (p.x == 0) direction = 1
                 if (jumping) {
@@ -134,7 +138,7 @@ class PetOverlayService : Service() {
                     p.y = (p.y + verticalSpeed.toInt()).coerceAtLeast(0)
                     if (p.y >= floorY && verticalSpeed >= 0) { p.y = floorY; jumping = false; verticalSpeed = 0f }
                 }
-                if(restTicks==0)phase += .3f
+                if(restTicks==0||routine%3==1)phase += .3f
                 try { w.updateViewLayout(v,p); v.invalidate() } catch (_: IllegalArgumentException) { stopSelf(); return }
             }
             handler.postDelayed(this, if (awake && !paused && !dragging) 40 else 250)
@@ -229,12 +233,12 @@ class PetOverlayService : Service() {
                     canvas.restore();return
                 }
                 paint.color=Color.rgb(69,60,72)
-                for(i in 0..3){val x=22f+i*13;canvas.drawRoundRect(x,60f,x+8,82f+sin(phase+i)*5,4f,4f,paint)}
+                for(i in 0..3){val x=22f+i*13;canvas.drawRoundRect(x,60f,x+8,87f-abs(sin(phase+i)*5),4f,4f,paint)}
                 paint.color=Color.rgb(245,234,213)
                 for(c in arrayOf(22f to 48f,39f to 36f,58f to 38f,66f to 51f,40f to 56f,23f to 58f)) canvas.drawCircle(c.first,c.second,19f,paint)
                 paint.color=Color.rgb(69,60,72);canvas.drawOval(60f,40f,90f,74f,paint)
-                paint.color=Color.WHITE;canvas.drawCircle(79f,53f,5f,paint)
-                paint.color=Color.BLACK;canvas.drawCircle(81f,53f,2f,paint)
+                paint.color=Color.WHITE
+                if(restTicks>0&&routine%3==0){canvas.drawRect(74f,52f,84f,54f,paint)}else{canvas.drawCircle(79f,53f,5f,paint);paint.color=Color.BLACK;canvas.drawCircle(81f,53f,2f,paint)}
                 canvas.restore()
             }
         }
@@ -243,7 +247,7 @@ class PetOverlayService : Service() {
         val slop=ViewConfiguration.get(this).scaledTouchSlop
         v.setOnTouchListener { _,e ->
             when(e.actionMasked){
-                MotionEvent.ACTION_DOWN -> { hideBubble();dragging=true;jumping=false;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;true }
+                MotionEvent.ACTION_DOWN -> { hideBubble();dragging=true;jumping=false;restTicks=0;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;true }
                 MotionEvent.ACTION_MOVE -> {
                     if(hypot(e.rawX-downX,e.rawY-downY)>slop)moved=true
                     p.x=(p.x+(e.rawX-lastX).toInt()).coerceIn(0,(resources.displayMetrics.widthPixels-size).coerceAtLeast(0))
