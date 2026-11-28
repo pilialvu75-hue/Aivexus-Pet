@@ -129,3 +129,12 @@ shutil.copyfile(sound, runner / "pet_bleat.wav")
 rc = runner / "Runner.rc"
 with rc.open("a", encoding="utf-8") as f:
     f.write('\\n701 WAVE "pet_bleat.wav"\\n')
+
+# Share the native sound with the Flutter preview on both platforms.
+audio = out / "assets/audio"
+audio.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(sound, audio / "pet_bleat.wav")
+config = pubspec.read_text(encoding="utf-8")
+config = config.replace("    - assets/third_party/\n", "    - assets/third_party/\n    - assets/audio/\n")
+config = config.replace("\ndev_dependencies:", "\n  audioplayers: ^6.5.1\ndev_dependencies:")
+pubspec.write_text(config, encoding="utf-8")

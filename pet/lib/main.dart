@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/services.dart';
+import 'package:audioplayers/audioplayers.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -85,15 +86,30 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state){
     foreground=state==AppLifecycleState.resumed;
-    if(!foreground){dragging=false;toss=0;}
+    if(!foreground){dragging=false;toss=0;final player=previewAudio;if(player!=null)unawaited(player.stop().catchError((Object _){}));}
   }
   PhotoAvatar? photo;
   AvatarStyle style = AvatarStyle.chibi;
   bool sound = false;
+  AudioPlayer? previewAudio;
+  Future<void> playPreviewEffect() async {
+    if(!sound)return;
+    try {
+      if(photo!=null){await SystemSound.play(SystemSoundType.click);return;}
+      final player=previewAudio??=AudioPlayer();
+      await player.stop();
+      if(!mounted||!sound||!foreground)return;
+      await player.play(AssetSource('audio/pet_bleat.wav'),volume:1);
+    } catch (_) {
+      record(DiagnosticComponent.runtime,DiagnosticEvent.failed);
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(exportLabel(['Audio non disponibile','Audio indisponible','Audio unavailable','Audio no disponible']))));
+    }
+  }
   Future<void> toggleEffects() async {
     setState(()=>sound=!sound);
     await PetSoundSettings.saveEffects(sound);
     await syncNativeEffects();
+    if(!sound){await previewAudio?.stop();}else{await playPreviewEffect();}
   }
   Future<void> syncNativeEffects() async {
     try {
@@ -240,7 +256,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     });
   }
   @override
-  void dispose() {WidgetsBinding.instance.removeObserver(this);timer?.cancel(); updater?.manager.state.removeListener(updateChanged); updater?.dispose(); super.dispose();}
+  void dispose() {WidgetsBinding.instance.removeObserver(this);timer?.cancel(); final player=previewAudio;if(player!=null)unawaited(player.dispose()); updater?.manager.state.removeListener(updateChanged); updater?.dispose(); super.dispose();}
   Future<void> overlay(String method) async {
     try {
       final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? <String,Object>{'style':style.name} : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name,'faceWidth':photo!.faceWidth,'eyeSpacing':photo!.eyeSpacing,'hairLength':photo!.hairLength,'kind':photo!.kind.index,'portrait':Int32List.fromList(photo!.portrait)});
@@ -259,7 +275,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         width = max(0.0, c.maxWidth - 96);
         return Stack(clipBehavior: Clip.hardEdge, children: [
           Positioned(left: track.sample(now).dx.clamp(0.0,width).toDouble(), bottom: max(0.0,track.sample(now).dy) + 12,
-            child: GestureDetector(onTap: () { if(sound) SystemSound.play(SystemSoundType.click); setState(motion.jump); },
+            child: GestureDetector(onTap: () { if(sound) unawaited(playPreviewEffect()); setState(motion.jump); },
               onPanStart: (_) { dragging=true; toss=0; drag.reset(Offset(motion.x,motion.y),now); },
               onPanUpdate: (d) => setState(() {motion.x = (motion.x+d.delta.dx).clamp(0.0,width).toDouble(); track.reset(Offset(motion.x,motion.y),now); drag.add(Offset(motion.x,motion.y),now);}),
               onPanEnd: (_) { toss=drag.tossForce(now).dx.clamp(-18.0,18.0).toDouble(); dragging=false; },
