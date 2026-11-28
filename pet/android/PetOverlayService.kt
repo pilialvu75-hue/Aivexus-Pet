@@ -25,6 +25,54 @@ class PetOverlayService : Service() {
     private var verticalSpeed = 0f
     private var jumping = false
     private var floorY = 0
+    private fun screenArea(): Rect {
+        val wm=window ?: (getSystemService(WINDOW_SERVICE) as WindowManager)
+        if(Build.VERSION.SDK_INT>=30){
+            val metrics=wm.currentWindowMetrics
+            val insets=metrics.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            return Rect(0,0,(metrics.bounds.width()-insets.left-insets.right).coerceAtLeast(size),(metrics.bounds.height()-insets.top-insets.bottom).coerceAtLeast(size))
+        }
+        val point=Point()
+        @Suppress("DEPRECATION")
+        wm.defaultDisplay.getSize(point)
+        return Rect(0,0,point.x.coerceAtLeast(size),point.y.coerceAtLeast(size))
+    }
+    private var obstacle: View?=null
+    private var obstacleTicks=0
+    private var puddle=false
+    private fun clearObstacle(){
+        obstacle?.let{try{window?.removeView(it)}catch(_:Exception){}}
+        obstacle=null;obstacleTicks=0
+    }
+    private fun createObstacle(){
+        val wm=window?:return
+        val anchor=params?:return
+        clearObstacle()
+        val area=screenArea()
+        val width=size/2
+        val ahead=anchor.x+if(direction>0)size else -width
+        if(ahead<0||ahead+width>area.width())return
+        puddle=routine%2==0
+        val view=object:View(this){
+            private val brush=Paint(Paint.ANTI_ALIAS_FLAG)
+            override fun onDraw(canvas:Canvas){
+                val w=width.toFloat();val h=height.toFloat()
+                if(puddle){
+                    brush.color=Color.rgb(70,157,205);canvas.drawOval(0f,h*.8f,w,h*.98f,brush)
+                    brush.color=Color.rgb(164,224,246);canvas.drawOval(w*.12f,h*.83f,w*.7f,h*.89f,brush)
+                }else{
+                    brush.color=Color.rgb(152,102,57)
+                    for(x in floatArrayOf(w*.1f,w*.75f))canvas.drawRoundRect(x,h*.12f,x+w*.14f,h*.97f,3f,3f,brush)
+                    for(y in floatArrayOf(h*.34f,h*.65f))canvas.drawRect(0f,y,w,y+h*.12f,brush)
+                }
+            }
+        }
+        val layout=WindowManager.LayoutParams(width,size/3,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,PixelFormat.TRANSLUCENT)
+        layout.gravity=Gravity.TOP or Gravity.LEFT
+        layout.x=ahead;layout.y=(floorY+size*87/96-size/3).coerceAtLeast(0)
+        try{wm.addView(view,layout);obstacle=view;obstacleTicks=65}catch(_:Exception){}
+    }
     private var walkTicks=0
     private var restTicks=0
     private var routine=0
@@ -121,15 +169,19 @@ class PetOverlayService : Service() {
             if (!Settings.canDrawOverlays(this@PetOverlayService)) { stopSelf(); return }
             val awake = (getSystemService(POWER_SERVICE) as PowerManager).isInteractive
             v.visibility = if (awake) View.VISIBLE else View.INVISIBLE
-            if(!awake&&wasAwake)silence()
+            if(!awake&&wasAwake){silence();clearObstacle()}
             wasAwake=awake
             if (awake && !paused && !dragging) {
-                val limit = (resources.displayMetrics.widthPixels - size).coerceAtLeast(0)
+                val area=screenArea()
+                val limit = (area.width() - size).coerceAtLeast(0)
+                floorY=(area.height()-size).coerceAtLeast(0)
+                if(!jumping)p.y=floorY
+                if(obstacleTicks>0&&--obstacleTicks==0)clearObstacle()
                 if(!jumping && restTicks==0 && ++walkTicks>=150){walkTicks=0;routine++;restTicks=if(routine%3==0)100 else 45}
                 if(restTicks>0){
                     restTicks--
                     if(routine%3==1&&restTicks%9==0)direction=-direction
-                    if(restTicks==0&&routine%3!=0){jumping=true;verticalSpeed=-size*.15f}
+                    if(restTicks==0&&routine%3!=0){createObstacle();jumping=true;verticalSpeed=-size*.15f}
                 }else p.x = (p.x + direction * max(1, size / (if(routine%3==2)20 else 40))).coerceIn(0, limit)
                 if (p.x == limit) direction = -1
                 if (p.x == 0) direction = 1
@@ -147,7 +199,7 @@ class PetOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == "STOP") { stopSelf(); return START_NOT_STICKY }
-        if (intent?.action == "PAUSE") { paused = !paused; if(paused)silence(); return START_NOT_STICKY }
+        if (intent?.action == "PAUSE") { paused = !paused; if(paused){silence();clearObstacle()}; return START_NOT_STICKY }
         if (intent?.action == "TALK") { talk(); return START_NOT_STICKY }
         if (!Settings.canDrawOverlays(this)) { stopSelf(); return START_NOT_STICKY }
         val channel = "pet_overlay"
@@ -177,12 +229,12 @@ class PetOverlayService : Service() {
             }
             portrait=Bitmap.createBitmap(IntArray(144){blend(pixels[it])},12,12,Bitmap.Config.ARGB_8888)
         }
-        if (pet != null) { pet?.invalidate(); return START_NOT_STICKY }
+        if (pet != null) { paused=false;dragging=false;handler.removeCallbacks(frame);handler.post(frame);pet?.invalidate(); return START_NOT_STICKY }
         window = getSystemService(WINDOW_SERVICE) as WindowManager
         val p = WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT)
         p.gravity = Gravity.TOP or Gravity.LEFT
-        p.x = 0; p.y = (resources.displayMetrics.heightPixels-size*2).coerceAtLeast(0)
+        p.x = 0; p.y = (screenArea().height()-size).coerceAtLeast(0)
         floorY = p.y
         params = p
         val v = object : View(this) {
@@ -247,23 +299,23 @@ class PetOverlayService : Service() {
         val slop=ViewConfiguration.get(this).scaledTouchSlop
         v.setOnTouchListener { _,e ->
             when(e.actionMasked){
-                MotionEvent.ACTION_DOWN -> { hideBubble();dragging=true;jumping=false;restTicks=0;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;true }
+                MotionEvent.ACTION_DOWN -> { hideBubble();clearObstacle();dragging=true;jumping=false;restTicks=0;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;true }
                 MotionEvent.ACTION_MOVE -> {
                     if(hypot(e.rawX-downX,e.rawY-downY)>slop)moved=true
-                    p.x=(p.x+(e.rawX-lastX).toInt()).coerceIn(0,(resources.displayMetrics.widthPixels-size).coerceAtLeast(0))
-                    p.y=(p.y+(e.rawY-lastY).toInt()).coerceIn(0,(resources.displayMetrics.heightPixels-size).coerceAtLeast(0))
+                    p.x=(p.x+(e.rawX-lastX).toInt()).coerceIn(0,(screenArea().width()-size).coerceAtLeast(0))
+                    p.y=(p.y+(e.rawY-lastY).toInt()).coerceIn(0,(screenArea().height()-size).coerceAtLeast(0))
                     lastX=e.rawX;lastY=e.rawY;window?.updateViewLayout(v,p);true
                 }
-                MotionEvent.ACTION_UP -> {dragging=false;floorY=p.y;if(!moved&&!paused){jumping=true;verticalSpeed=-size*.16f;playJumpEffect()};true}
-                MotionEvent.ACTION_CANCEL -> {dragging=false;floorY=p.y;true}
+                MotionEvent.ACTION_UP -> {dragging=false;if(moved&&!paused){jumping=true;verticalSpeed=0f};if(!moved&&!paused){jumping=true;verticalSpeed=-size*.16f;playJumpEffect()};true}
+                MotionEvent.ACTION_CANCEL -> {dragging=false;jumping=true;verticalSpeed=0f;true}
                 else -> false
             }
         }
-        try { window?.addView(v,p);pet=v;handler.post(frame) } catch (_: SecurityException) {stopSelf()}
+        try { window?.addView(v,p);pet=v;handler.post(frame) } catch (_: Exception) {stopSelf()}
         return START_NOT_STICKY
     }
     override fun onDestroy() {
-        silence();speech?.shutdown();speech=null;speechReady=false
+        clearObstacle();silence();speech?.shutdown();speech=null;speechReady=false
         handler.removeCallbacksAndMessages(null)
         pet?.let { try { window?.removeView(it) } catch (_: IllegalArgumentException) {} }
         pet=null;portrait?.recycle();portrait=null;super.onDestroy()
