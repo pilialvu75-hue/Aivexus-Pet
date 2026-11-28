@@ -13,6 +13,9 @@ inline bool paused = false;
 inline int x = 0, y = 0, dir = 1, ground = 0;
 inline double phase = 0;
 inline bool dragging = false;
+inline bool jumping=false,moved=false;
+inline int vy=0;
+inline POINT down{};
 inline POINT last{};
 inline NOTIFYICONDATAW tray{};
 inline constexpr UINT kTray = WM_APP + 71;
@@ -81,22 +84,23 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_TIMER:{
       static unsigned ticks=0;
       if(++ticks%25==1){ReadAvatar();if(paused)Draw(h);}
-      if(paused||dragging)return 0;
+      if(dragging)return 0;
       RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
       HWND fg=GetForegroundWindow();RECT fr{};MONITORINFO mi{sizeof(mi)};
       GetMonitorInfoW(MonitorFromWindow(fg,MONITOR_DEFAULTTONEAREST),&mi);
       bool full=fg && fg!=GetShellWindow() && GetWindowRect(fg,&fr) &&
         fr.left<=mi.rcMonitor.left && fr.top<=mi.rcMonitor.top &&
         fr.right>=mi.rcMonitor.right && fr.bottom>=mi.rcMonitor.bottom;
-      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full)return 0;
+      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full||paused)return 0;
       x+=dir*2;if(x>=work.right-size){x=work.right-size;dir=-1;}if(x<=work.left){x=work.left;dir=1;}
       ground=work.bottom-size;EnumWindows(FindSurface,reinterpret_cast<LPARAM>(&ground));
-      if(y<ground)y=(std::min)(y+7,ground);else if(y>ground)y=ground;
+      if(jumping){vy+=2;y+=vy;if(y<work.top){y=work.top;vy=0;}if(vy>=0&&y>=ground){y=ground;jumping=false;vy=0;}}
+      else if(y<ground)y=(std::min)(y+7,ground);else if(y>ground)y=ground;
       phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
-    case WM_LBUTTONDOWN:dragging=true;GetCursorPos(&last);SetCapture(h);return 0;
-    case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}return 0;
-    case WM_LBUTTONUP:dragging=false;ReleaseCapture();return 0;
+    case WM_LBUTTONDOWN:dragging=true;jumping=false;vy=0;moved=false;GetCursorPos(&last);down=last;SetCapture(h);return 0;
+    case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}return 0;
+    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!moved&&!paused){jumping=true;vy=-17;}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
     case WM_PAINT:{PAINTSTRUCT ps{};BeginPaint(h,&ps);EndPaint(h,&ps);Draw(h);return 0;}
     case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1)paused=!paused;if(cmd==2)DestroyWindow(h); }return 0;

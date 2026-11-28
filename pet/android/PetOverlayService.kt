@@ -17,6 +17,9 @@ class PetOverlayService : Service() {
     private var phase = 0f
     private var paused = false
     private var dragging = false
+    private var verticalSpeed = 0f
+    private var jumping = false
+    private var floorY = 0
     private var custom = false
     private var skin = 0
     private var hair = 0
@@ -39,10 +42,15 @@ class PetOverlayService : Service() {
                 p.x = (p.x + direction * max(1, size / 40)).coerceIn(0, limit)
                 if (p.x == limit) direction = -1
                 if (p.x == 0) direction = 1
+                if (jumping) {
+                    verticalSpeed += size * .018f
+                    p.y = (p.y + verticalSpeed.toInt()).coerceAtLeast(0)
+                    if (p.y >= floorY && verticalSpeed >= 0) { p.y = floorY; jumping = false; verticalSpeed = 0f }
+                }
                 phase += .3f
                 try { w.updateViewLayout(v,p); v.invalidate() } catch (_: IllegalArgumentException) { stopSelf(); return }
             }
-            handler.postDelayed(this, if (awake && !paused) 40 else 500)
+            handler.postDelayed(this, if (awake && !paused && !dragging) 40 else 250)
         }
     }
     override fun onBind(intent: Intent?): IBinder? = null
@@ -72,6 +80,7 @@ class PetOverlayService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT)
         p.gravity = Gravity.TOP or Gravity.LEFT
         p.x = 0; p.y = (resources.displayMetrics.heightPixels-size*2).coerceAtLeast(0)
+        floorY = p.y
         params = p
         val v = object : View(this) {
             private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -113,15 +122,19 @@ class PetOverlayService : Service() {
             }
         }
         var lastX=0f;var lastY=0f
+        var downX=0f;var downY=0f;var moved=false
+        val slop=ViewConfiguration.get(this).scaledTouchSlop
         v.setOnTouchListener { _,e ->
             when(e.actionMasked){
-                MotionEvent.ACTION_DOWN -> { dragging=true;lastX=e.rawX;lastY=e.rawY;true }
+                MotionEvent.ACTION_DOWN -> { dragging=true;jumping=false;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;true }
                 MotionEvent.ACTION_MOVE -> {
+                    if(hypot(e.rawX-downX,e.rawY-downY)>slop)moved=true
                     p.x=(p.x+(e.rawX-lastX).toInt()).coerceIn(0,(resources.displayMetrics.widthPixels-size).coerceAtLeast(0))
                     p.y=(p.y+(e.rawY-lastY).toInt()).coerceIn(0,(resources.displayMetrics.heightPixels-size).coerceAtLeast(0))
                     lastX=e.rawX;lastY=e.rawY;window?.updateViewLayout(v,p);true
                 }
-                MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL -> {dragging=false;true}
+                MotionEvent.ACTION_UP -> {dragging=false;floorY=p.y;if(!moved&&!paused){jumping=true;verticalSpeed=-size*.16f};true}
+                MotionEvent.ACTION_CANCEL -> {dragging=false;floorY=p.y;true}
                 else -> false
             }
         }
