@@ -173,7 +173,11 @@ inline void Draw(HWND h) {
   if(wet){for(int i=0;i<5;i++)ellipse(15+i*11,47+i%2*10,22+i*11,53+i%2*10,RGB(136,110,87));}
   if(splash){for(int i=0;i<6;i++){int dx=9+i*14;int dy=75-int((32-splash)*(i%3+1)/2);ellipse(dx,dy,dx+4,dy+7,RGB(79,170,215));}}
   if(restTicks&&routine==3&&!wet){ellipse(72,77,91,84,RGB(103,173,88));}
-  ellipse(60,40,90,74,RGB(69,60,72));if(landingTicks){ellipse(73,48,85,58,RGB(255,255,255));ellipse(77,51,81,55,RGB(0,0,0));ellipse(77,63,84,70,RGB(20,18,24));}else if(restTicks&&routine==0){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48,84,58,RGB(255,255,255));ellipse(79,50,83,56,RGB(0,0,0));}
+  if(restTicks&&routine==5)ellipse(65,81,94,87,RGB(79,170,215));
+  if(restTicks&&routine==6){ellipse(79,75,82,87,RGB(79,150,68));for(int i=0;i<5;i++){int fx=80+int(std::cos(i*1.2566)*5),fy=73+int(std::sin(i*1.2566)*5);ellipse(fx-4,fy-4,fx+4,fy+4,RGB(234,133,173));}ellipse(78,71,83,76,RGB(255,215,45));}
+  if(restTicks&&routine==7)for(int i=0;i<3;i++){int fy=18+int(std::abs(std::sin(restTicks*.15+i))*8);ellipse(15+i*8,fy-3,21+i*8,fy+3,RGB(230,172,46));}
+  int dip=restTicks&&(routine==5||routine==6)?int(std::abs(std::sin(restTicks*.22))*12):0;
+  ellipse(60,40+dip,90,74+dip,RGB(69,60,72));if(landingTicks){ellipse(73,48,85,58,RGB(255,255,255));ellipse(77,51,81,55,RGB(0,0,0));ellipse(77,63,84,70,RGB(20,18,24));}else if(restTicks&&routine==0){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48+dip,84,58+dip,RGB(255,255,255));ellipse(79,50+dip,83,56+dip,RGB(0,0,0));}
   }
   HDC target=GetDC(h);BitBlt(target,0,0,size,size,dc,0,0,SRCCOPY);ReleaseDC(h,target);
   SelectObject(dc,old);DeleteObject(bitmap);DeleteDC(dc);ReleaseDC(nullptr,screen);
@@ -215,11 +219,11 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(splash)--splash;
       if(landingTicks)--landingTicks;
       if(propTicks&&!--propTicks)ClearProp();
-      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=unsigned(rng()%5);restTicks=routine==0?100:routine==3?90:45;wet=false;if(!custom&&routine==3)PlayPetEffect();}
+      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=unsigned(rng()%(custom?5:8));restTicks=routine==0?100:routine==3?90:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect();}
       if(restTicks){
         --restTicks;
         if(routine%3==1&&restTicks%9==0)dir=-dir;
-        if(restTicks==0&&routine!=0&&routine!=3){SpawnProp(work);jumping=true;vy=routine==4?-8:-16;}
+        if(restTicks==0&&(routine==1||routine==2||routine==4)){SpawnProp(work);jumping=true;vy=routine==4?-8:-16;}
       }else{x+=dir*(jumping&&prop?6:routine%3==2?4:2);}
       if(x>=work.right-size){x=work.right-size;dir=-1;}if(x<=work.left){x=work.left;dir=1;}
       // Refresh surface candidates at 10 Hz rather than enumerating every frame.

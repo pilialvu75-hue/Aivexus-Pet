@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-enum PetRole { companion, presenter, teacher, comedian, motivation }
+enum PetRole { companion, presenter, teacher, comedian, motivation, fantasy }
 
 String roleLabel(PetRole role,String lang){
  final labels=const [
@@ -9,7 +9,8 @@ String roleLabel(PetRole role,String lang){
  ['Presentatore','Présentateur','Presenter','Presentador'],
  ['Insegnante','Professeur','Teacher','Profesor'],
  ['Comico','Comique','Comedian','Cómico'],
- ['Motivatore','Motivateur','Motivator','Motivador']
+ ['Motivatore','Motivateur','Motivator','Motivador'],
+ ['Fantasy','Fantaisie','Fantasy','Fantasía']
  ];
  final i=['it','fr','en','es'].indexOf(lang);
  return labels[role.index][i<0?2:i];

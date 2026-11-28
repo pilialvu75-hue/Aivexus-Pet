@@ -208,11 +208,11 @@ class PetOverlayService : Service() {
                 if(obstacleTicks>0&&--obstacleTicks==0)clearObstacle()
                 if(splash>0)splash--
                 if(landingTicks>0)landingTicks--
-                if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=kotlin.random.Random.nextInt(5);restTicks=if(routine==0)100 else if(routine==3)90 else 45;wet=false;if(!custom&&routine==3)playJumpEffect()}
+                if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=kotlin.random.Random.nextInt(if(custom)5 else 8);restTicks=if(routine==0)100 else if(routine==3)90 else if(routine>=5)65 else 45;wet=false;if(!custom&&routine==3)playJumpEffect()}
                 if(restTicks>0){
                     restTicks--
                     if(routine%3==1&&restTicks%9==0)direction=-direction
-                    if(restTicks==0&&routine!=0&&routine!=3){createObstacle();jumping=true;verticalSpeed=if(routine==4)-size*.08f else -size*.15f}
+                    if(restTicks==0&&routine in listOf(1,2,4)){createObstacle();jumping=true;verticalSpeed=if(routine==4)-size*.08f else -size*.15f}
                 }else p.x = (p.x + direction * max(1, size / (if(jumping&&obstacle!=null)16 else if(routine%3==2)20 else 40))).coerceIn(0, limit)
                 if (p.x == limit) direction = -1
                 if (p.x == 0) direction = 1
@@ -327,10 +327,15 @@ class PetOverlayService : Service() {
                 if(wet){paint.color=Color.rgb(136,110,87);for(i in 0..4)canvas.drawOval(15f+i*11,47f+i%2*10,22f+i*11,53f+i%2*10,paint)}
                 if(splash>0){paint.color=Color.rgb(79,170,215);for(i in 0..5){val dx=9f+i*14;val dy=75f-(32-splash)*(i%3+1)/2f;canvas.drawOval(dx,dy,dx+4,dy+7,paint)}}
                 if(restTicks>0&&routine==3&&!wet){paint.color=Color.rgb(103,173,88);canvas.drawOval(72f,77f,91f,84f,paint)}
+                val headDip=if(restTicks>0&&routine in 5..6)abs(sin(restTicks*.22f))*12f else 0f
+                if(restTicks>0&&routine==5){paint.color=Color.rgb(79,170,215);canvas.drawOval(65f,81f,94f,87f,paint)}
+                if(restTicks>0&&routine==6){paint.color=Color.rgb(79,150,68);canvas.drawRect(79f,75f,82f,87f,paint);paint.color=Color.rgb(234,133,173);for(i in 0..4){val angle=i*1.2566f;canvas.drawCircle(80f+cos(angle)*5f,73f+sin(angle)*5f,3.8f,paint)};paint.color=Color.YELLOW;canvas.drawCircle(80f,73f,2.5f,paint)}
+                if(restTicks>0&&routine==7){paint.color=Color.rgb(230,172,46);for(i in 0..2)canvas.drawCircle(18f+i*8,18f+abs(sin(restTicks*.15f+i))*8f,3f,paint)}
+                canvas.save();canvas.translate(0f,headDip)
                 paint.color=Color.rgb(69,60,72);canvas.drawOval(60f,40f,90f,74f,paint)
                 paint.color=Color.WHITE
                 if(landingTicks>0){canvas.drawOval(73f,48f,85f,58f,paint);paint.color=Color.BLACK;canvas.drawCircle(79f,53f,2f,paint);canvas.drawOval(77f,63f,84f,70f,paint)}else if(restTicks>0&&routine==0){canvas.drawRect(74f,52f,84f,54f,paint)}else{canvas.drawCircle(79f,53f,5f,paint);paint.color=Color.BLACK;canvas.drawCircle(81f,53f,2f,paint)}
-                canvas.restore()
+                canvas.restore();canvas.restore()
             }
         }
         var lastX=0f;var lastY=0f

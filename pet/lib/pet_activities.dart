@@ -98,6 +98,7 @@ class _PetActivitiesState extends State<PetActivities> with SingleTickerProvider
   PetRole.presenter=>tr(['Benvenuto in AIVEXUS Pet! Scegli un personaggio, importa una foto e personalizza il tuo compagno. Avvia la sovrapposizione per vederlo sullo schermo.','Bienvenue dans AIVEXUS Pet ! Choisis un personnage, importe une photo et personnalise ton compagnon. Lance la superposition pour le voir à l’écran.','Welcome to AIVEXUS Pet! Choose a character, import a photo and customize your companion. Start the overlay to see it on your screen.','¡Bienvenido a AIVEXUS Pet! Elige un personaje, importa una foto y personaliza tu compañero. Inicia la superposición para verlo en pantalla.']),
   PetRole.comedian=>tr(['Perché il computer aveva freddo? Aveva lasciato aperte tutte le finestre!','Pourquoi l’ordinateur avait-il froid ? Toutes ses fenêtres étaient ouvertes !','Why was the computer cold? It left all its windows open!','¿Por qué tenía frío el ordenador? ¡Dejó todas las ventanas abiertas!']),
   PetRole.motivation=>tr(['Anche un piccolo progresso conta. Scegli un obiettivo raggiungibile per oggi.','Même un petit progrès compte. Choisis un objectif réalisable aujourd’hui.','Even small progress counts. Choose an achievable goal for today.','Cada pequeño avance cuenta. Elige un objetivo alcanzable para hoy.']),
+  PetRole.fantasy=>tr(['Un draghetto custodisce una stella caduta. Vuoi esplorare il bosco o seguire il fiume?','Un petit dragon garde une étoile tombée. Veux-tu explorer la forêt ou suivre la rivière ?','A little dragon guards a fallen star. Explore the forest or follow the river?','Un pequeño dragón custodia una estrella caída. ¿Explorar el bosque o seguir el río?']),
   PetRole.teacher=>'',
  };
  Future<void> changeMode(DialogueMode value) async {
@@ -106,7 +107,13 @@ class _PetActivitiesState extends State<PetActivities> with SingleTickerProvider
   setState((){mode=value;voiceUnavailable=false;});
   await PetSoundSettings.saveMode(value);
  }
- void start(PetRole role){setState((){active=role;message=speech(role);selected=null;question=MathQuestion.next(random,operation:operation);options=question.options(random);voiceUnavailable=false;});if(mode.speaks){speak(role==PetRole.teacher?'${question.expression} ?':message);}}
+ int fantasyStep=0;
+ void fantasyChoice(bool forest){
+  if(voiceBusy)return;
+  setState((){fantasyStep++;message=forest?tr(['Nel bosco una volpe magica ti dona una chiave luminosa.','Dans la forêt, un renard magique te donne une clé lumineuse.','A magical fox gives you a glowing key in the forest.','En el bosque un zorro mágico te da una llave luminosa.']):tr(['Sul fiume una barca incantata ti porta alla torre delle stelle.','Sur la rivière, une barque enchantée te mène à la tour des étoiles.','An enchanted boat carries you to the tower of stars.','Una barca encantada te lleva a la torre de las estrellas.']);});
+  if(mode.speaks)speak(message);
+ }
+ void start(PetRole role){fantasyStep=0;setState((){active=role;message=speech(role);selected=null;question=MathQuestion.next(random,operation:operation);options=question.options(random);voiceUnavailable=false;});if(mode.speaks){speak(role==PetRole.teacher?'${question.expression} ?':message);}}
  void nextQuestion({MathOperation? nextOperation}){
   if(voiceBusy)return;
   setState((){operation=nextOperation??operation;question=MathQuestion.next(random,operation:operation);options=question.options(random);selected=null;voiceUnavailable=false;});
@@ -130,6 +137,12 @@ class _PetActivitiesState extends State<PetActivities> with SingleTickerProvider
     if(mode.showsBubble||voiceUnavailable) SpeechBubble(message:message),
     if(mode.speaks) IconButton(tooltip:tr(['Ascolta','Écouter','Listen','Escuchar']),onPressed:voiceBusy?null:()=>speak(message),icon:const Icon(Icons.volume_up)),
     if(speaking)TextButton(onPressed:stopVoice,child:Text(tr(['Ferma','Arrêter','Stop','Detener']))),
+   ],
+   if(active==PetRole.fantasy)...[
+    if(fantasyStep==0)...[
+     OutlinedButton(onPressed:voiceBusy?null:()=>fantasyChoice(true),child:Text(tr(['Bosco','Forêt','Forest','Bosque']))),
+     OutlinedButton(onPressed:voiceBusy?null:()=>fantasyChoice(false),child:Text(tr(['Fiume','Rivière','River','Río']))),
+    ]else FilledButton(onPressed:voiceBusy?null:()=>start(PetRole.fantasy),child:Text(tr(['Nuova avventura','Nouvelle aventure','New adventure','Nueva aventura']))),
    ],
    if(active==PetRole.teacher)...[
     Wrap(spacing:8,children:[for(final op in MathOperation.values) ChoiceChip(label:Text(op.symbol),selected:op==operation,onSelected:voiceBusy?null:(_)=>nextQuestion(nextOperation:op))]),

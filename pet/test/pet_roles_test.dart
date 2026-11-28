@@ -5,6 +5,8 @@ void main(){
  expect(decodeRoles(null),{PetRole.companion});
  expect(decodeRoles(['teacher','comedian','unknown']),{PetRole.teacher,PetRole.comedian});
  expect(decodeRoles([]),isEmpty);
+ expect(decodeRoles(['fantasy','teacher']),{PetRole.fantasy,PetRole.teacher});
+ for(final lang in ['it','fr','en','es']){expect(roleLabel(PetRole.fantasy,lang),isNotEmpty);}
  expect(roleLabel(PetRole.teacher,'it'),'Insegnante');
  });
 }
