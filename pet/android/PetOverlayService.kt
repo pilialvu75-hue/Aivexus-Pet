@@ -40,6 +40,9 @@ class PetOverlayService : Service() {
     private var obstacle: View?=null
     private var obstacleTicks=0
     private var puddle=false
+    private var obstacleX=0
+    private var obstacleWidth=0
+    private var landingTicks=0
     private fun clearObstacle(){
         obstacle?.let{try{window?.removeView(it)}catch(_:Exception){}}
         obstacle=null;obstacleTicks=0
@@ -50,9 +53,10 @@ class PetOverlayService : Service() {
         clearObstacle()
         val area=screenArea()
         val width=size/2
-        val ahead=anchor.x+if(direction>0)size else -width
+        val ahead=anchor.x+if(direction>0)size*75/96 else -size*27/96
         if(ahead<0||ahead+width>area.width())return
         puddle=routine==4
+        obstacleX=ahead;obstacleWidth=width
         val view=object:View(this){
             private val brush=Paint(Paint.ANTI_ALIAS_FLAG)
             override fun onDraw(canvas:Canvas){
@@ -181,18 +185,19 @@ class PetOverlayService : Service() {
                 if(!jumping)p.y=floorY
                 if(obstacleTicks>0&&--obstacleTicks==0)clearObstacle()
                 if(splash>0)splash--
+                if(landingTicks>0)landingTicks--
                 if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=kotlin.random.Random.nextInt(5);restTicks=if(routine==0)100 else if(routine==3)90 else 45;wet=false}
                 if(restTicks>0){
                     restTicks--
                     if(routine%3==1&&restTicks%9==0)direction=-direction
                     if(restTicks==0&&routine!=0&&routine!=3){createObstacle();jumping=true;verticalSpeed=if(routine==4)-size*.08f else -size*.15f}
-                }else p.x = (p.x + direction * max(1, size / (if(routine%3==2)20 else 40))).coerceIn(0, limit)
+                }else p.x = (p.x + direction * max(1, size / (if(jumping&&obstacle!=null)16 else if(routine%3==2)20 else 40))).coerceIn(0, limit)
                 if (p.x == limit) direction = -1
                 if (p.x == 0) direction = 1
                 if (jumping) {
                     verticalSpeed += size * .018f
                     p.y = (p.y + verticalSpeed.toInt()).coerceAtLeast(0)
-                    if (p.y >= floorY && verticalSpeed >= 0) { p.y = floorY; jumping = false; verticalSpeed = 0f;if(!custom&&puddle&&obstacle!=null&&routine==4){wet=true;splash=32;restTicks=55;routine=3} }
+                    if (p.y >= floorY && verticalSpeed >= 0) { p.y = floorY; jumping = false; verticalSpeed = 0f;if(!custom&&obstacle!=null&&p.x+size*75/96>=obstacleX&&p.x+size*20/96<=obstacleX+obstacleWidth){if(puddle){wet=true;splash=32;restTicks=55;routine=3}else{landingTicks=25;restTicks=25;routine=3}} }
                 }
                 if(restTicks==0||routine%3==1)phase += .3f
                 try { w.updateViewLayout(v,p); v.invalidate() } catch (_: IllegalArgumentException) { stopSelf(); return }
@@ -302,7 +307,7 @@ class PetOverlayService : Service() {
                 if(restTicks>0&&routine==3&&!wet){paint.color=Color.rgb(103,173,88);canvas.drawOval(72f,77f,91f,84f,paint)}
                 paint.color=Color.rgb(69,60,72);canvas.drawOval(60f,40f,90f,74f,paint)
                 paint.color=Color.WHITE
-                if(restTicks>0&&routine==0){canvas.drawRect(74f,52f,84f,54f,paint)}else{canvas.drawCircle(79f,53f,5f,paint);paint.color=Color.BLACK;canvas.drawCircle(81f,53f,2f,paint)}
+                if(landingTicks>0){canvas.drawOval(73f,48f,85f,58f,paint);paint.color=Color.BLACK;canvas.drawCircle(79f,53f,2f,paint);canvas.drawOval(77f,63f,84f,70f,paint)}else if(restTicks>0&&routine==0){canvas.drawRect(74f,52f,84f,54f,paint)}else{canvas.drawCircle(79f,53f,5f,paint);paint.color=Color.BLACK;canvas.drawCircle(81f,53f,2f,paint)}
                 canvas.restore()
             }
         }

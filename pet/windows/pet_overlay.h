@@ -27,6 +27,11 @@ inline std::mt19937 rng{std::random_device{}()};
 inline unsigned nextWalk=150;
 inline bool wet=false;
 inline unsigned splash=0;
+inline unsigned landingTicks=0;
+inline int obstacleX=0, obstacleY=0;
+inline HWND prop=nullptr;
+inline bool propPuddle=false;
+inline unsigned propTicks=0;
 inline int vy=0;
 inline POINT down{};
 inline POINT last{};
@@ -58,7 +63,9 @@ inline bool EffectsEnabled(){
   std::ifstream input(std::filesystem::path(root)/L"AIVEXUS Pet"/L"effects.txt");
   int value=0;return bool(input>>value)&&value==1;
 }
+inline void ClearProp(){if(prop){DestroyWindow(prop);prop=nullptr;}propTicks=0;}
 inline void Silence(){
+  ClearProp();
   if(bubble){DestroyWindow(bubble);bubble=nullptr;}
   if(speech)speech->Speak(nullptr,SPF_ASYNC|SPF_PURGEBEFORESPEAK,nullptr);
 }
@@ -163,10 +170,30 @@ inline void Draw(HWND h) {
   if(wet){for(int i=0;i<5;i++)ellipse(15+i*11,47+i%2*10,22+i*11,53+i%2*10,RGB(136,110,87));}
   if(splash){for(int i=0;i<6;i++){int dx=9+i*14;int dy=75-int((32-splash)*(i%3+1)/2);ellipse(dx,dy,dx+4,dy+7,RGB(79,170,215));}}
   if(restTicks&&routine==3&&!wet){ellipse(72,77,91,84,RGB(103,173,88));}
-  ellipse(60,40,90,74,RGB(69,60,72));if(restTicks&&routine==0){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48,84,58,RGB(255,255,255));ellipse(79,50,83,56,RGB(0,0,0));}
+  ellipse(60,40,90,74,RGB(69,60,72));if(landingTicks){ellipse(73,48,85,58,RGB(255,255,255));ellipse(77,51,81,55,RGB(0,0,0));ellipse(77,63,84,70,RGB(20,18,24));}else if(restTicks&&routine==0){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48,84,58,RGB(255,255,255));ellipse(79,50,83,56,RGB(0,0,0));}
   }
   HDC target=GetDC(h);BitBlt(target,0,0,size,size,dc,0,0,SRCCOPY);ReleaseDC(h,target);
   SelectObject(dc,old);DeleteObject(bitmap);DeleteDC(dc);ReleaseDC(nullptr,screen);
+}
+inline LRESULT CALLBACK PropProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
+ if(msg==WM_NCHITTEST)return HTTRANSPARENT;
+ if(msg==WM_PAINT){
+  PAINTSTRUCT ps{};HDC dc=BeginPaint(h,&ps);RECT r{0,0,48,32};HBRUSH bg=CreateSolidBrush(RGB(255,0,255));FillRect(dc,&r,bg);DeleteObject(bg);
+  auto shape=[&](int l,int t,int rr,int bb,COLORREF color,bool oval){HBRUSH brush=CreateSolidBrush(color);auto old=SelectObject(dc,brush);auto pen=SelectObject(dc,GetStockObject(NULL_PEN));if(oval)Ellipse(dc,l,t,rr,bb);else Rectangle(dc,l,t,rr,bb);SelectObject(dc,pen);SelectObject(dc,old);DeleteObject(brush);};
+  if(propPuddle){shape(0,24,48,32,RGB(70,157,205),true);shape(7,25,33,28,RGB(164,224,246),true);}
+  else{shape(5,2,12,32,RGB(152,102,57),false);shape(36,2,43,32,RGB(152,102,57),false);shape(0,9,48,14,RGB(174,123,72),false);shape(0,21,48,26,RGB(174,123,72),false);}
+  EndPaint(h,&ps);return 0;
+ }
+ return DefWindowProcW(h,msg,wp,lp);
+}
+inline void SpawnProp(const RECT& work){
+ ClearProp();if(custom)return;
+ propPuddle=routine==4;
+ obstacleX=x+(dir>0?75:-27);obstacleY=ground+footOffset()-32;
+ if(obstacleX<work.left||obstacleX+48>work.right)return;
+ WNDCLASSW wc{};wc.lpfnWndProc=PropProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"AivexusPetProp";RegisterClassW(&wc);
+ prop=CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TOPMOST,wc.lpszClassName,L"",WS_POPUP,obstacleX,obstacleY,48,32,overlay,nullptr,wc.hInstance,nullptr);
+ if(prop){SetLayeredWindowAttributes(prop,RGB(255,0,255),0,LWA_COLORKEY);ShowWindow(prop,SW_SHOWNOACTIVATE);propTicks=90;}
 }
 inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
   switch(msg) {
@@ -183,22 +210,24 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         fr.right>=mi.rcMonitor.right && fr.bottom>=mi.rcMonitor.bottom;
       ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen)Silence();wasFullscreen=full;if(full||paused)return 0;
       if(splash)--splash;
+      if(landingTicks)--landingTicks;
+      if(propTicks&&!--propTicks)ClearProp();
       if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=unsigned(rng()%5);restTicks=routine==0?100:routine==3?90:45;wet=false;}
       if(restTicks){
         --restTicks;
         if(routine%3==1&&restTicks%9==0)dir=-dir;
-        if(restTicks==0&&routine!=0&&routine!=3){jumping=true;vy=-15;}
-      }else{x+=dir*(routine%3==2?4:2);}
+        if(restTicks==0&&routine!=0&&routine!=3){SpawnProp(work);jumping=true;vy=routine==4?-8:-16;}
+      }else{x+=dir*(jumping&&prop?6:routine%3==2?4:2);}
       if(x>=work.right-size){x=work.right-size;dir=-1;}if(x<=work.left){x=work.left;dir=1;}
       ground=work.bottom-footOffset();EnumWindows(FindSurface,reinterpret_cast<LPARAM>(&ground));
-      if(jumping){vy+=2;y+=vy;if(y<work.top){y=work.top;vy=0;}if(vy>=0&&y>=ground){y=ground;jumping=false;vy=0;if(!custom&&routine==4){wet=true;splash=32;restTicks=55;routine=3;}}}
+      if(jumping){vy+=2;y+=vy;if(y<work.top){y=work.top;vy=0;}if(vy>=0&&y>=ground){y=ground;jumping=false;vy=0;if(!custom&&prop&&x+75>=obstacleX&&x+20<=obstacleX+48){if(propPuddle){wet=true;splash=32;restTicks=55;routine=3;}else{landingTicks=25;restTicks=25;routine=3;}}}}
       else if(y<ground)y=(std::min)(y+7,ground);else if(y>ground)y=ground;
       if(!restTicks||routine%3==1)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
     case WM_SETCURSOR:if(LOWORD(lp)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_HAND));return TRUE;}break;
-    case WM_LBUTTONDOWN:if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;SetCapture(h);return 0;
+    case WM_LBUTTONDOWN:ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;SetCapture(h);return 0;
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}return 0;
-    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!moved&&!paused){jumping=true;vy=-17;if(EffectsEnabled())MessageBeep(MB_OK);}return 0;
+    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){jumping=true;vy=moved?0:-17;if(!moved&&EffectsEnabled())MessageBeep(MB_OK);}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
     case WM_PAINT:{PAINTSTRUCT ps{};BeginPaint(h,&ps);EndPaint(h,&ps);Draw(h);return 0;}
     case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");AppendMenuW(menu,MF_STRING,3,L"Talk");SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused)Silence();}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk(); }return 0;
@@ -209,7 +238,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
 inline void Start(){
   if(overlay)return;
   WNDCLASSW wc{};wc.lpfnWndProc=Proc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"AivexusPetOverlay";wc.hCursor=LoadCursor(nullptr,IDC_HAND);RegisterClassW(&wc);
-  RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);x=work.left;y=work.bottom-footOffset();paused=false;wasFullscreen=false;restTicks=0;walkTicks=0;routine=0;wet=false;splash=0;
+  RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);x=work.left;y=work.bottom-footOffset();paused=false;wasFullscreen=false;restTicks=0;walkTicks=0;routine=0;wet=false;splash=0;landingTicks=0;
   overlay=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOPMOST|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,wc.lpszClassName,L"AIVEXUS Pet",WS_POPUP,x,y,size,size,nullptr,nullptr,wc.hInstance,nullptr);
   if(!overlay)return;
   SetLayeredWindowAttributes(overlay,RGB(255,0,255),0,LWA_COLORKEY);
