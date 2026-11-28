@@ -9,6 +9,7 @@
 #include <array>
 #include <sapi.h>
 #include <string>
+#include <random>
 
 namespace pet {
 inline HWND overlay = nullptr;
@@ -22,6 +23,10 @@ inline double phase = 0;
 inline bool dragging = false;
 inline bool jumping=false,moved=false;
 inline unsigned restTicks=0, walkTicks=0, routine=0;
+inline std::mt19937 rng{std::random_device{}()};
+inline unsigned nextWalk=150;
+inline bool wet=false;
+inline unsigned splash=0;
 inline int vy=0;
 inline POINT down{};
 inline POINT last{};
@@ -155,7 +160,10 @@ inline void Draw(HWND h) {
   ellipse(39,19,77,58,(style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(47,32,85,71,(style==1?RGB(255,248,238):RGB(245,234,213)));
   ellipse(21,37,59,76,(style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(4,39,42,77,(style==1?RGB(255,248,238):RGB(245,234,213)));
   if(style==2){for(int j=28;j<72;j+=5)for(int i=14;i<70;i+=6)if((i-42)*(i-42)+(j-49)*(j-49)<576)ellipse(i,j,i+4,j+2,RGB(182,164,138));}
-  ellipse(60,40,90,74,RGB(69,60,72));if(restTicks&&routine%3==0){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48,84,58,RGB(255,255,255));ellipse(79,50,83,56,RGB(0,0,0));}
+  if(wet){for(int i=0;i<5;i++)ellipse(15+i*11,47+i%2*10,22+i*11,53+i%2*10,RGB(136,110,87));}
+  if(splash){for(int i=0;i<6;i++){int dx=9+i*14;int dy=75-int((32-splash)*(i%3+1)/2);ellipse(dx,dy,dx+4,dy+7,RGB(79,170,215));}}
+  if(restTicks&&routine==3&&!wet){ellipse(72,77,91,84,RGB(103,173,88));}
+  ellipse(60,40,90,74,RGB(69,60,72));if(restTicks&&routine==0){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48,84,58,RGB(255,255,255));ellipse(79,50,83,56,RGB(0,0,0));}
   }
   HDC target=GetDC(h);BitBlt(target,0,0,size,size,dc,0,0,SRCCOPY);ReleaseDC(h,target);
   SelectObject(dc,old);DeleteObject(bitmap);DeleteDC(dc);ReleaseDC(nullptr,screen);
@@ -174,15 +182,16 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         fr.left<=mi.rcMonitor.left && fr.top<=mi.rcMonitor.top &&
         fr.right>=mi.rcMonitor.right && fr.bottom>=mi.rcMonitor.bottom;
       ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen)Silence();wasFullscreen=full;if(full||paused)return 0;
-      if(!jumping&&restTicks==0&&++walkTicks>=150){walkTicks=0;++routine;restTicks=routine%3==0?100:45;}
+      if(splash)--splash;
+      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=unsigned(rng()%5);restTicks=routine==0?100:routine==3?90:45;wet=false;}
       if(restTicks){
         --restTicks;
         if(routine%3==1&&restTicks%9==0)dir=-dir;
-        if(restTicks==0&&routine%3!=0){jumping=true;vy=-15;}
+        if(restTicks==0&&routine!=0&&routine!=3){jumping=true;vy=-15;}
       }else{x+=dir*(routine%3==2?4:2);}
       if(x>=work.right-size){x=work.right-size;dir=-1;}if(x<=work.left){x=work.left;dir=1;}
       ground=work.bottom-footOffset();EnumWindows(FindSurface,reinterpret_cast<LPARAM>(&ground));
-      if(jumping){vy+=2;y+=vy;if(y<work.top){y=work.top;vy=0;}if(vy>=0&&y>=ground){y=ground;jumping=false;vy=0;}}
+      if(jumping){vy+=2;y+=vy;if(y<work.top){y=work.top;vy=0;}if(vy>=0&&y>=ground){y=ground;jumping=false;vy=0;if(!custom&&routine==4){wet=true;splash=32;restTicks=55;routine=3;}}}
       else if(y<ground)y=(std::min)(y+7,ground);else if(y>ground)y=ground;
       if(!restTicks||routine%3==1)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
@@ -200,7 +209,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
 inline void Start(){
   if(overlay)return;
   WNDCLASSW wc{};wc.lpfnWndProc=Proc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"AivexusPetOverlay";wc.hCursor=LoadCursor(nullptr,IDC_HAND);RegisterClassW(&wc);
-  RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);x=work.left;y=work.bottom-footOffset();paused=false;wasFullscreen=false;restTicks=0;walkTicks=0;routine=0;
+  RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);x=work.left;y=work.bottom-footOffset();paused=false;wasFullscreen=false;restTicks=0;walkTicks=0;routine=0;wet=false;splash=0;
   overlay=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOPMOST|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,wc.lpszClassName,L"AIVEXUS Pet",WS_POPUP,x,y,size,size,nullptr,nullptr,wc.hInstance,nullptr);
   if(!overlay)return;
   SetLayeredWindowAttributes(overlay,RGB(255,0,255),0,LWA_COLORKEY);
