@@ -52,7 +52,9 @@ jobs:
       - name: Analyze and test
         id: qa
         working-directory: generated
+        shell: bash
         run: |
+          set -euo pipefail
           flutter pub get
           flutter analyze
           flutter test

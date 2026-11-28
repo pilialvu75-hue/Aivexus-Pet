@@ -116,7 +116,7 @@ class AvatarPainter extends CustomPainter {
       for(final x in [25.0,71.0]){canvas.drawPath(Path()..moveTo(x-12,31)..lineTo(x,4)..lineTo(x+12,31)..close(),p(avatar.hair));canvas.drawPath(Path()..moveTo(x-6,28)..lineTo(x,12)..lineTo(x+6,28)..close(),p(const Color(0xffffc5a5)));}
       canvas.drawOval(const Rect.fromLTWH(19,22,58,39),p(avatar.hair));
       canvas.drawOval(const Rect.fromLTWH(22,38,27,21),p(const Color(0xffffecd5)));canvas.drawOval(const Rect.fromLTWH(47,38,27,21),p(const Color(0xffffecd5)));
-      for(final x in [36.0,60.0])canvas.drawCircle(Offset(x,37),3,p(const Color(0xff30242a)));
+      for(final x in [36.0,60.0]){canvas.drawCircle(Offset(x,37),3,p(const Color(0xff30242a)));}
       canvas.drawOval(const Rect.fromLTWH(43,46,10,7),p(const Color(0xff30242a)));
       if(speaking)canvas.drawOval(Rect.fromCenter(center:const Offset(48,55),width:7,height:2+4*sin(phase/95).abs()),p(const Color(0xff30242a)));
       canvas.restore();return;
@@ -134,10 +134,10 @@ class AvatarPainter extends CustomPainter {
       final rect=Rect.fromCenter(center:const Offset(48,34),width:radius*avatar.faceWidth/10,height:radius*1.52);
       canvas.save();canvas.clipPath(Path()..addOval(rect));
       final side=PhotoAvatar.portraitSide;
-      for(var row=0;row<side;row++)for(var col=0;col<side;col++){
+      for(var row=0;row<side;row++){for(var col=0;col<side;col++){
         final color=Color(0xff000000|avatar.portrait[row*side+col]);
         canvas.drawRect(Rect.fromLTWH(rect.left+col*rect.width/side,rect.top+row*rect.height/side,rect.width/side+.25,rect.height/side+.25),p(Color.lerp(color,avatar.skin,.20)!));
-      }
+      }}
       canvas.restore();
     }
     if(avatar.kind==AvatarKind.scientist){
