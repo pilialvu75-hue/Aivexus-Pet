@@ -44,3 +44,8 @@ main.write_text(source, encoding="utf-8")
 cmake = runner / "CMakeLists.txt"
 with cmake.open("a", encoding="utf-8") as file:
     file.write('\ntarget_link_libraries(${BINARY_NAME} PRIVATE shell32 gdi32 user32)\n')
+
+pubspec = out / "pubspec.yaml"
+config = pubspec.read_text(encoding="utf-8")
+config = config.replace("\ndev_dependencies:", "\n  file_picker: ^10.3.3\ndev_dependencies:")
+pubspec.write_text(config, encoding="utf-8")
