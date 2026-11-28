@@ -286,8 +286,13 @@ class PetOverlayService : Service() {
                 }
                 paint.color=Color.rgb(69,60,72)
                 for(i in 0..3){val x=22f+i*13;canvas.drawRoundRect(x,60f,x+8,87f-abs(sin(phase+i)*5),4f,4f,paint)}
-                paint.color=Color.rgb(245,234,213)
+                paint.color=if(style=="cartoon")Color.rgb(255,248,238) else Color.rgb(245,234,213)
                 for(c in arrayOf(22f to 48f,39f to 36f,58f to 38f,66f to 51f,40f to 56f,23f to 58f)) canvas.drawCircle(c.first,c.second,19f,paint)
+                if(style=="amigurumi"){
+                    paint.color=Color.rgb(182,164,138);paint.style=Paint.Style.STROKE;paint.strokeWidth=1.3f
+                    for(y in 28..71 step 5)for(x in 14..69 step 6)if((x-42)*(x-42)+(y-49)*(y-49)<576)canvas.drawArc(x.toFloat(),y.toFloat(),x+5f,y+4f,0f,180f,false,paint)
+                    paint.style=Paint.Style.FILL
+                }
                 paint.color=Color.rgb(69,60,72);canvas.drawOval(60f,40f,90f,74f,paint)
                 paint.color=Color.WHITE
                 if(restTicks>0&&routine%3==0){canvas.drawRect(74f,52f,84f,54f,paint)}else{canvas.drawCircle(79f,53f,5f,paint);paint.color=Color.BLACK;canvas.drawCircle(81f,53f,2f,paint)}

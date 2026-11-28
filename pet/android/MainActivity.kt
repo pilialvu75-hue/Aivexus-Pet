@@ -43,6 +43,7 @@ class MainActivity : FlutterActivity() {
                     } else {
                         try {
                             val petIntent=Intent(this,PetOverlayService::class.java)
+                            petIntent.putExtra("style",call.argument<String>("style") ?: "chibi")
                             val skin=call.argument<Int>("skin")
                             if(skin!=null) {
                                 petIntent.putExtra("skin",skin)

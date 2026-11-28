@@ -141,7 +141,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     await dir.create(recursive:true);
     final f=File('${dir.path}\\avatar-rig.txt');
     final a=photo;
-    if(a==null){if(await f.exists()) await f.delete();return;}
+    if(a==null){if(await f.exists()) await f.delete();await File('${dir.path}\\sheep-style.txt').writeAsString(style.index.toString(),flush:true);return;}
     final tmp=File('${f.path}.tmp');
     await tmp.writeAsString('${a.skin.toARGB32()} ${a.hair.toARGB32()} ${a.outfit.toARGB32()} ${style.index} ${a.faceWidth} ${a.eyeSpacing} ${a.hairLength} ${a.kind.index} ${a.portrait.join(' ')}',flush:true);
     await tmp.rename(f.path);
@@ -212,7 +212,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     if(options==null||!mounted)return;
     setState(()=>exporting=true);
     try{
-      final painter=avatar==null?SheepPainter(500,PetAction.walk):AvatarPainter(avatar,selectedStyle,500,PetAction.walk);
+      final painter=avatar==null?SheepPainter(500,PetAction.walk,style:selectedStyle):AvatarPainter(avatar,selectedStyle,500,PetAction.walk);
       final bytes=await renderPetPng(painter,pixels:options.$1,transparent:options.$2);
       final path=await FilePicker.platform.saveFile(dialogTitle:exportLabel(['Salva personaggio','Enregistrer le personnage','Save character','Guardar personaje']),fileName:'AIVEXUS-Pet-${options.$1}.png',type:FileType.custom,allowedExtensions:['png'],bytes:bytes);
       if(path!=null&&mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(exportLabel(['PNG esportato','PNG exporté','PNG exported','PNG exportado']))));
@@ -243,7 +243,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   void dispose() {WidgetsBinding.instance.removeObserver(this);timer?.cancel(); updater?.manager.state.removeListener(updateChanged); updater?.dispose(); super.dispose();}
   Future<void> overlay(String method) async {
     try {
-      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? null : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name,'faceWidth':photo!.faceWidth,'eyeSpacing':photo!.eyeSpacing,'hairLength':photo!.hairLength,'kind':photo!.kind.index,'portrait':Int32List.fromList(photo!.portrait)});
+      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? <String,Object>{'style':style.name} : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name,'faceWidth':photo!.faceWidth,'eyeSpacing':photo!.eyeSpacing,'hairLength':photo!.hairLength,'kind':photo!.kind.index,'portrait':Int32List.fromList(photo!.portrait)});
       if (!mounted) return;
       if (ok == false) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(exportLabel(['Autorizza la visualizzazione sopra le app, torna qui e premi Mostra sullo schermo.','Autorisez la superposition, revenez et appuyez sur Afficher.','Allow display over other apps, return and press Show on screen.','Autoriza la superposición, vuelve y pulsa Mostrar en pantalla.']))));
     } on PlatformException catch (e) {
@@ -265,12 +265,12 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
               onPanEnd: (_) { toss=drag.tossForce(now).dx.clamp(-18.0,18.0).toDouble(); dragging=false; },
               onPanCancel: () { dragging=false; toss=0; },
               child: Transform.flip(flipX: motion.direction < 0,
-                child: photo == null ? CustomPaint(size: const Size(96,96), painter: SheepPainter(phase, motion.action)) : CustomPaint(size:const Size(96,96),painter:AvatarPainter(photo!,style,phase,motion.action)))),
+                child: photo == null ? CustomPaint(size: const Size(96,96), painter: SheepPainter(phase, motion.action,style:style)) : CustomPaint(size:const Size(96,96),painter:AvatarPainter(photo!,style,phase,motion.action)))),
           ),
         ]);
       })),
       Text(motion.action.name),
-      if(photo!=null) DropdownButton<AvatarStyle>(value:style,items:AvatarStyle.values.map((s)=>DropdownMenuItem(value:s,child:Text(s.name))).toList(),onChanged:(s){if(s!=null){setState(()=>style=s);unawaited(saveAvatar());}}),
+      DropdownButton<AvatarStyle>(value:style,items:AvatarStyle.values.map((s)=>DropdownMenuItem(value:s,child:Text(s.name))).toList(),onChanged:(s){if(s!=null){setState(()=>style=s);unawaited(saveAvatar());}}),
       Row(mainAxisAlignment: MainAxisAlignment.center,children:[
         IconButton(tooltip:exportLabel(['Esporta PNG','Exporter PNG','Export PNG','Exportar PNG']),onPressed:avatarReady&&!exporting?exportCharacter:null,icon:const Icon(Icons.download)),
         if(photo!=null) IconButton(tooltip:'Customize avatar',onPressed:editAvatar,icon:const Icon(Icons.tune)),
@@ -294,12 +294,13 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   );
 }
 class SheepPainter extends CustomPainter {
-  SheepPainter(this.phase,this.action);
+  SheepPainter(this.phase,this.action,{this.style=AvatarStyle.chibi});
+  final AvatarStyle style;
   final double phase;
   final PetAction action;
   @override
   void paint(Canvas canvas, Size size) {
-    final wool=Paint()..color=const Color(0xfff5ead5);
+    final wool=Paint()..color=(style==AvatarStyle.cartoon?const Color(0xfffff8ee):const Color(0xfff5ead5));
     final dark=Paint()..color=const Color(0xff453c48);
     final sleeping=action==PetAction.sleep;
     final state = switch(action) {
@@ -321,6 +322,10 @@ class SheepPainter extends CustomPainter {
     for(final p in const [Offset(22,48),Offset(39,36),Offset(58,38),Offset(66,51),Offset(40,56),Offset(23,58)]) {
       canvas.drawCircle(p,19,wool);
     }
+    if(style==AvatarStyle.amigurumi){
+      final stitch=Paint()..color=const Color(0xffb6a48a)..strokeWidth=1.3..style=PaintingStyle.stroke;
+      for(var y=28.0;y<72;y+=5){for(var x=14.0;x<70;x+=6){if((Offset(x,y)-const Offset(42,49)).distance<24)canvas.drawArc(Rect.fromLTWH(x,y,5,4),0,pi,false,stitch);}}
+    }
     canvas.drawOval(const Rect.fromLTWH(60,40,30,34),dark);
     canvas.drawOval(const Rect.fromLTWH(55,40,15,10),dark);
     if(sleeping) {
@@ -332,5 +337,5 @@ class SheepPainter extends CustomPainter {
     canvas.restore();
   }
   @override
-  bool shouldRepaint(covariant SheepPainter oldDelegate)=>oldDelegate.phase!=phase||oldDelegate.action!=action;
+  bool shouldRepaint(covariant SheepPainter oldDelegate)=>oldDelegate.phase!=phase||oldDelegate.action!=action||oldDelegate.style!=style;
 }

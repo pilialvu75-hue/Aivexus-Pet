@@ -93,7 +93,7 @@ inline void ReadAvatar(){
   if(!n||n>=32768){custom=false;return;}
   std::ifstream input(std::filesystem::path(root)/L"AIVEXUS Pet"/L"avatar-rig.txt");
   uint32_t a{},b{},c{}; unsigned d{};
-  if(!(input>>a>>b>>c>>d)||d>2){custom=false;return;}
+  if(!(input>>a>>b>>c>>d)||d>2){custom=false;std::ifstream sheep(std::filesystem::path(root)/L"AIVEXUS Pet"/L"sheep-style.txt");unsigned s=0;style=(sheep>>s)&&s<=2?s:0;return;}
   auto rgb=[](uint32_t v){return RGB((v>>16)&255,(v>>8)&255,v&255);};
   skin=rgb(a);hair=rgb(b);outfit=rgb(c);style=d;custom=true;
   int fw=16,es=9,hl=0;if(input>>fw>>es>>hl){faceWidth=std::clamp(fw,13,20);eyeSpacing=std::clamp(es,7,12);hairLength=std::clamp(hl,0,2);}else{faceWidth=16;eyeSpacing=9;hairLength=0;}
@@ -151,9 +151,10 @@ inline void Draw(HWND h) {
     if(style==2){for(int j=17;j<47;j+=5)for(int i=32;i<65;i+=6)if((i-48)*(i-48)+(j-31)*(j-31)<361)ellipse(i,j,i+3,j+2,RGB(220,210,190));}
   }else{
   for(int i=0;i<4;i++){int a=22+i*13;int step=restTicks?0:int(std::sin(phase+i)*5);ellipse(a,60,a+9,87-(std::abs)(step),RGB(69,60,72));}
-  ellipse(5,29,43,68,RGB(245,234,213));ellipse(20,17,58,56,RGB(245,234,213));
-  ellipse(39,19,77,58,RGB(245,234,213));ellipse(47,32,85,71,RGB(245,234,213));
-  ellipse(21,37,59,76,RGB(245,234,213));ellipse(4,39,42,77,RGB(245,234,213));
+  ellipse(5,29,43,68,(style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(20,17,58,56,(style==1?RGB(255,248,238):RGB(245,234,213)));
+  ellipse(39,19,77,58,(style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(47,32,85,71,(style==1?RGB(255,248,238):RGB(245,234,213)));
+  ellipse(21,37,59,76,(style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(4,39,42,77,(style==1?RGB(255,248,238):RGB(245,234,213)));
+  if(style==2){for(int j=28;j<72;j+=5)for(int i=14;i<70;i+=6)if((i-42)*(i-42)+(j-49)*(j-49)<576)ellipse(i,j,i+4,j+2,RGB(182,164,138));}
   ellipse(60,40,90,74,RGB(69,60,72));if(restTicks&&routine%3==0){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48,84,58,RGB(255,255,255));ellipse(79,50,83,56,RGB(0,0,0));}
   }
   HDC target=GetDC(h);BitBlt(target,0,0,size,size,dc,0,0,SRCCOPY);ReleaseDC(h,target);
