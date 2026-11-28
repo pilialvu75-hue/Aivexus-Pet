@@ -1,0 +1,98 @@
+package com.aivexus.aivexus_pet
+
+import android.app.*
+import android.content.*
+import android.graphics.*
+import android.os.*
+import android.provider.Settings
+import android.view.*
+import kotlin.math.*
+
+class PetOverlayService : Service() {
+    private val handler = Handler(Looper.getMainLooper())
+    private var window: WindowManager? = null
+    private var pet: View? = null
+    private var params: WindowManager.LayoutParams? = null
+    private var direction = 1
+    private var phase = 0f
+    private var paused = false
+    private var dragging = false
+    private val size by lazy { (96 * resources.displayMetrics.density).toInt() }
+    private val frame = object : Runnable {
+        override fun run() {
+            val p = params ?: return
+            val v = pet ?: return
+            val w = window ?: return
+            if (!Settings.canDrawOverlays(this@PetOverlayService)) { stopSelf(); return }
+            val awake = (getSystemService(POWER_SERVICE) as PowerManager).isInteractive
+            v.visibility = if (awake) View.VISIBLE else View.INVISIBLE
+            if (awake && !paused && !dragging) {
+                val limit = (resources.displayMetrics.widthPixels - size).coerceAtLeast(0)
+                p.x = (p.x + direction * max(1, size / 40)).coerceIn(0, limit)
+                if (p.x == limit) direction = -1
+                if (p.x == 0) direction = 1
+                phase += .3f
+                try { w.updateViewLayout(v,p); v.invalidate() } catch (_: IllegalArgumentException) { stopSelf(); return }
+            }
+            handler.postDelayed(this, if (awake && !paused) 40 else 500)
+        }
+    }
+    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == "STOP") { stopSelf(); return START_NOT_STICKY }
+        if (intent?.action == "PAUSE") { paused = !paused; return START_NOT_STICKY }
+        if (!Settings.canDrawOverlays(this)) { stopSelf(); return START_NOT_STICKY }
+        val channel = "pet_overlay"
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(NotificationChannel(channel,"AIVEXUS Pet",NotificationManager.IMPORTANCE_LOW))
+        fun action(name: String, code: Int) = PendingIntent.getService(this,code,Intent(this,PetOverlayService::class.java).setAction(name),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        startForeground(17,Notification.Builder(this,channel).setSmallIcon(android.R.drawable.ic_menu_myplaces)
+            .setContentTitle("AIVEXUS Pet").setContentText("Pet overlay active")
+            .addAction(Notification.Action.Builder(null,"Pause / Resume",action("PAUSE",1)).build())
+            .addAction(Notification.Action.Builder(null,"Stop",action("STOP",2)).build()).setOngoing(true).build())
+        if (pet != null) return START_NOT_STICKY
+        window = getSystemService(WINDOW_SERVICE) as WindowManager
+        val p = WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT)
+        p.gravity = Gravity.TOP or Gravity.LEFT
+        p.x = 0; p.y = (resources.displayMetrics.heightPixels-size*2).coerceAtLeast(0)
+        params = p
+        val v = object : View(this) {
+            private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                canvas.save()
+                canvas.scale(width/96f,height/96f)
+                if(direction<0){canvas.translate(96f,0f);canvas.scale(-1f,1f)}
+                paint.color=Color.rgb(69,60,72)
+                for(i in 0..3){val x=22f+i*13;canvas.drawRoundRect(x,60f,x+8,82f+sin(phase+i)*5,4f,4f,paint)}
+                paint.color=Color.rgb(245,234,213)
+                for(c in arrayOf(22f to 48f,39f to 36f,58f to 38f,66f to 51f,40f to 56f,23f to 58f)) canvas.drawCircle(c.first,c.second,19f,paint)
+                paint.color=Color.rgb(69,60,72);canvas.drawOval(60f,40f,90f,74f,paint)
+                paint.color=Color.WHITE;canvas.drawCircle(79f,53f,5f,paint)
+                paint.color=Color.BLACK;canvas.drawCircle(81f,53f,2f,paint)
+                canvas.restore()
+            }
+        }
+        var lastX=0f;var lastY=0f
+        v.setOnTouchListener { _,e ->
+            when(e.actionMasked){
+                MotionEvent.ACTION_DOWN -> { dragging=true;lastX=e.rawX;lastY=e.rawY;true }
+                MotionEvent.ACTION_MOVE -> {
+                    p.x=(p.x+(e.rawX-lastX).toInt()).coerceIn(0,(resources.displayMetrics.widthPixels-size).coerceAtLeast(0))
+                    p.y=(p.y+(e.rawY-lastY).toInt()).coerceIn(0,(resources.displayMetrics.heightPixels-size).coerceAtLeast(0))
+                    lastX=e.rawX;lastY=e.rawY;window?.updateViewLayout(v,p);true
+                }
+                MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL -> {dragging=false;true}
+                else -> false
+            }
+        }
+        try { window?.addView(v,p);pet=v;handler.post(frame) } catch (_: SecurityException) {stopSelf()}
+        return START_NOT_STICKY
+    }
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        pet?.let { try { window?.removeView(it) } catch (_: IllegalArgumentException) {} }
+        pet=null;super.onDestroy()
+    }
+}
