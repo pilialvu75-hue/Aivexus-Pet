@@ -219,10 +219,14 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         if(restTicks==0&&routine!=0&&routine!=3){SpawnProp(work);jumping=true;vy=routine==4?-8:-16;}
       }else{x+=dir*(jumping&&prop?6:routine%3==2?4:2);}
       if(x>=work.right-size){x=work.right-size;dir=-1;}if(x<=work.left){x=work.left;dir=1;}
-      ground=work.bottom-footOffset();EnumWindows(FindSurface,reinterpret_cast<LPARAM>(&ground));
+      // Refresh surface candidates at 10 Hz rather than enumerating every frame.
+      // Refresh immediately while falling or jumping to preserve landing detection.
+      if(ticks%3==0||jumping||y!=ground||ground<work.top||ground>work.bottom-footOffset()){
+        ground=work.bottom-footOffset();EnumWindows(FindSurface,reinterpret_cast<LPARAM>(&ground));
+      }
       if(jumping){vy+=2;y+=vy;if(y<work.top){y=work.top;vy=0;}if(vy>=0&&y>=ground){y=ground;jumping=false;vy=0;if(!custom&&prop&&x+75>=obstacleX&&x+20<=obstacleX+48){if(propPuddle){wet=true;splash=32;restTicks=55;routine=3;}else{landingTicks=25;restTicks=25;routine=3;}}}}
       else if(y<ground)y=(std::min)(y+7,ground);else if(y>ground)y=ground;
-      if(!restTicks||routine%3==1)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
+      if(!restTicks||routine%3==1||splash)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
     case WM_SETCURSOR:if(LOWORD(lp)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_HAND));return TRUE;}break;
     case WM_LBUTTONDOWN:ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;SetCapture(h);return 0;

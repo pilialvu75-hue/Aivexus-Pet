@@ -25,7 +25,14 @@ class PetOverlayService : Service() {
     private var verticalSpeed = 0f
     private var jumping = false
     private var floorY = 0
+    private var cachedArea: Rect?=null
+    private var areaAt=0L
     private fun screenArea(): Rect {
+        val now=SystemClock.elapsedRealtime()
+        cachedArea?.let { if(now-areaAt<200L)return it }
+        return computeScreenArea().also{cachedArea=it;areaAt=now}
+    }
+    private fun computeScreenArea(): Rect {
         val wm=window ?: (getSystemService(WINDOW_SERVICE) as WindowManager)
         if(Build.VERSION.SDK_INT>=30){
             val metrics=wm.currentWindowMetrics
@@ -74,6 +81,7 @@ class PetOverlayService : Service() {
         val layout=WindowManager.LayoutParams(width,size/3,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,PixelFormat.TRANSLUCENT)
         layout.gravity=Gravity.TOP or Gravity.LEFT
+        layout.alpha=.75f
         layout.x=ahead;layout.y=(floorY+size*87/96-size/3).coerceAtLeast(0)
         try{wm.addView(view,layout);obstacle=view;obstacleTicks=65}catch(_:Exception){}
     }
@@ -121,6 +129,7 @@ class PetOverlayService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
             PixelFormat.TRANSLUCENT)
         layout.gravity=Gravity.TOP or Gravity.LEFT
+        layout.alpha=.75f
         layout.x=anchor.x.coerceIn(0,(resources.displayMetrics.widthPixels-width).coerceAtLeast(0))
         layout.y=(anchor.y-(90*density).toInt()).coerceAtLeast(0)
         try{wm.addView(view,layout);bubble=view;handler.postDelayed(dismissBubble,4500)}catch(_:Exception){bubble=null}
@@ -180,9 +189,11 @@ class PetOverlayService : Service() {
             wasAwake=awake
             if (awake && !paused && !dragging) {
                 val area=screenArea()
+                val oldX=p.x;val oldY=p.y
                 val limit = (area.width() - size).coerceAtLeast(0)
                 floorY=(area.height()-size).coerceAtLeast(0)
                 if(!jumping)p.y=floorY
+                p.x=p.x.coerceIn(0,limit)
                 if(obstacleTicks>0&&--obstacleTicks==0)clearObstacle()
                 if(splash>0)splash--
                 if(landingTicks>0)landingTicks--
@@ -199,8 +210,8 @@ class PetOverlayService : Service() {
                     p.y = (p.y + verticalSpeed.toInt()).coerceAtLeast(0)
                     if (p.y >= floorY && verticalSpeed >= 0) { p.y = floorY; jumping = false; verticalSpeed = 0f;if(!custom&&obstacle!=null&&p.x+size*75/96>=obstacleX&&p.x+size*20/96<=obstacleX+obstacleWidth){if(puddle){wet=true;splash=32;restTicks=55;routine=3}else{landingTicks=25;restTicks=25;routine=3}} }
                 }
-                if(restTicks==0||routine%3==1)phase += .3f
-                try { w.updateViewLayout(v,p); v.invalidate() } catch (_: IllegalArgumentException) { stopSelf(); return }
+                if(restTicks==0||routine%3==1||splash>0)phase += .3f
+                try { if(oldX!=p.x||oldY!=p.y)w.updateViewLayout(v,p); v.invalidate() } catch (_: IllegalArgumentException) { stopSelf(); return }
             }
             handler.postDelayed(this, if (awake && !paused && !dragging) 40 else 250)
         }
