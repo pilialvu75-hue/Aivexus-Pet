@@ -50,6 +50,7 @@ jobs:
           cp pet/test/*.dart generated/test/
           python pet/prepare.py
       - name: Analyze and test
+        id: qa
         working-directory: generated
         run: |
           flutter pub get
@@ -85,7 +86,7 @@ jobs:
           done
           exit 1
       - name: Optional owner-signed Android candidate
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !cancelled() && steps.qa.outcome == 'success'
         shell: bash
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -173,7 +174,7 @@ jobs:
           files=(*.exe *.apk)
           if [ "${#files[@]}" -eq 0 ]; then exit 1; fi
           sha256sum "${files[@]}" > SHA256SUMS.txt
-          gh release create "$TAG" --target "$SHA" --prerelease --title "AIVEXUS Pet 0.1.0 preview ${{ github.run_number }}" --notes "Internal preview. Available platforms only. Windows unsigned; Android debug signed. Physical tests pending." "${files[@]}" SHA256SUMS.txt
+          gh release create "$TAG" --target "$SHA" --prerelease --title "AIVEXUS Pet 0.1.0 preview ${{ github.run_number }}" --notes "Internal preview. Available platforms only. Windows unsigned; Android debug or owner-signed asset as labelled. Physical tests pending." "${files[@]}" SHA256SUMS.txt
       - name: Publish verified platform OTA feed
         env:
           GH_TOKEN: ${{ github.token }}

@@ -39,7 +39,7 @@ class PetHome extends StatefulWidget {
   @override
   State<PetHome> createState() => _PetHomeState();
 }
-class _PetHomeState extends State<PetHome> {
+class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   final motion = PetMotion();
   PetUpdater? updater;
   String installedVersion='';
@@ -75,6 +75,12 @@ class _PetHomeState extends State<PetHome> {
   double get now => clock.elapsedMicroseconds / 1000;
   double toss = 0;
   Timer? timer;
+  bool foreground=true;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state){
+    foreground=state==AppLifecycleState.resumed;
+    if(!foreground){dragging=false;toss=0;}
+  }
   PhotoAvatar? photo;
   AvatarStyle style = AvatarStyle.chibi;
   bool sound = false;
@@ -147,11 +153,12 @@ class _PetHomeState extends State<PetHome> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(initUpdater());
     unawaited(restoreAvatar());
     track.reset(Offset.zero, now);
     timer = Timer.periodic(const Duration(milliseconds: 40), (_) {
-      if (!mounted || motion.paused || dragging) return;
+      if (!mounted || !foreground || motion.paused || dragging || ModalRoute.of(context)?.isCurrent==false) return;
       setState(() {
         motion.tick(.04, width);
         motion.x = (motion.x + toss).clamp(0.0,width).toDouble();
@@ -162,7 +169,7 @@ class _PetHomeState extends State<PetHome> {
     });
   }
   @override
-  void dispose() {timer?.cancel(); updater?.manager.state.removeListener(updateChanged); updater?.dispose(); super.dispose();}
+  void dispose() {WidgetsBinding.instance.removeObserver(this);timer?.cancel(); updater?.manager.state.removeListener(updateChanged); updater?.dispose(); super.dispose();}
   Future<void> overlay(String method) async {
     try {
       final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? null : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name,'faceWidth':photo!.faceWidth,'eyeSpacing':photo!.eyeSpacing,'hairLength':photo!.hairLength});

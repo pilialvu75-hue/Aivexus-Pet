@@ -16,12 +16,12 @@ class PhotoAvatar {
   static PhotoAvatar? fromStorage(List<String>? raw) {
     if(raw==null || (raw.length!=3 && raw.length!=6)) return null;
     final v=raw.map(int.tryParse).toList();
-    if(v.any((x)=>x==null)||v.take(3).any((x)=>x!<0||x>0xffffffff)) return null;
+    if(v.any((x)=>x==null)||v.take(3).any((x)=>x==null||x<0||x>0xffffffff)) return null;
     if(v.length==6&&(v[3]!<13||v[3]!>20||v[4]!<7||v[4]!>12||v[5]!<0||v[5]!>2))return null;
     return PhotoAvatar(Color(v[0]!),Color(v[1]!),Color(v[2]!),faceWidth:v.length==6?v[3]!:16,eyeSpacing:v.length==6?v[4]!:9,hairLength:v.length==6?v[5]!:0);
   }
   static Future<PhotoAvatar> fromBytes(Uint8List bytes) async {
-    final codec = await ui.instantiateImageCodec(bytes, targetWidth: 48, targetHeight: 48);
+    final codec = await ui.instantiateImageCodec(bytes, targetWidth: 48, targetHeight: 48, allowUpscaling: true);
     try {
       final frame = await codec.getNextFrame();
       try {
