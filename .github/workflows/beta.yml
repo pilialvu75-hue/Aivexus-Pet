@@ -34,6 +34,7 @@ jobs:
           cp pet/lib/*.dart generated/lib/
           rm -f generated/test/widget_test.dart
           cp pet/test/*.dart generated/test/
+          python pet/prepare.py
       - name: Analyze and test
         working-directory: generated
         run: |
