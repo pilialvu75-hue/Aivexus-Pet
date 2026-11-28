@@ -11,18 +11,21 @@ enum AvatarStyle { chibi, cartoon, amigurumi }
 /// Local procedural rig: photo-derived palette, independently moving limbs.
 /// Not an AI likeness generator or automatic segmentation.
 class PhotoAvatar {
-  const PhotoAvatar(this.skin, this.hair, this.outfit, {this.faceWidth=16, this.eyeSpacing=9, this.hairLength=0,this.kind=AvatarKind.human});
+  const PhotoAvatar(this.skin, this.hair, this.outfit, {this.faceWidth=16, this.eyeSpacing=9, this.hairLength=0,this.kind=AvatarKind.human,this.portrait=const []});
+  final List<int> portrait;
+  static const portraitSide=12;
   final AvatarKind kind;
   final Color skin, hair, outfit;
   final int faceWidth, eyeSpacing, hairLength;
-  List<String> toStorage()=>[skin.toARGB32(),hair.toARGB32(),outfit.toARGB32(),faceWidth,eyeSpacing,hairLength,kind.index].map((v)=>v.toString()).toList();
+  List<String> toStorage()=>[skin.toARGB32(),hair.toARGB32(),outfit.toARGB32(),faceWidth,eyeSpacing,hairLength,kind.index,...portrait].map((v)=>v.toString()).toList();
   static PhotoAvatar? fromStorage(List<String>? raw) {
-    if(raw==null || (raw.length!=3 && raw.length!=6 && raw.length!=7)) return null;
+    if(raw==null || (raw.length!=3 && raw.length!=6 && raw.length!=7 && raw.length!=7+portraitSide*portraitSide)) return null;
     final v=raw.map(int.tryParse).toList();
     if(v.any((x)=>x==null)||v.take(3).any((x)=>x==null||x<0||x>0xffffffff)) return null;
     if(v.length>=6&&(v[3]!<13||v[3]!>20||v[4]!<7||v[4]!>12||v[5]!<0||v[5]!>2))return null;
-    if(v.length==7&&(v[6]!<0||v[6]!>=AvatarKind.values.length))return null;
-    return PhotoAvatar(Color(v[0]!),Color(v[1]!),Color(v[2]!),faceWidth:v.length>=6?v[3]!:16,eyeSpacing:v.length>=6?v[4]!:9,hairLength:v.length>=6?v[5]!:0,kind:v.length==7?AvatarKind.values[v[6]!]:AvatarKind.human);
+    if(v.length>=7&&(v[6]!<0||v[6]!>=AvatarKind.values.length))return null;
+    if(v.skip(7).any((x)=>x==null||x<0||x>0xffffff))return null;
+    return PhotoAvatar(Color(v[0]!),Color(v[1]!),Color(v[2]!),faceWidth:v.length>=6?v[3]!:16,eyeSpacing:v.length>=6?v[4]!:9,hairLength:v.length>=6?v[5]!:0,kind:v.length>=7?AvatarKind.values[v[6]!]:AvatarKind.human,portrait:List<int>.unmodifiable(v.skip(7).map((x)=>x!)));
   }
   static Future<PhotoAvatar> fromBytes(Uint8List bytes) async {
     final codec = await ui.instantiateImageCodec(bytes, targetWidth: 48, targetHeight: 48, allowUpscaling: true);
@@ -68,8 +71,20 @@ class PhotoAvatar {
           }
         }
         final hl=total==0?0:(sideHair/total*2).round().clamp(0,2).toInt();
+        // Keep only a tiny, posterized face patch, not the original photo.
+        // The user frames this region in the portrait crop page.
+        final portrait=<int>[];
+        for(var row=0;row<portraitSide;row++){
+          for(var col=0;col<portraitSide;col++){
+            final x0=(w*(.24+.52*col/portraitSide)).floor();
+            final x1=max(x0+1,(w*(.24+.52*(col+1)/portraitSide)).floor());
+            final y0=(h*(.08+.62*row/portraitSide)).floor();
+            final y1=max(y0+1,(h*(.08+.62*(row+1)/portraitSide)).floor());
+            portrait.add(sample(x0,y0,x1,y1).toARGB32()&0xffffff);
+          }
+        }
         return PhotoAvatar(skin,hair,sample(w~/4,2*h~/3,3*w~/4,h),
-          faceWidth:fw,eyeSpacing:(fw*.56).round().clamp(7,12).toInt(),hairLength:hl);
+          faceWidth:fw,eyeSpacing:(fw*.56).round().clamp(7,12).toInt(),hairLength:hl,portrait:List<int>.unmodifiable(portrait));
       } finally { frame.image.dispose(); }
     } finally { codec.dispose(); }
   }
@@ -115,6 +130,16 @@ class AvatarPainter extends CustomPainter {
     if(avatar.hairLength>0)canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(48-radius,23,radius*2,30+avatar.hairLength*7.0),const Radius.circular(15)),p(avatar.hair));
     canvas.drawCircle(const Offset(48,29),radius,p(avatar.hair));
     canvas.drawOval(Rect.fromCenter(center:const Offset(48,34),width:radius*avatar.faceWidth/10,height:radius*1.52),p(avatar.skin));
+    if(avatar.portrait.length==PhotoAvatar.portraitSide*PhotoAvatar.portraitSide){
+      final rect=Rect.fromCenter(center:const Offset(48,34),width:radius*avatar.faceWidth/10,height:radius*1.52);
+      canvas.save();canvas.clipPath(Path()..addOval(rect));
+      final side=PhotoAvatar.portraitSide;
+      for(var row=0;row<side;row++)for(var col=0;col<side;col++){
+        final color=Color(0xff000000|avatar.portrait[row*side+col]);
+        canvas.drawRect(Rect.fromLTWH(rect.left+col*rect.width/side,rect.top+row*rect.height/side,rect.width/side+.25,rect.height/side+.25),p(Color.lerp(color,avatar.skin,.20)!));
+      }
+      canvas.restore();
+    }
     if(avatar.kind==AvatarKind.scientist){
       for(final x in [23.0,73.0]){for(var i=0;i<3;i++){canvas.drawCircle(Offset(x,22+i*6.0),7,p(avatar.hair));}}
       canvas.drawOval(const Rect.fromLTWH(36,39,13,6),p(avatar.hair));canvas.drawOval(const Rect.fromLTWH(47,39,13,6),p(avatar.hair));

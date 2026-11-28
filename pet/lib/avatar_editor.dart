@@ -13,7 +13,7 @@ class _AvatarEditorState extends State<AvatarEditor> {
   late PhotoAvatar a=widget.initial;
   void adjust({int? width,int? spacing,int? length,Color? skin,Color? hair,Color? outfit}) {
     setState(()=>a=PhotoAvatar(skin??a.skin,hair??a.hair,outfit??a.outfit,
-      faceWidth:width??a.faceWidth,eyeSpacing:spacing??a.eyeSpacing,hairLength:length??a.hairLength,kind:a.kind));
+      faceWidth:width??a.faceWidth,eyeSpacing:spacing??a.eyeSpacing,hairLength:length??a.hairLength,kind:a.kind,portrait:a.portrait));
   }
   String label(String key) {
     final lang=Localizations.localeOf(context).languageCode;
