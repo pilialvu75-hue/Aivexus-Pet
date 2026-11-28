@@ -34,6 +34,13 @@ inline bool custom=false;
 inline COLORREF skin{},hair{},outfit{};
 inline unsigned style=0;
 inline int faceWidth=16,eyeSpacing=9,hairLength=0;
+inline bool EffectsEnabled(){
+  wchar_t root[32768]{};
+  const DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",root,32768);
+  if(!n||n>=32768)return false;
+  std::ifstream input(std::filesystem::path(root)/L"AIVEXUS Pet"/L"effects.txt");
+  int value=0;return bool(input>>value)&&value==1;
+}
 inline void ReadAvatar(){
   wchar_t root[32768]{};
   const DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",root,32768);
@@ -100,7 +107,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
     }
     case WM_LBUTTONDOWN:dragging=true;jumping=false;vy=0;moved=false;GetCursorPos(&last);down=last;SetCapture(h);return 0;
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}return 0;
-    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!moved&&!paused){jumping=true;vy=-17;}return 0;
+    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!moved&&!paused){jumping=true;vy=-17;if(EffectsEnabled())MessageBeep(MB_OK);}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
     case WM_PAINT:{PAINTSTRUCT ps{};BeginPaint(h,&ps);EndPaint(h,&ps);Draw(h);return 0;}
     case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1)paused=!paused;if(cmd==2)DestroyWindow(h); }return 0;

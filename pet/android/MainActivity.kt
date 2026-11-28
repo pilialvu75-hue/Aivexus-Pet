@@ -56,6 +56,10 @@ class MainActivity : FlutterActivity() {
                         } catch(e: Exception) { result.error("START_FAILED",e.message,null) }
                     }
                 }
+                "effects" -> {
+                    getSharedPreferences("pet_native_settings", MODE_PRIVATE).edit().putBoolean("effects",call.argument<Boolean>("enabled") == true).apply()
+                    result.success(true)
+                }
                 "stop" -> { stopService(Intent(this,PetOverlayService::class.java));result.success(true) }
                 else -> result.notImplemented()
             }

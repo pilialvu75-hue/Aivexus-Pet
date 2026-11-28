@@ -3,6 +3,7 @@ package com.aivexus.aivexus_pet
 import android.app.*
 import android.content.*
 import android.graphics.*
+import android.media.AudioManager
 import android.os.*
 import android.provider.Settings
 import android.view.*
@@ -20,6 +21,11 @@ class PetOverlayService : Service() {
     private var verticalSpeed = 0f
     private var jumping = false
     private var floorY = 0
+    private fun playJumpEffect(){
+        if(getSharedPreferences("pet_native_settings",MODE_PRIVATE).getBoolean("effects",false)){
+            (getSystemService(AUDIO_SERVICE) as AudioManager).playSoundEffect(AudioManager.FX_KEY_CLICK)
+        }
+    }
     private var custom = false
     private var skin = 0
     private var hair = 0
@@ -133,7 +139,7 @@ class PetOverlayService : Service() {
                     p.y=(p.y+(e.rawY-lastY).toInt()).coerceIn(0,(resources.displayMetrics.heightPixels-size).coerceAtLeast(0))
                     lastX=e.rawX;lastY=e.rawY;window?.updateViewLayout(v,p);true
                 }
-                MotionEvent.ACTION_UP -> {dragging=false;floorY=p.y;if(!moved&&!paused){jumping=true;verticalSpeed=-size*.16f};true}
+                MotionEvent.ACTION_UP -> {dragging=false;floorY=p.y;if(!moved&&!paused){jumping=true;verticalSpeed=-size*.16f;playJumpEffect()};true}
                 MotionEvent.ACTION_CANCEL -> {dragging=false;floorY=p.y;true}
                 else -> false
             }

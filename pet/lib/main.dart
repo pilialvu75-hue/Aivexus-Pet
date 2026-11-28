@@ -90,6 +90,20 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   Future<void> toggleEffects() async {
     setState(()=>sound=!sound);
     await PetSoundSettings.saveEffects(sound);
+    await syncNativeEffects();
+  }
+  Future<void> syncNativeEffects() async {
+    try {
+      if(Platform.isAndroid){
+        await const MethodChannel('aivexus/pet').invokeMethod<bool>('effects',{'enabled':sound});
+      }else if(Platform.isWindows){
+        final root=Platform.environment['LOCALAPPDATA'];
+        if(root==null)return;
+        final dir=Directory('$root\\AIVEXUS Pet');
+        await dir.create(recursive:true);
+        await File('${dir.path}\\effects.txt').writeAsString(sound?'1':'0',flush:true);
+      }
+    } catch (_) {record(DiagnosticComponent.storage,DiagnosticEvent.failed);}
   }
   bool avatarReady = false;
   Future<void> restoreAvatar() async {
@@ -105,6 +119,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         avatarReady=true;
       });
       await syncWindowsAvatar();
+      await syncNativeEffects();
       record(DiagnosticComponent.storage,DiagnosticEvent.completed);
     } catch (_) {record(DiagnosticComponent.storage,DiagnosticEvent.failed);if(mounted)setState(()=>avatarReady=true);}
   }
