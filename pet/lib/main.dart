@@ -164,8 +164,10 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
       final bytes=await file.readAsBytes();
       if(!mounted)return;
       final avatar=await Navigator.of(context).push<PhotoAvatar>(MaterialPageRoute(builder:(_)=>PortraitCropPage(bytes:bytes)));
-      if(avatar==null)return;
-      if(mounted) {setState(()=>photo=avatar);await saveAvatar();record(DiagnosticComponent.runtime,DiagnosticEvent.completed);}
+      if(avatar==null||!mounted)return;
+      final confirmed=await Navigator.of(context).push<PhotoAvatar>(MaterialPageRoute(builder:(_)=>AvatarEditor(initial:avatar,style:style)));
+      if(confirmed==null||!mounted)return;
+      setState(()=>photo=confirmed);await saveAvatar();record(DiagnosticComponent.runtime,DiagnosticEvent.completed);
     } catch (_) {
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to decode image')));
     }

@@ -11,9 +11,9 @@ class AvatarEditor extends StatefulWidget {
 }
 class _AvatarEditorState extends State<AvatarEditor> {
   late PhotoAvatar a=widget.initial;
-  void adjust({int? width,int? spacing,int? length,Color? skin,Color? hair,Color? outfit}) {
+  void adjust({int? width,int? spacing,int? length,Color? skin,Color? hair,Color? outfit,bool clearPortrait=false}) {
     setState(()=>a=PhotoAvatar(skin??a.skin,hair??a.hair,outfit??a.outfit,
-      faceWidth:width??a.faceWidth,eyeSpacing:spacing??a.eyeSpacing,hairLength:length??a.hairLength,kind:a.kind,portrait:a.portrait));
+      faceWidth:width??a.faceWidth,eyeSpacing:spacing??a.eyeSpacing,hairLength:length??a.hairLength,kind:a.kind,portrait:clearPortrait?const []:a.portrait));
   }
   String label(String key) {
     final lang=Localizations.localeOf(context).languageCode;
@@ -26,6 +26,8 @@ class _AvatarEditorState extends State<AvatarEditor> {
       'hairColor':['Colore capelli','Couleur des cheveux','Hair color','Color del cabello'],
       'outfit':['Abbigliamento','Vêtements','Outfit','Ropa'],
       'save':['Salva','Enregistrer','Save','Guardar'],
+      'removePortrait':['Rimuovi i dettagli fotografici','Supprimer les détails photographiques','Remove photographic details','Eliminar detalles fotográficos'],
+      'preview':['Anteprima del personaggio','Aperçu du personnage','Character preview','Vista previa del personaje'],
     };
     final i=['it','fr','en','es'].indexOf(lang);
     return labels[key]![i<0?2:i];
@@ -47,7 +49,9 @@ class _AvatarEditorState extends State<AvatarEditor> {
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:Text(label('title'))),
     body:ListView(padding:const EdgeInsets.all(16),children:[
-      Center(child:CustomPaint(size:const Size(192,192),painter:AvatarPainter(a,widget.style,500,PetAction.sleep))),
+      Center(child:Text(label('preview'))),
+      Center(child:CustomPaint(size:const Size(192,192),painter:AvatarPainter(a,widget.style,500,PetAction.walk))),
+      if(a.portrait.isNotEmpty) OutlinedButton.icon(onPressed:()=>adjust(clearPortrait:true),icon:const Icon(Icons.hide_image),label:Text(label('removePortrait'))),
       control('face',a.faceWidth,13,20,(v)=>adjust(width:v)),
       control('eyes',a.eyeSpacing,7,12,(v)=>adjust(spacing:v)),
       control('hair',a.hairLength,0,2,(v)=>adjust(length:v)),
