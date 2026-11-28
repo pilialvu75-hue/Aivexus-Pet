@@ -124,6 +124,10 @@ for i in range(int(rate * 0.78)):
 with wave.open(str(sound), "wb") as f:
     f.setparams((1, 2, rate, 0, "NONE", "not compressed"))
     f.writeframes(samples)
+# All bundled PCM effects pass through the same normalization before packaging.
+from normalize_audio import normalize_pcm16
+for effect in sorted(raw.glob("pet_*.wav")):
+    normalize_pcm16(effect)
 # Embed the same WAV in the Windows executable, avoiding extra installer files.
 shutil.copyfile(sound, runner / "pet_bleat.wav")
 rc = runner / "Runner.rc"
