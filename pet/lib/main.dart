@@ -8,6 +8,7 @@ import 'package:file_picker/file_picker.dart';
 import 'pet_motion.dart';
 import 'reused_motion.dart';
 import 'reused_layout.dart';
+import 'photo_avatar.dart';
 
 void main() => runApp(const PetApp());
 
@@ -36,12 +37,21 @@ class _PetHomeState extends State<PetHome> {
   double get now => clock.elapsedMicroseconds / 1000;
   double toss = 0;
   Timer? timer;
-  File? photo;
+  PhotoAvatar? photo;
+  AvatarStyle style = AvatarStyle.chibi;
   bool sound = false;
   Future<void> importPhoto() async {
     final picked = await FilePicker.platform.pickFiles(type: FileType.image);
     final path = picked?.files.single.path;
-    if (path != null && mounted) setState(() => photo = File(path));
+    if (path == null) return;
+    try {
+      final file=File(path);
+      if(await file.length()>20*1024*1024) throw const FormatException('Image too large');
+      final avatar=await PhotoAvatar.fromBytes(await file.readAsBytes());
+      if(mounted) setState(()=>photo=avatar);
+    } catch (_) {
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to decode image')));
+    }
   }
   double width = 0, phase = 0;
   @override
@@ -84,11 +94,12 @@ class _PetHomeState extends State<PetHome> {
               onPanEnd: (_) { toss=drag.tossForce(now).dx.clamp(-18.0,18.0).toDouble(); dragging=false; },
               onPanCancel: () { dragging=false; toss=0; },
               child: Transform.flip(flipX: motion.direction < 0,
-                child: photo == null ? CustomPaint(size: const Size(96,96), painter: SheepPainter(phase, motion.action)) : ClipOval(child: Image.file(photo!,width:96,height:96,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.broken_image))))),
+                child: photo == null ? CustomPaint(size: const Size(96,96), painter: SheepPainter(phase, motion.action)) : CustomPaint(size:const Size(96,96),painter:AvatarPainter(photo!,style,phase,motion.action)))),
           ),
         ]);
       })),
       Text(motion.action.name),
+      if(photo!=null) DropdownButton<AvatarStyle>(value:style,items:AvatarStyle.values.map((s)=>DropdownMenuItem(value:s,child:Text(s.name))).toList(),onChanged:(s){if(s!=null)setState(()=>style=s);}),
       Row(mainAxisAlignment: MainAxisAlignment.center,children:[
         IconButton(tooltip:'Import photo',onPressed:importPhoto,icon:const Icon(Icons.add_photo_alternate)),
         IconButton(tooltip:'Restore sheep',onPressed:()=>setState(()=>photo=null),icon:const Icon(Icons.pets)),
