@@ -10,6 +10,7 @@ import 'reused_motion.dart';
 import 'reused_layout.dart';
 import 'photo_avatar.dart';
 import 'avatar_editor.dart';
+import 'pet_diagnostics.dart';
 import 'pet_updater.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aivexus_original_updater/aivexus_original_updater.dart';
@@ -37,6 +38,21 @@ class _PetHomeState extends State<PetHome> {
   final motion = PetMotion();
   PetUpdater? updater;
   String installedVersion='';
+  int debugTaps=0;
+  DateTime? lastDebugTap;
+  final events=<String>[];
+  void record(String event){
+    if(events.length>=50)events.removeAt(0);
+    events.add('${DateTime.now().toUtc().toIso8601String()} $event');
+  }
+  void debugTap(){
+    final now=DateTime.now();
+    if(lastDebugTap==null||now.difference(lastDebugTap!)>const Duration(seconds:3))debugTaps=0;
+    lastDebugTap=now;
+    if(++debugTaps<7)return;
+    debugTaps=0;
+    Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>PetDiagnostics(version:installedVersion,events:List.unmodifiable(events))));
+  }
   bool updateNoticeShown=false;
   void updateChanged(){
     final s=updater?.manager.state.value;
@@ -57,7 +73,7 @@ class _PetHomeState extends State<PetHome> {
       setState(()=>updater=value);
       value?.manager.state.addListener(updateChanged);
       updateChanged();
-    } catch (_) { /* Preview remains usable offline. */ }
+    } catch (_) { record('Updater initialization failed'); }
   }
   final track = MotionTrack();
   final drag = DragVelocity();
@@ -82,7 +98,8 @@ class _PetHomeState extends State<PetHome> {
         avatarReady=true;
       });
       await syncWindowsAvatar();
-    } catch (_) {if(mounted)setState(()=>avatarReady=true);}
+      record('Local avatar settings loaded');
+    } catch (_) {record('Avatar restore failed');if(mounted)setState(()=>avatarReady=true);}
   }
   Future<void> syncWindowsAvatar() async {
     if(!Platform.isWindows) return;
@@ -116,7 +133,7 @@ class _PetHomeState extends State<PetHome> {
       final file=File(path);
       if(await file.length()>20*1024*1024) throw const FormatException('Image too large');
       final avatar=await PhotoAvatar.fromBytes(await file.readAsBytes());
-      if(mounted) {setState(()=>photo=avatar);await saveAvatar();}
+      if(mounted) {setState(()=>photo=avatar);await saveAvatar();record('Photo rig created locally');}
     } catch (_) {
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to decode image')));
     }
@@ -154,12 +171,13 @@ class _PetHomeState extends State<PetHome> {
       if (!mounted) return;
       if (ok == false) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Allow overlay, then press Start again.')));
     } on PlatformException catch (e) {
+      record('Overlay operation failed');
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
     }
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('AIVEXUS Pet · beta'),actions:[if(updater!=null) ValueListenableBuilder<UpdateState>(valueListenable:updater!.manager.state,builder:(_,state,__)=>IconButton(tooltip:'Updates',icon:Icon(state.hasUpdate?Icons.system_update:Icons.update),onPressed:()=>updater!.open(context)))]),
+    appBar: AppBar(title: GestureDetector(onTap:debugTap,child:const Text('AIVEXUS Pet · beta')),actions:[if(updater!=null) ValueListenableBuilder<UpdateState>(valueListenable:updater!.manager.state,builder:(_,state,__)=>IconButton(tooltip:'Updates',icon:Icon(state.hasUpdate?Icons.system_update:Icons.update),onPressed:()=>updater!.open(context)))]),
     body: Column(children: [
       Expanded(child: LayoutBuilder(builder: (context, c) {
         width = max(0.0, c.maxWidth - 96);
