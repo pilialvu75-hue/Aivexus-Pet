@@ -124,7 +124,13 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
       record(DiagnosticComponent.storage,DiagnosticEvent.completed);
     } catch (_) {record(DiagnosticComponent.storage,DiagnosticEvent.failed);if(mounted)setState(()=>avatarReady=true);}
   }
-  Future<void> syncWindowsAvatar() async {
+  Future<void> avatarWrites=Future<void>.value();
+  Future<void> syncWindowsAvatar() {
+    final next=avatarWrites.then((_)=>writeWindowsAvatar());
+    avatarWrites=next.catchError((Object error){record(DiagnosticComponent.storage,DiagnosticEvent.failed);});
+    return next;
+  }
+  Future<void> writeWindowsAvatar() async {
     if(!Platform.isWindows) return;
     final root=Platform.environment['LOCALAPPDATA'];
     if(root==null) return;

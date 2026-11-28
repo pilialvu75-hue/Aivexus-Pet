@@ -76,6 +76,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path dist/AIVEXUS-Pet-Windows-Setup.exe)) { throw "Installer missing" }
       - name: Android internal debug build
+        id: android_debug
         if: runner.os == 'Linux'
         working-directory: generated
         shell: bash
@@ -86,6 +87,7 @@ jobs:
           done
           exit 1
       - name: Optional owner-signed Android candidate
+        id: android_signed
         if: runner.os == 'Linux' && !cancelled() && steps.qa.outcome == 'success'
         shell: bash
         env:
@@ -113,7 +115,7 @@ jobs:
           "$sdk/apksigner" sign --ks "$key" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out signed-output/AIVEXUS-Pet-Android.apk "$RUNNER_TEMP/pet-aligned.apk"
           python pet/signing/verify_apk.py --apk signed-output/AIVEXUS-Pet-Android.apk --aapt "$sdk/aapt" --apksigner "$sdk/apksigner" --package-id com.aivexus.aivexus_pet --version-code "$BUILD_NUMBER" --previous-code 0 --certificate "$ANDROID_CERT_SHA256" --receipt signed-output/receipt.json
       - uses: actions/upload-artifact@v4
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !cancelled() && steps.android_signed.outcome == 'success'
         with:
           name: pet-signed-candidate
           path: signed-output/
@@ -125,7 +127,7 @@ jobs:
           path: dist/AIVEXUS-Pet-Windows-Setup.exe
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !cancelled() && steps.android_debug.outcome == 'success'
         with:
           name: pet-android-debug-preview
           path: generated/build/app/outputs/flutter-apk/app-debug.apk
