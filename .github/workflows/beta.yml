@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+concurrency:
+  group: pet-build-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -10,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-2022, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +30,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-java@v4
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Pin Flutter Java
+        if: runner.os == 'Linux'
+        shell: bash
+        run: flutter config --jdk-dir="$JAVA_HOME"
       - name: Generate original scaffold
         shell: bash
         run: |
@@ -44,7 +56,9 @@ jobs:
       - name: Windows build
         if: runner.os == 'Windows'
         working-directory: generated
-        run: flutter build windows --release
+        run: |
+          flutter doctor -v
+          flutter build windows --release
       - name: Android internal debug build
         if: runner.os == 'Linux'
         working-directory: generated
