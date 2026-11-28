@@ -10,13 +10,17 @@ import 'reused_motion.dart';
 import 'reused_layout.dart';
 import 'photo_avatar.dart';
 import 'avatar_editor.dart';
-import 'pet_diagnostics.dart';
+import 'package:aivexus_original_diagnostics/aivexus_original_diagnostics.dart';
 import 'pet_updater.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:aivexus_original_updater/aivexus_original_updater.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-void main() => runApp(const PetApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {await DiagnosticSession.instance.start();} catch (_) { /* Local companion remains available. */ }
+  runApp(const PetApp());
+}
 
 class PetApp extends StatelessWidget {
   const PetApp({super.key});
@@ -38,20 +42,8 @@ class _PetHomeState extends State<PetHome> {
   final motion = PetMotion();
   PetUpdater? updater;
   String installedVersion='';
-  int debugTaps=0;
-  DateTime? lastDebugTap;
-  final events=<String>[];
-  void record(String event){
-    if(events.length>=50)events.removeAt(0);
-    events.add('${DateTime.now().toUtc().toIso8601String()} $event');
-  }
-  void debugTap(){
-    final now=DateTime.now();
-    if(lastDebugTap==null||now.difference(lastDebugTap!)>const Duration(seconds:3))debugTaps=0;
-    lastDebugTap=now;
-    if(++debugTaps<7)return;
-    debugTaps=0;
-    Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>PetDiagnostics(version:installedVersion,events:List.unmodifiable(events))));
+  void record(DiagnosticComponent component,DiagnosticEvent event){
+    AivexusDiagnostics.instance.record(component,event);
   }
   bool updateNoticeShown=false;
   void updateChanged(){
@@ -73,7 +65,7 @@ class _PetHomeState extends State<PetHome> {
       setState(()=>updater=value);
       value?.manager.state.addListener(updateChanged);
       updateChanged();
-    } catch (_) { record('Updater initialization failed'); }
+    } catch (_) { record(DiagnosticComponent.updater,DiagnosticEvent.failed); }
   }
   final track = MotionTrack();
   final drag = DragVelocity();
@@ -98,8 +90,8 @@ class _PetHomeState extends State<PetHome> {
         avatarReady=true;
       });
       await syncWindowsAvatar();
-      record('Local avatar settings loaded');
-    } catch (_) {record('Avatar restore failed');if(mounted)setState(()=>avatarReady=true);}
+      record(DiagnosticComponent.storage,DiagnosticEvent.completed);
+    } catch (_) {record(DiagnosticComponent.storage,DiagnosticEvent.failed);if(mounted)setState(()=>avatarReady=true);}
   }
   Future<void> syncWindowsAvatar() async {
     if(!Platform.isWindows) return;
@@ -133,7 +125,7 @@ class _PetHomeState extends State<PetHome> {
       final file=File(path);
       if(await file.length()>20*1024*1024) throw const FormatException('Image too large');
       final avatar=await PhotoAvatar.fromBytes(await file.readAsBytes());
-      if(mounted) {setState(()=>photo=avatar);await saveAvatar();record('Photo rig created locally');}
+      if(mounted) {setState(()=>photo=avatar);await saveAvatar();record(DiagnosticComponent.runtime,DiagnosticEvent.completed);}
     } catch (_) {
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to decode image')));
     }
@@ -171,13 +163,13 @@ class _PetHomeState extends State<PetHome> {
       if (!mounted) return;
       if (ok == false) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Allow overlay, then press Start again.')));
     } on PlatformException catch (e) {
-      record('Overlay operation failed');
+      record(DiagnosticComponent.runtime,DiagnosticEvent.failed);
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
     }
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: GestureDetector(onTap:debugTap,child:const Text('AIVEXUS Pet · beta')),actions:[if(updater!=null) ValueListenableBuilder<UpdateState>(valueListenable:updater!.manager.state,builder:(_,state,__)=>IconButton(tooltip:'Updates',icon:Icon(state.hasUpdate?Icons.system_update:Icons.update),onPressed:()=>updater!.open(context)))]),
+    appBar: AppBar(title: const HiddenDiagnosticsEntry(child:Text('AIVEXUS Pet · beta')),actions:[if(updater!=null) ValueListenableBuilder<UpdateState>(valueListenable:updater!.manager.state,builder:(_,state,__)=>IconButton(tooltip:'Updates',icon:Icon(state.hasUpdate?Icons.system_update:Icons.update),onPressed:()=>updater!.open(context)))]),
     body: Column(children: [
       Expanded(child: LayoutBuilder(builder: (context, c) {
         width = max(0.0, c.maxWidth - 96);

@@ -77,3 +77,17 @@ ET.SubElement(provider, "meta-data", {q("name"): "android.support.FILE_PROVIDER_
 doc.write(manifest, encoding="utf-8", xml_declaration=True)
 with (android.parent.parent / "build.gradle.kts").open("a", encoding="utf-8") as f:
     f.write('\ndependencies { implementation("androidx.core:core-ktx:1.13.1") }\n')
+
+# Original Diagnostics package, same reviewed Library revision as the updater.
+config = pubspec.read_text(encoding="utf-8")
+config = config.replace("\ndev_dependencies:", "\n  aivexus_original_diagnostics:\n    git:\n      url: https://github.com/pilialvu75-hue/AI-Orchestrator-Module-Library.git\n      ref: b4f3e6fc3d7ebcf319145d763baa90872d94e8af\n      path: packages/aivexus_original_diagnostics\ndev_dependencies:")
+pubspec.write_text(config, encoding="utf-8")
+shutil.copyfile(root / "windows/resource_telemetry.h", runner / "resource_telemetry.h")
+flutter_window = runner / "flutter_window.cpp"
+source = flutter_window.read_text(encoding="utf-8")
+anchor = "RegisterPlugins(flutter_controller_->engine());"
+if source.count(anchor) != 1:
+    raise RuntimeError("Unknown resource telemetry registration anchor")
+source = source.replace('#include "flutter_window.h"', '#include "flutter_window.h"\n#include "resource_telemetry.h"')
+source = source.replace(anchor, anchor + "\n  RegisterAivexusResourceTelemetry(flutter_controller_->engine()->messenger());")
+flutter_window.write_text(source, encoding="utf-8")

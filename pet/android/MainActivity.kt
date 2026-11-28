@@ -19,12 +19,20 @@ import java.security.MessageDigest
 // Host adapter only: update selection, download orchestration, verification and
 // state machine remain in the pinned original Dart module.
 class MainActivity : FlutterActivity() {
+    private var telemetry: ResourceTelemetry? = null
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        telemetry?.close(); telemetry=null
+        super.cleanUpFlutterEngine(flutterEngine)
+    }
     private var installerLaunched: Boolean? = null
     private var installerResult: Int? = null
     private var installerError: String? = null
     private val installCode = 9917
     override fun configureFlutterEngine(engine: FlutterEngine) {
         super.configureFlutterEngine(engine)
+        telemetry?.close()
+        telemetry=ResourceTelemetry(applicationContext,engine)
+        ProcessExitDiagnostics.register(applicationContext,engine)
         registerDownloads(engine)
         MethodChannel(engine.dartExecutor.binaryMessenger,"aivexus/pet").setMethodCallHandler { call,result ->
             when(call.method) {
