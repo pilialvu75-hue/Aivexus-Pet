@@ -48,8 +48,8 @@ class PetOverlayService : Service() {
         fun action(name: String, code: Int) = PendingIntent.getService(this,code,Intent(this,PetOverlayService::class.java).setAction(name),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         startForeground(17,Notification.Builder(this,channel).setSmallIcon(android.R.drawable.ic_menu_myplaces)
             .setContentTitle("AIVEXUS Pet").setContentText("Pet overlay active")
-            .addAction(Notification.Action.Builder(null,"Pause / Resume",action("PAUSE",1)).build())
-            .addAction(Notification.Action.Builder(null,"Stop",action("STOP",2)).build()).setOngoing(true).build())
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_media_pause,"Pause / Resume",action("PAUSE",1)).build())
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"Stop",action("STOP",2)).build()).setOngoing(true).build())
         if (pet != null) return START_NOT_STICKY
         window = getSystemService(WINDOW_SERVICE) as WindowManager
         val p = WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
