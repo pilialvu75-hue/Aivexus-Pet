@@ -84,6 +84,39 @@ jobs:
             sleep 15
           done
           exit 1
+      - name: Optional owner-signed Android candidate
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ANDROID_KEYSTORE_B64" ]; then
+            echo "Owner key not configured; no signed candidate"
+            exit 0
+          fi
+          test -n "$ANDROID_CERT_SHA256"
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/pet-key.XXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_B64" | base64 --decode > "$key"
+          (cd generated && flutter build apk --release --build-name=0.1.$BUILD_NUMBER --build-number=$BUILD_NUMBER)
+          sdk=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          mkdir -p signed-output
+          "$sdk/zipalign" -P 16 -f 4 generated/build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/pet-aligned.apk"
+          "$sdk/apksigner" sign --ks "$key" --ks-key-alias "$ANDROID_KEY_ALIAS" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD --out signed-output/AIVEXUS-Pet-Android.apk "$RUNNER_TEMP/pet-aligned.apk"
+          python pet/signing/verify_apk.py --apk signed-output/AIVEXUS-Pet-Android.apk --aapt "$sdk/aapt" --apksigner "$sdk/apksigner" --package-id com.aivexus.aivexus_pet --version-code "$BUILD_NUMBER" --previous-code 0 --certificate "$ANDROID_CERT_SHA256" --receipt signed-output/receipt.json
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: pet-signed-candidate
+          path: signed-output/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:

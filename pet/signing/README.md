@@ -1,0 +1,2 @@
+# Android signing candidate
+Use a permanent owner-controlled key; configure ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD as repository secrets and ANDROID_CERT_SHA256 as a public repository variable. Never commit the key. Original verification gate pinned from Library b4f3e6fc3d7ebcf319145d763baa90872d94e8af. Candidate artifacts are not published to OTA yet; previous-code validation must be tied to the authoritative feed before promotion. No key configured means debug preview only.
