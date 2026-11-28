@@ -9,6 +9,7 @@ import 'pet_motion.dart';
 import 'reused_motion.dart';
 import 'reused_layout.dart';
 import 'photo_avatar.dart';
+import 'avatar_editor.dart';
 import 'pet_updater.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -102,6 +103,13 @@ class _PetHomeState extends State<PetHome> {
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to decode image')));
     }
   }
+  Future<void> editAvatar() async {
+    final current=photo;
+    if(current==null)return;
+    final edited=await Navigator.of(context).push<PhotoAvatar>(MaterialPageRoute(
+      builder:(_)=>AvatarEditor(initial:current,style:style)));
+    if(edited!=null&&mounted){setState(()=>photo=edited);await saveAvatar();}
+  }
   double width = 0, phase = 0;
   @override
   void initState() {
@@ -152,6 +160,7 @@ class _PetHomeState extends State<PetHome> {
       Text(motion.action.name),
       if(photo!=null) DropdownButton<AvatarStyle>(value:style,items:AvatarStyle.values.map((s)=>DropdownMenuItem(value:s,child:Text(s.name))).toList(),onChanged:(s){if(s!=null){setState(()=>style=s);unawaited(saveAvatar());}}),
       Row(mainAxisAlignment: MainAxisAlignment.center,children:[
+        if(photo!=null) IconButton(tooltip:'Customize avatar',onPressed:editAvatar,icon:const Icon(Icons.tune)),
         IconButton(tooltip:'Import photo',onPressed:avatarReady?importPhoto:null,icon:const Icon(Icons.add_photo_alternate)),
         IconButton(tooltip:'Restore sheep',onPressed:avatarReady?(){setState(()=>photo=null);unawaited(saveAvatar());}:null,icon:const Icon(Icons.pets)),
         IconButton(tooltip:'Sound',onPressed:()=>setState(()=>sound=!sound),icon:Icon(sound?Icons.volume_up:Icons.volume_off)),
