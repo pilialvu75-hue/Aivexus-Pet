@@ -1,0 +1,62 @@
+name: Pet prototype
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: pilialvu75-hue/AI-Orchestrator-Module-Library
+          ref: c67b930440d7edc948246edd59a358b16732af79
+          path: library
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.7'
+          channel: stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate original scaffold
+        shell: bash
+        run: |
+          python library/starter-kits/aivexus/generate.py --name aivexus_pet --display-name "AIVEXUS Pet" --out generated
+          cp pet/lib/*.dart generated/lib/
+          rm -f generated/test/widget_test.dart
+          cp pet/test/*.dart generated/test/
+      - name: Analyze and test
+        working-directory: generated
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Windows build
+        if: runner.os == 'Windows'
+        working-directory: generated
+        run: flutter build windows --release
+      - name: Android internal debug build
+        if: runner.os == 'Linux'
+        working-directory: generated
+        run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: pet-windows-preview
+          path: generated/build/windows/x64/runner/Release/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Linux'
+        with:
+          name: pet-android-debug-preview
+          path: generated/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
