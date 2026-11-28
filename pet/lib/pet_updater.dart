@@ -19,7 +19,7 @@ class PetUpdater {
     const comparator=VersionComparator();
     final checker=UpdateChecker(httpClient:client,preferences:prefs,
       comparator:comparator,
-      manifestUrl:'https://raw.githubusercontent.com/pilialvu75-hue/Aivexus-Pet/main/update/version.json',
+      manifestUrl:'https://raw.githubusercontent.com/pilialvu75-hue/Aivexus-Pet/ota-feed/update/version.json',
       githubOwner:'pilialvu75-hue',githubRepo:'Aivexus-Pet',
       targetPlatform:Platform.isAndroid ? UpdateTargetPlatform.android : UpdateTargetPlatform.windows,
       requireApkSha256: true,

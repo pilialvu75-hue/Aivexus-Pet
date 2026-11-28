@@ -60,7 +60,7 @@ jobs:
         working-directory: generated
         run: |
           flutter doctor -v
-          flutter build windows --release
+          flutter build windows --release --build-name=0.1.${{ github.run_number }} --build-number=${{ github.run_number }}
       - name: Package Windows installer
         if: runner.os == 'Windows'
         shell: pwsh
@@ -80,7 +80,7 @@ jobs:
         shell: bash
         run: |
           for attempt in 1 2 3; do
-            flutter build apk --debug --build-name=0.1.0 --build-number=${{ github.run_number }} && exit 0
+            flutter build apk --debug --build-name=0.1.${{ github.run_number }} --build-number=${{ github.run_number }} && exit 0
             sleep 15
           done
           exit 1
