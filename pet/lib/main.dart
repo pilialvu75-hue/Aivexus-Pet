@@ -184,7 +184,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const HiddenDiagnosticsEntry(child:Text('AIVEXUS Pet · beta')),actions:[IconButton(tooltip:'Activities',icon:const Icon(Icons.chat_bubble_outline),onPressed:()=>Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>const PetActivities()))),IconButton(tooltip:'Roles',icon:const Icon(Icons.psychology),onPressed:()=>Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>const PetRolesPage()))),if(updater!=null) ValueListenableBuilder<UpdateState>(valueListenable:updater!.manager.state,builder:(_,state,__)=>IconButton(tooltip:'Updates',icon:Icon(state.hasUpdate?Icons.system_update:Icons.update),onPressed:()=>updater!.open(context)))]),
+    appBar: AppBar(title: const HiddenDiagnosticsEntry(child:Text('AIVEXUS Pet · beta')),actions:[IconButton(tooltip:'Activities',icon:const Icon(Icons.chat_bubble_outline),onPressed:()=>Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>PetActivities(avatar:photo,style:style)))),IconButton(tooltip:'Roles',icon:const Icon(Icons.psychology),onPressed:()=>Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>const PetRolesPage()))),if(updater!=null) ValueListenableBuilder<UpdateState>(valueListenable:updater!.manager.state,builder:(_,state,__)=>IconButton(tooltip:'Updates',icon:Icon(state.hasUpdate?Icons.system_update:Icons.update),onPressed:()=>updater!.open(context)))]),
     body: Column(children: [
       Expanded(child: LayoutBuilder(builder: (context, c) {
         width = max(0.0, c.maxWidth - 96);

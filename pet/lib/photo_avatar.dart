@@ -72,7 +72,8 @@ class PhotoAvatar {
 }
 
 class AvatarPainter extends CustomPainter {
-  AvatarPainter(this.avatar,this.style,this.phase,this.action);
+  AvatarPainter(this.avatar,this.style,this.phase,this.action,{this.speaking=false});
+  final bool speaking;
   final PhotoAvatar avatar;
   final AvatarStyle style;
   final double phase;
@@ -107,7 +108,12 @@ class AvatarPainter extends CustomPainter {
         canvas.drawCircle(Offset(x-1,32),1,p(Colors.white));
       }
     }
-    canvas.drawArc(const Rect.fromLTWH(43,39,10,7),0,pi,false,Paint()..color=const Color(0xff593b36)..style=PaintingStyle.stroke..strokeWidth=1.5);
+    if(speaking){
+      final opening=2+5*(sin(phase/95).abs());
+      canvas.drawOval(Rect.fromCenter(center:const Offset(48,43),width:8,height:opening),p(const Color(0xff593b36)));
+    }else{
+      canvas.drawArc(const Rect.fromLTWH(43,39,10,7),0,pi,false,Paint()..color=const Color(0xff593b36)..style=PaintingStyle.stroke..strokeWidth=1.5);
+    }
     if(style==AvatarStyle.amigurumi) {
       final stitch=Paint()..color=Colors.white.withValues(alpha:.28)..strokeWidth=1;
       for(var y=17.0;y<47;y+=5) {
@@ -119,5 +125,5 @@ class AvatarPainter extends CustomPainter {
     canvas.restore();
   }
   @override
-  bool shouldRepaint(covariant AvatarPainter oldDelegate)=>oldDelegate.phase!=phase||oldDelegate.avatar!=avatar||oldDelegate.style!=style||oldDelegate.action!=action;
+  bool shouldRepaint(covariant AvatarPainter oldDelegate)=>oldDelegate.phase!=phase||oldDelegate.avatar!=avatar||oldDelegate.style!=style||oldDelegate.action!=action||oldDelegate.speaking!=speaking;
 }

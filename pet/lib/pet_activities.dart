@@ -3,6 +3,8 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'pet_roles.dart';
+import 'photo_avatar.dart';
+import 'pet_motion.dart';
 
 class MathQuestion {
  const MathQuestion(this.a,this.b);
@@ -13,10 +15,18 @@ class MathQuestion {
 }
 
 class PetActivities extends StatefulWidget {
- const PetActivities({super.key});
+ const PetActivities({super.key,this.avatar,this.style=AvatarStyle.chibi});
+ final PhotoAvatar? avatar;
+ final AvatarStyle style;
  @override State<PetActivities> createState()=>_PetActivitiesState();
 }
-class _PetActivitiesState extends State<PetActivities>{
+class _PetActivitiesState extends State<PetActivities> with SingleTickerProviderStateMixin {
+ late final AnimationController mouth=AnimationController(vsync:this,duration:const Duration(milliseconds:1200));
+ void setSpeaking(bool value){
+  if(!mounted)return;
+  if(value){mouth.repeat();}else{mouth.stop();mouth.reset();}
+  setState(()=>speaking=value);
+ }
  final random=Random();
  final tts=FlutterTts();
  bool speaking=false;
@@ -31,13 +41,13 @@ class _PetActivitiesState extends State<PetActivities>{
    await tts.setSpeechRate(.45);
    await tts.awaitSpeakCompletion(true);
    if(!mounted)return;
-   setState(()=>speaking=true);
+   setSpeaking(true);
    await tts.speak(text);
   } catch (_) {
    if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr(['Voce non disponibile','Voix indisponible','Voice unavailable','Voz no disponible']))));
-  } finally {if(mounted)setState((){speaking=false;voiceBusy=false;});}
+  } finally {if(mounted){setSpeaking(false);setState(()=>voiceBusy=false);}}
  }
- @override void dispose(){tts.stop();super.dispose();}
+ @override void dispose(){mouth.dispose();tts.stop();super.dispose();}
  late MathQuestion question=MathQuestion.next(random);
  late List<int> options=question.options(random);
  Set<PetRole>? roles;
@@ -68,8 +78,10 @@ class _PetActivitiesState extends State<PetActivities>{
   final a=question.answer;
   return Scaffold(appBar:AppBar(title:Text(tr(['Attività','Activités','Activities','Actividades']))),body:roles==null?const Center(child:CircularProgressIndicator()):ListView(padding:const EdgeInsets.all(16),children:[
    if(roles!.isEmpty) Text(tr(['Attiva un ruolo nelle impostazioni.','Active un rôle dans les réglages.','Enable a role in settings.','Activa una función en ajustes.'])),
-   Wrap(spacing:8,runSpacing:8,children:[for(final role in roles!) ChoiceChip(label:Text(roleLabel(role,lang)),selected:active==role,onSelected:(_)=>start(role))]),
+   Wrap(spacing:8,runSpacing:8,children:[for(final role in roles!) ChoiceChip(label:Text(roleLabel(role,lang)),selected:active==role,onSelected:voiceBusy?null:(_)=>start(role))]),
    const SizedBox(height:20),
+   if(widget.avatar!=null) Center(child:AnimatedBuilder(animation:mouth,builder:(_,__)=>CustomPaint(size:const Size(144,144),painter:AvatarPainter(widget.avatar!,widget.style,mouth.value*1200,PetAction.walk,speaking:speaking)))),
+   if(speaking && active==PetRole.teacher) TextButton(onPressed:()=>tts.stop(),child:Text(tr(['Ferma','Arrêter','Stop','Detener']))),
    if(active!=null&&active!=PetRole.teacher) Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[Text(message),IconButton(tooltip:tr(['Ascolta','Écouter','Listen','Escuchar']),onPressed:voiceBusy?null:()=>speak(message),icon:const Icon(Icons.volume_up)),if(speaking)TextButton(onPressed:()=>tts.stop(),child:Text(tr(['Ferma','Arrêter','Stop','Detener'])))]))),
    if(active==PetRole.teacher)...[
     Text('${question.a} + ${question.b} = ?',style:Theme.of(context).textTheme.headlineMedium),
