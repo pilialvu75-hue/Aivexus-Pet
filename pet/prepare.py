@@ -43,7 +43,7 @@ source = source.replace("  ::CoUninitialize();", "  pet::Stop();\n  ::CoUninitia
 main.write_text(source, encoding="utf-8")
 cmake = runner / "CMakeLists.txt"
 with cmake.open("a", encoding="utf-8") as file:
-    file.write('\ntarget_link_libraries(${BINARY_NAME} PRIVATE shell32 gdi32 user32)\n')
+    file.write('\ntarget_link_libraries(${BINARY_NAME} PRIVATE shell32 gdi32 user32 sapi ole32)\n')
 
 pubspec = out / "pubspec.yaml"
 config = pubspec.read_text(encoding="utf-8")

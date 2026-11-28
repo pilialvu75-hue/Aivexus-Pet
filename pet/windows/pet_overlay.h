@@ -7,10 +7,15 @@
 #include <filesystem>
 #include <cstdint>
 #include <array>
+#include <sapi.h>
+#include <string>
 
 namespace pet {
 inline HWND overlay = nullptr;
 inline bool paused = false;
+inline HWND bubble=nullptr;
+inline ISpVoice* speech=nullptr;
+inline ULONGLONG bubbleUntil=0;
 inline int x = 0, y = 0, dir = 1, ground = 0;
 inline double phase = 0;
 inline bool dragging = false;
@@ -43,6 +48,39 @@ inline bool EffectsEnabled(){
   if(!n||n>=32768)return false;
   std::ifstream input(std::filesystem::path(root)/L"AIVEXUS Pet"/L"effects.txt");
   int value=0;return bool(input>>value)&&value==1;
+}
+inline void Silence(){
+  if(bubble){DestroyWindow(bubble);bubble=nullptr;}
+  if(speech)speech->Speak(nullptr,SPF_ASYNC|SPF_PURGEBEFORESPEAK,nullptr);
+}
+inline std::wstring Greeting(){
+  const auto lang=PRIMARYLANGID(GetUserDefaultUILanguage());
+  if(lang==LANG_ITALIAN)return L"Ciao! Sono qui con te.";
+  if(lang==LANG_FRENCH)return L"Salut ! Je suis l\u00e0 avec toi.";
+  if(lang==LANG_SPANISH)return L"\u00a1Hola! Estoy aqu\u00ed contigo.";
+  return L"Hi! I am here with you.";
+}
+inline void Talk(){
+  if(paused||!overlay||!IsWindowVisible(overlay))return;
+  Silence();
+  std::string mode="bubble";
+  wchar_t root[32768]{};
+  const DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",root,32768);
+  if(n&&n<32768){std::ifstream input(std::filesystem::path(root)/L"AIVEXUS Pet"/L"dialogue.txt");std::string value;if(input>>value&&(value=="voice"||value=="both"||value=="bubble"))mode=value;}
+  auto message=Greeting();
+  bool spoken=false;
+  if(mode!="bubble"){
+    if(!speech)CoCreateInstance(CLSID_SpVoice,nullptr,CLSCTX_INPROC_SERVER,IID_ISpVoice,reinterpret_cast<void**>(&speech));
+    if(speech)spoken=SUCCEEDED(speech->Speak(message.c_str(),SPF_ASYNC|SPF_PURGEBEFORESPEAK,nullptr));
+  }
+  if(mode!="voice"||!spoken){
+    RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
+    const int width=240,height=58;
+    const int bx=std::clamp(x,int(work.left),(std::max)(int(work.left),int(work.right)-width));
+    const int by=(std::max)(int(work.top),y-height-8);
+    bubble=CreateWindowExW(WS_EX_TOPMOST|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TRANSPARENT,L"STATIC",message.c_str(),WS_POPUP|WS_BORDER|SS_CENTER|SS_CENTERIMAGE,bx,by,width,height,overlay,nullptr,GetModuleHandleW(nullptr),nullptr);
+    if(bubble){SendMessageW(bubble,WM_SETFONT,reinterpret_cast<WPARAM>(GetStockObject(DEFAULT_GUI_FONT)),TRUE);ShowWindow(bubble,SW_SHOWNOACTIVATE);bubbleUntil=GetTickCount64()+4500;}
+  }
 }
 inline void ReadAvatar(){
   hasPortrait=false;
@@ -122,6 +160,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_TIMER:{
       static unsigned ticks=0;
       if(++ticks%25==1){ReadAvatar();if(paused)Draw(h);}
+      if(bubble&&GetTickCount64()>=bubbleUntil){DestroyWindow(bubble);bubble=nullptr;}
       if(dragging)return 0;
       RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
       HWND fg=GetForegroundWindow();RECT fr{};MONITORINFO mi{sizeof(mi)};
@@ -129,7 +168,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       bool full=fg && fg!=GetShellWindow() && GetWindowRect(fg,&fr) &&
         fr.left<=mi.rcMonitor.left && fr.top<=mi.rcMonitor.top &&
         fr.right>=mi.rcMonitor.right && fr.bottom>=mi.rcMonitor.bottom;
-      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full||paused)return 0;
+      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full||paused){if(bubble||(speech&&full))Silence();return 0;}
       x+=dir*2;if(x>=work.right-size){x=work.right-size;dir=-1;}if(x<=work.left){x=work.left;dir=1;}
       ground=work.bottom-size;EnumWindows(FindSurface,reinterpret_cast<LPARAM>(&ground));
       if(jumping){vy+=2;y+=vy;if(y<work.top){y=work.top;vy=0;}if(vy>=0&&y>=ground){y=ground;jumping=false;vy=0;}}
@@ -141,8 +180,8 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!moved&&!paused){jumping=true;vy=-17;if(EffectsEnabled())MessageBeep(MB_OK);}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
     case WM_PAINT:{PAINTSTRUCT ps{};BeginPaint(h,&ps);EndPaint(h,&ps);Draw(h);return 0;}
-    case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1)paused=!paused;if(cmd==2)DestroyWindow(h); }return 0;
-    case WM_DESTROY:KillTimer(h,1);Shell_NotifyIconW(NIM_DELETE,&tray);overlay=nullptr;return 0;
+    case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");AppendMenuW(menu,MF_STRING,3,L"Talk");SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused)Silence();}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk(); }return 0;
+    case WM_DESTROY:Silence();if(speech){speech->Release();speech=nullptr;}KillTimer(h,1);Shell_NotifyIconW(NIM_DELETE,&tray);overlay=nullptr;return 0;
   }
   return DefWindowProcW(h,msg,wp,lp);
 }
