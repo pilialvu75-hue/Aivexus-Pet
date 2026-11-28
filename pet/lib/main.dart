@@ -13,6 +13,7 @@ import 'avatar_editor.dart';
 import 'pet_presets.dart';
 import 'pet_roles.dart';
 import 'pet_activities.dart';
+import 'pet_sound_settings.dart';
 import 'package:aivexus_original_diagnostics/aivexus_original_diagnostics.dart';
 import 'pet_updater.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -86,6 +87,10 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   PhotoAvatar? photo;
   AvatarStyle style = AvatarStyle.chibi;
   bool sound = false;
+  Future<void> toggleEffects() async {
+    setState(()=>sound=!sound);
+    await PetSoundSettings.saveEffects(sound);
+  }
   bool avatarReady = false;
   Future<void> restoreAvatar() async {
     try {
@@ -94,6 +99,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
       final savedStyle=p.getString('pet.avatar.style');
       if(!mounted) return;
       setState(() {
+        sound=p.getBool(PetSoundSettings.effectsKey)??false;
         photo=PhotoAvatar.fromStorage(colors);
         style=AvatarStyle.values.firstWhere((s)=>s.name==savedStyle,orElse:()=>AvatarStyle.chibi);
         avatarReady=true;
@@ -207,7 +213,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         IconButton(tooltip:'Preset characters',onPressed:avatarReady?choosePreset:null,icon:const Icon(Icons.groups)),
         IconButton(tooltip:'Import photo',onPressed:avatarReady?importPhoto:null,icon:const Icon(Icons.add_photo_alternate)),
         IconButton(tooltip:'Restore sheep',onPressed:avatarReady?(){setState(()=>photo=null);unawaited(saveAvatar());}:null,icon:const Icon(Icons.pets)),
-        IconButton(tooltip:'Sound',onPressed:()=>setState(()=>sound=!sound),icon:Icon(sound?Icons.volume_up:Icons.volume_off)),
+        IconButton(tooltip:effectsLabel(Localizations.localeOf(context).languageCode),onPressed:avatarReady?toggleEffects:null,icon:Icon(sound?Icons.volume_up:Icons.volume_off)),
       ]),
       if (Platform.isAndroid) Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         TextButton(onPressed: () => overlay('start'), child: const Text('Start overlay')),
