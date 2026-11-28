@@ -16,20 +16,20 @@ class _PortraitCropPageState extends State<PortraitCropPage>{
  @override void initState(){super.initState();decode();}
  Future<void> decode() async {
   ui.Codec? codec;
+  ui.ImmutableBuffer? buffer;
+  ui.ImageDescriptor? descriptor;
   try{
-   final buffer=await ui.ImmutableBuffer.fromUint8List(widget.bytes);
-   ui.ImageDescriptor? descriptor;
-   try{
-    descriptor=await ui.ImageDescriptor.encoded(buffer);
-    final w=descriptor.width,h=descriptor.height;
-    final scale=2048/(w>h?w:h);
-    codec=await descriptor.instantiateCodec(targetWidth:scale<1?(w*scale).round().clamp(1,2048).toInt():w,targetHeight:scale<1?(h*scale).round().clamp(1,2048).toInt():h);
-   }finally{descriptor?.dispose();buffer.dispose();}
+   buffer=await ui.ImmutableBuffer.fromUint8List(widget.bytes);
+   descriptor=await ui.ImageDescriptor.encoded(buffer);
+   final w=descriptor.width,h=descriptor.height;
+   if(w<=0||h<=0||w*h>40000000)throw const FormatException('Unsupported image dimensions');
+   final scale=1024/(w>h?w:h);
+   codec=await descriptor.instantiateCodec(targetWidth:scale<1?(w*scale).round().clamp(1,1024).toInt():w,targetHeight:scale<1?(h*scale).round().clamp(1,1024).toInt():h);
    final frame=await codec.getNextFrame();
    if(!mounted){frame.image.dispose();return;}
    setState(()=>image=frame.image);
   }catch(_){if(mounted)setState(()=>failed=true);}
-  finally{codec?.dispose();}
+  finally{codec?.dispose();descriptor?.dispose();buffer?.dispose();}
  }
  Rect get crop {
   final im=image!;

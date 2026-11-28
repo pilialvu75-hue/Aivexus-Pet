@@ -25,6 +25,8 @@ class PetOverlayService : Service() {
     private var verticalSpeed = 0f
     private var jumping = false
     private var floorY = 0
+    private var walkTicks=0
+    private var restTicks=0
     private var bubble: TextView?=null
     private var speech: TextToSpeech?=null
     private var speechReady=false
@@ -122,7 +124,9 @@ class PetOverlayService : Service() {
             wasAwake=awake
             if (awake && !paused && !dragging) {
                 val limit = (resources.displayMetrics.widthPixels - size).coerceAtLeast(0)
-                p.x = (p.x + direction * max(1, size / 40)).coerceIn(0, limit)
+                if(!jumping && restTicks==0 && ++walkTicks>=180){walkTicks=0;restTicks=45}
+                if(restTicks>0){restTicks--;if(restTicks==0){jumping=true;verticalSpeed=-size*.15f}}
+                else p.x = (p.x + direction * max(1, size / 40)).coerceIn(0, limit)
                 if (p.x == limit) direction = -1
                 if (p.x == 0) direction = 1
                 if (jumping) {
@@ -130,7 +134,7 @@ class PetOverlayService : Service() {
                     p.y = (p.y + verticalSpeed.toInt()).coerceAtLeast(0)
                     if (p.y >= floorY && verticalSpeed >= 0) { p.y = floorY; jumping = false; verticalSpeed = 0f }
                 }
-                phase += .3f
+                if(restTicks==0)phase += .3f
                 try { w.updateViewLayout(v,p); v.invalidate() } catch (_: IllegalArgumentException) { stopSelf(); return }
             }
             handler.postDelayed(this, if (awake && !paused && !dragging) 40 else 250)

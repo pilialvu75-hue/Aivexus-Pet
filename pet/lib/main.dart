@@ -158,10 +158,10 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     } catch (_) {if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to save avatar')));}
   }
   Future<void> importPhoto() async {
-    final picked = await FilePicker.platform.pickFiles(type: FileType.image);
-    final path = picked?.files.single.path;
-    if (path == null) return;
     try {
+      final picked = await FilePicker.platform.pickFiles(type: FileType.image);
+      final path = picked?.files.single.path;
+      if (path == null) return;
       final file=File(path);
       if(await file.length()>20*1024*1024) throw const FormatException('Image too large');
       final bytes=await file.readAsBytes();
@@ -172,7 +172,8 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
       if(confirmed==null||!mounted)return;
       setState(()=>photo=confirmed);await saveAvatar();record(DiagnosticComponent.runtime,DiagnosticEvent.completed);
     } catch (_) {
-      if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to decode image')));
+      record(DiagnosticComponent.runtime,DiagnosticEvent.failed);
+      if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(exportLabel(['Impossibile aprire la foto. Prova JPG o PNG.','Impossible d’ouvrir la photo. Essayez JPG ou PNG.','Unable to open photo. Try JPG or PNG.','No se puede abrir la foto. Prueba JPG o PNG.']))));
     }
   }
   Future<void> choosePreset() async {
@@ -279,8 +280,8 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         IconButton(tooltip:effectsLabel(Localizations.localeOf(context).languageCode),onPressed:avatarReady?toggleEffects:null,icon:Icon(sound?Icons.volume_up:Icons.volume_off)),
       ]),
       if (Platform.isAndroid) Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        TextButton(onPressed: () => overlay('start'), child: const Text('Start overlay')),
-        TextButton(onPressed: () => overlay('stop'), child: const Text('Stop overlay')),
+        FilledButton.icon(onPressed: () => overlay('start'), icon:const Icon(Icons.pets),label:Text(exportLabel(['Mostra sullo schermo','Afficher à l’écran','Show on screen','Mostrar en pantalla']))),
+        TextButton(onPressed: () => overlay('stop'), child: Text(exportLabel(['Nascondi','Masquer','Hide','Ocultar']))),
       ]),
       Row(mainAxisAlignment: MainAxisAlignment.center,children:[
         IconButton(tooltip:'Pause / Resume', onPressed:()=>setState(()=>motion.paused=!motion.paused),
