@@ -25,9 +25,7 @@ class _PortraitCropPageState extends State<PortraitCropPage>{
     final scale=2048/(w>h?w:h);
     codec=await descriptor.instantiateCodec(targetWidth:scale<1?(w*scale).round().clamp(1,2048).toInt():w,targetHeight:scale<1?(h*scale).round().clamp(1,2048).toInt():h);
    }finally{descriptor?.dispose();buffer.dispose();}
-   final activeCodec=codec;
-   if(activeCodec==null)throw StateError('Image decoder unavailable');
-   final frame=await activeCodec.getNextFrame();
+   final frame=await codec.getNextFrame();
    if(!mounted){frame.image.dispose();return;}
    setState(()=>image=frame.image);
   }catch(_){if(mounted)setState(()=>failed=true);}

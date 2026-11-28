@@ -16,6 +16,7 @@ inline bool paused = false;
 inline HWND bubble=nullptr;
 inline ISpVoice* speech=nullptr;
 inline ULONGLONG bubbleUntil=0;
+inline bool wasFullscreen=false;
 inline int x = 0, y = 0, dir = 1, ground = 0;
 inline double phase = 0;
 inline bool dragging = false;
@@ -168,14 +169,14 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       bool full=fg && fg!=GetShellWindow() && GetWindowRect(fg,&fr) &&
         fr.left<=mi.rcMonitor.left && fr.top<=mi.rcMonitor.top &&
         fr.right>=mi.rcMonitor.right && fr.bottom>=mi.rcMonitor.bottom;
-      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full||paused){if(bubble||(speech&&full))Silence();return 0;}
+      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen)Silence();wasFullscreen=full;if(full||paused)return 0;
       x+=dir*2;if(x>=work.right-size){x=work.right-size;dir=-1;}if(x<=work.left){x=work.left;dir=1;}
       ground=work.bottom-size;EnumWindows(FindSurface,reinterpret_cast<LPARAM>(&ground));
       if(jumping){vy+=2;y+=vy;if(y<work.top){y=work.top;vy=0;}if(vy>=0&&y>=ground){y=ground;jumping=false;vy=0;}}
       else if(y<ground)y=(std::min)(y+7,ground);else if(y>ground)y=ground;
       phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
-    case WM_LBUTTONDOWN:dragging=true;jumping=false;vy=0;moved=false;GetCursorPos(&last);down=last;SetCapture(h);return 0;
+    case WM_LBUTTONDOWN:if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;vy=0;moved=false;GetCursorPos(&last);down=last;SetCapture(h);return 0;
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}return 0;
     case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!moved&&!paused){jumping=true;vy=-17;if(EffectsEnabled())MessageBeep(MB_OK);}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
@@ -188,7 +189,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
 inline void Start(){
   if(overlay)return;
   WNDCLASSW wc{};wc.lpfnWndProc=Proc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"AivexusPetOverlay";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);RegisterClassW(&wc);
-  RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);x=work.left;y=work.bottom-size;paused=false;
+  RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);x=work.left;y=work.bottom-size;paused=false;wasFullscreen=false;
   overlay=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOPMOST|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,wc.lpszClassName,L"AIVEXUS Pet",WS_POPUP,x,y,size,size,nullptr,nullptr,wc.hInstance,nullptr);
   if(!overlay)return;
   SetLayeredWindowAttributes(overlay,RGB(255,0,255),0,LWA_COLORKEY);

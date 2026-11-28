@@ -29,6 +29,7 @@ class PetOverlayService : Service() {
     private var speech: TextToSpeech?=null
     private var speechReady=false
     private var dialogueGeneration=0
+    private var wasAwake=true
     private val dismissBubble=Runnable { hideBubble() }
     private fun hideBubble(){
         handler.removeCallbacks(dismissBubble)
@@ -75,7 +76,7 @@ class PetOverlayService : Service() {
         if(mode!="voice")showBubble(message)
         if(mode=="bubble")return
         fun speakNow(){
-            if(generation!=dialogueGeneration||pet==null||paused)return
+            if(generation!=dialogueGeneration||pet==null||paused||!(getSystemService(POWER_SERVICE) as PowerManager).isInteractive)return
             val engine=speech
             if(engine==null||!speechReady||engine.setLanguage(Locale.getDefault())<0||
                 engine.speak(message,TextToSpeech.QUEUE_FLUSH,null,"pet-greeting")==TextToSpeech.ERROR){
@@ -117,7 +118,8 @@ class PetOverlayService : Service() {
             if (!Settings.canDrawOverlays(this@PetOverlayService)) { stopSelf(); return }
             val awake = (getSystemService(POWER_SERVICE) as PowerManager).isInteractive
             v.visibility = if (awake) View.VISIBLE else View.INVISIBLE
-            if(!awake&&(bubble!=null||speech?.isSpeaking==true))silence()
+            if(!awake&&wasAwake)silence()
+            wasAwake=awake
             if (awake && !paused && !dragging) {
                 val limit = (resources.displayMetrics.widthPixels - size).coerceAtLeast(0)
                 p.x = (p.x + direction * max(1, size / 40)).coerceIn(0, limit)
@@ -237,7 +239,7 @@ class PetOverlayService : Service() {
         val slop=ViewConfiguration.get(this).scaledTouchSlop
         v.setOnTouchListener { _,e ->
             when(e.actionMasked){
-                MotionEvent.ACTION_DOWN -> { dragging=true;jumping=false;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;true }
+                MotionEvent.ACTION_DOWN -> { hideBubble();dragging=true;jumping=false;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;true }
                 MotionEvent.ACTION_MOVE -> {
                     if(hypot(e.rawX-downX,e.rawY-downY)>slop)moved=true
                     p.x=(p.x+(e.rawX-lastX).toInt()).coerceIn(0,(resources.displayMetrics.widthPixels-size).coerceAtLeast(0))
