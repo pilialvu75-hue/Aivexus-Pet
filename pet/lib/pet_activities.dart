@@ -6,12 +6,26 @@ import 'pet_roles.dart';
 import 'photo_avatar.dart';
 import 'pet_motion.dart';
 
+enum MathOperation { add, subtract, multiply, divide;
+ String get symbol=>switch(this){add=>'+',subtract=>'−',multiply=>'×',divide=>'÷'};
+}
+
 class MathQuestion {
- const MathQuestion(this.a,this.b);
+ const MathQuestion(this.a,this.b,{this.operation=MathOperation.add});
  final int a,b;
- int get answer=>a+b;
- List<int> options(Random random)=>[answer-1,answer,answer+2]..shuffle(random);
- static MathQuestion next(Random random)=>MathQuestion(1+random.nextInt(20),1+random.nextInt(20));
+ final MathOperation operation;
+ int get answer=>switch(operation){MathOperation.add=>a+b,MathOperation.subtract=>a-b,MathOperation.multiply=>a*b,MathOperation.divide=>a~/b};
+ String get expression=>'$a ${operation.symbol} $b';
+ List<int> options(Random random)=>[answer==0?1:answer-1,answer,answer+2]..shuffle(random);
+ static MathQuestion next(Random random,{MathOperation operation=MathOperation.add}){
+  final a=1+random.nextInt(20),b=1+random.nextInt(20);
+  return switch(operation){
+   MathOperation.add=>MathQuestion(a,b),
+   MathOperation.subtract=>MathQuestion(max(a,b),min(a,b),operation:operation),
+   MathOperation.multiply=>MathQuestion(1+random.nextInt(10),1+random.nextInt(10),operation:operation),
+   MathOperation.divide=>MathQuestion(a*b,b,operation:operation),
+  };
+ }
 }
 
 class PetActivities extends StatefulWidget {
@@ -48,7 +62,8 @@ class _PetActivitiesState extends State<PetActivities> with SingleTickerProvider
   } finally {if(mounted){setSpeaking(false);setState(()=>voiceBusy=false);}}
  }
  @override void dispose(){mouth.dispose();tts.stop();super.dispose();}
- late MathQuestion question=MathQuestion.next(random);
+ MathOperation operation=MathOperation.add;
+ late MathQuestion question=MathQuestion.next(random,operation:operation);
  late List<int> options=question.options(random);
  Set<PetRole>? roles;
  PetRole? active;
@@ -71,7 +86,7 @@ class _PetActivitiesState extends State<PetActivities> with SingleTickerProvider
   PetRole.motivation=>tr(['Anche un piccolo progresso conta. Scegli un obiettivo raggiungibile per oggi.','Même un petit progrès compte. Choisis un objectif réalisable aujourd’hui.','Even small progress counts. Choose an achievable goal for today.','Cada pequeño avance cuenta. Elige un objetivo alcanzable para hoy.']),
   PetRole.teacher=>'',
  };
- void start(PetRole role){setState((){active=role;message=speech(role);selected=null;question=MathQuestion.next(random);options=question.options(random);});}
+ void start(PetRole role){setState((){active=role;message=speech(role);selected=null;question=MathQuestion.next(random,operation:operation);options=question.options(random);});}
  void answer(int value){if(selected!=null)return;setState((){selected=value;attempts++;if(value==question.answer)correct++;});}
  @override Widget build(BuildContext context){
   final lang=Localizations.localeOf(context).languageCode;
@@ -84,12 +99,13 @@ class _PetActivitiesState extends State<PetActivities> with SingleTickerProvider
    if(speaking && active==PetRole.teacher) TextButton(onPressed:()=>tts.stop(),child:Text(tr(['Ferma','Arrêter','Stop','Detener']))),
    if(active!=null&&active!=PetRole.teacher) Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[Text(message),IconButton(tooltip:tr(['Ascolta','Écouter','Listen','Escuchar']),onPressed:voiceBusy?null:()=>speak(message),icon:const Icon(Icons.volume_up)),if(speaking)TextButton(onPressed:()=>tts.stop(),child:Text(tr(['Ferma','Arrêter','Stop','Detener'])))]))),
    if(active==PetRole.teacher)...[
-    Text('${question.a} + ${question.b} = ?',style:Theme.of(context).textTheme.headlineMedium),
-    IconButton(tooltip:tr(['Ascolta','Écouter','Listen','Escuchar']),onPressed:voiceBusy?null:()=>speak('${question.a} + ${question.b} ?'),icon:const Icon(Icons.volume_up)),
+    Wrap(spacing:8,children:[for(final op in MathOperation.values) ChoiceChip(label:Text(op.symbol),selected:op==operation,onSelected:voiceBusy?null:(_)=>setState((){operation=op;question=MathQuestion.next(random,operation:op);options=question.options(random);selected=null;}))]),
+    Text('${question.expression} = ?',style:Theme.of(context).textTheme.headlineMedium),
+    IconButton(tooltip:tr(['Ascolta','Écouter','Listen','Escuchar']),onPressed:voiceBusy?null:()=>speak('${question.expression} ?'),icon:const Icon(Icons.volume_up)),
     for(final n in options) OutlinedButton(onPressed:selected==null?()=>answer(n):null,child:Text('$n')),
     if(selected!=null)...[
       Text(selected==a?tr(['Bravo!','Bravo !','Correct!','¡Bien!']):tr(['Risposta corretta: $a','Bonne réponse : $a','Correct answer: $a','Respuesta correcta: $a'])),
-      FilledButton(onPressed:()=>setState((){question=MathQuestion.next(random);options=question.options(random);selected=null;}),child:Text(tr(['Prossima','Suivante','Next','Siguiente']))),
+      FilledButton(onPressed:voiceBusy?null:()=>setState((){question=MathQuestion.next(random,operation:operation);options=question.options(random);selected=null;}),child:Text(tr(['Prossima','Suivante','Next','Siguiente']))),
     ],
     Text('$correct / $attempts'),
    ]
