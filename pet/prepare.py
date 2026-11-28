@@ -29,3 +29,18 @@ ET.SubElement(service, "property", {
     q("value"): "User-started desktop companion overlay with explicit stop control",
 })
 doc.write(manifest, encoding="utf-8", xml_declaration=True)
+
+runner = out / "windows/runner"
+shutil.copyfile(root / "windows/pet_overlay.h", runner / "pet_overlay.h")
+main = runner / "main.cpp"
+source = main.read_text(encoding="utf-8")
+source = '#include "pet_overlay.h"\n' + source
+needle = "  ::MSG msg;"
+if needle not in source:
+    raise RuntimeError("Unknown Flutter Windows runner layout")
+source = source.replace(needle, "  pet::Start();\n" + needle)
+source = source.replace("  ::CoUninitialize();", "  pet::Stop();\n  ::CoUninitialize();")
+main.write_text(source, encoding="utf-8")
+cmake = runner / "CMakeLists.txt"
+with cmake.open("a", encoding="utf-8") as file:
+    file.write('\ntarget_link_libraries(${BINARY_NAME} PRIVATE shell32 gdi32 user32)\n')
