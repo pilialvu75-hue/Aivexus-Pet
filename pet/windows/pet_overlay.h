@@ -64,7 +64,7 @@ inline bool EffectsEnabled(){
   std::ifstream input(std::filesystem::path(root)/L"AIVEXUS Pet"/L"effects.txt");
   int value=0;return bool(input>>value)&&value==1;
 }
-inline void PlayPetEffect(){if(!EffectsEnabled())return;if(custom)MessageBeep(MB_OK);else PlaySoundW(MAKEINTRESOURCEW(701),GetModuleHandleW(nullptr),SND_RESOURCE|SND_ASYNC|SND_NODEFAULT);}
+inline void PlayPetEffect(bool ambient=false){if(!EffectsEnabled())return;if(custom)MessageBeep(MB_OK);else PlaySoundW(MAKEINTRESOURCEW(ambient?702:701),GetModuleHandleW(nullptr),SND_RESOURCE|SND_ASYNC|SND_NODEFAULT);}
 inline void ClearProp(){if(prop){DestroyWindow(prop);prop=nullptr;}propTicks=0;}
 inline void Silence(){
   PlaySoundW(nullptr,nullptr,0);
@@ -134,11 +134,14 @@ inline void Draw(HWND h) {
     Ellipse(dc,a,b,c,d);SelectObject(dc,pen);SelectObject(dc,prev);DeleteObject(brush);
   };
   if(custom&&kind==1){
-    int step=int(std::sin(phase)*5);
-    ellipse(3,45+step,35,65+step,hair);ellipse(3,45+step,15,60+step,RGB(255,236,213));
-    ellipse(35,68,44,90+step,hair);ellipse(52,68,61,90-step,hair);ellipse(30,46,66,78,outfit);
-    auto ear=[&](int cx){POINT pts[3]={{cx-12,31},{cx,4},{cx+12,31}};if(dir<0)for(auto& pt:pts)pt.x=size-pt.x;HBRUSH brush=CreateSolidBrush(hair);auto prev=SelectObject(dc,brush);auto pen=SelectObject(dc,GetStockObject(NULL_PEN));Polygon(dc,pts,3);SelectObject(dc,pen);SelectObject(dc,prev);DeleteObject(brush);};
-    ear(25);ear(71);ellipse(19,22,77,61,hair);ellipse(22,38,49,59,RGB(255,236,213));ellipse(47,38,74,59,RGB(255,236,213));ellipse(33,34,39,40,RGB(48,36,42));ellipse(57,34,63,40,RGB(48,36,42));ellipse(43,46,53,53,RGB(48,36,42));
+    const COLORREF cream=RGB(255,236,213),dark=RGB(86,51,34);
+    int step=int(std::sin(phase)*4);
+    auto poly=[&](COLORREF color,POINT a,POINT b,POINT c){POINT pts[3]={a,b,c};if(dir<0)for(auto& pt:pts)pt.x=size-pt.x;auto brush=CreateSolidBrush(color);auto prev=SelectObject(dc,brush);auto pen=SelectObject(dc,GetStockObject(NULL_PEN));Polygon(dc,pts,3);SelectObject(dc,pen);SelectObject(dc,prev);DeleteObject(brush);};
+    ellipse(2,40+step,35,81+step,hair);ellipse(1,36+step,15,61+step,cream);ellipse(12,65,46,85,hair);
+    ellipse(30,49,69,84,hair);ellipse(39,70,48,90+step,dark);ellipse(60,70,69,90-step,dark);ellipse(51,37,69,77,cream);
+    for(int cx:{46,66}){poly(hair,{cx-12,32},{cx-5,3},{cx+10,29});poly(cream,{cx-7,27},{cx-4,9},{cx+5,27});}
+    ellipse(36,23,73,57,hair);poly(hair,{55,29},{92,43},{52,56});poly(cream,{43,44},{91,43},{52,57});
+    ellipse(87,39,95,46,dark);ellipse(59,33,65,42,dark);ellipse(60,34,62,36,RGB(255,255,255));
   }else if(custom){
     int step=int(std::sin(phase)*5);
     ellipse(35,68,44,90+step,hair);ellipse(52,68,61,90-step,hair);
@@ -173,6 +176,7 @@ inline void Draw(HWND h) {
   }else{
   if(restTicks&&routine==8)ellipse(5,76,94,91,RGB(100,185,221));
   sheepPose=true;
+  int tail=int(std::sin(phase)*2);ellipse(1,43+tail,20,58+tail,RGB(245,234,213));
   for(int i=0;i<4;i++){int a=22+i*13;int step=restTicks?0:int(std::sin(phase+i)*5);ellipse(a,60,a+9,87-(std::abs)(step),RGB(69,60,72));}
   ellipse(5,29,43,68,(style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(20,17,58,56,(style==1?RGB(255,248,238):RGB(245,234,213)));
   ellipse(39,19,77,58,(style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(47,32,85,71,(style==1?RGB(255,248,238):RGB(245,234,213)));
@@ -185,7 +189,7 @@ inline void Draw(HWND h) {
   if(restTicks&&routine==6){ellipse(79,75,82,87,RGB(79,150,68));for(int i=0;i<5;i++){int fx=80+int(std::cos(i*1.2566)*5),fy=73+int(std::sin(i*1.2566)*5);ellipse(fx-4,fy-4,fx+4,fy+4,RGB(234,133,173));}ellipse(78,71,83,76,RGB(255,215,45));}
   if(restTicks&&routine==7)for(int i=0;i<3;i++){int fy=18+int(std::abs(std::sin(restTicks*.15+i))*8);ellipse(15+i*8,fy-3,21+i*8,fy+3,RGB(230,172,46));}
   int dip=restTicks&&routine==10?9:restTicks&&(routine==5||routine==6)?int(std::abs(std::sin(restTicks*.22))*12):0;
-  ellipse(60,40+dip,90,74+dip,RGB(69,60,72));if(landingTicks){ellipse(73,48,85,58,RGB(255,255,255));ellipse(77,51,81,55,RGB(0,0,0));ellipse(77,63,84,70,RGB(20,18,24));}else if(restTicks&&routine==0){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48+dip,84,58+dip,RGB(255,255,255));ellipse(79,50+dip,83,56+dip,RGB(0,0,0));}
+  ellipse(55,36+dip,74,45+dip,RGB(69,60,72));ellipse(60,40+dip,90,74+dip,RGB(69,60,72));ellipse(64,40+dip,81,50+dip,RGB(69,60,72));if(landingTicks){ellipse(73,48,85,58,RGB(255,255,255));ellipse(77,51,81,55,RGB(0,0,0));ellipse(77,63,84,70,RGB(20,18,24));}else if(restTicks&&routine==0){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48+dip,84,58+dip,RGB(255,255,255));ellipse(79,50+dip,83,56+dip,RGB(0,0,0));}
   sheepPose=false;
   if(restTicks&&routine==8)for(int i=0;i<6;i++){int yy=76-int((restTicks+i*11)%45);ellipse(12+i*13,yy-3,18+i*13,yy+3,RGB(220,245,255));}
   }
@@ -229,7 +233,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(splash)--splash;
       if(landingTicks)--landingTicks;
       if(propTicks&&!--propTicks)ClearProp();
-      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=unsigned(rng()%(custom?5:11));restTicks=routine==0?100:routine==3?90:routine==8?90:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect();}
+      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=unsigned(rng()%(custom?5:11));restTicks=routine==0?100:routine==3?90:routine==8?90:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
       if(restTicks){
         --restTicks;
         if(routine==1&&restTicks%9==0)dir=-dir;

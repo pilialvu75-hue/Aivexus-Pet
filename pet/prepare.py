@@ -103,41 +103,44 @@ tts_query = ET.SubElement(queries, 'intent')
 ET.SubElement(tts_query, 'action', {q('name'): 'android.intent.action.TTS_SERVICE'})
 doc.write(manifest, encoding='utf-8', xml_declaration=True)
 
-# Original procedural sheep sound, generated locally without external audio assets.
-import math
-import wave
-import struct
+# Natural recordings selected by owner; fetch only at build time.
+import urllib.request
+import subprocess
+import shutil
 raw = android / "res/raw"
 raw.mkdir(parents=True, exist_ok=True)
 sound = raw / "pet_bleat.wav"
-rate = 22050
-phase = 0.0
-samples = bytearray()
-for i in range(int(rate * 0.78)):
-    t = i / rate
-    f = 265 - 95 * t + 19 * math.sin(2 * math.pi * 6.3 * t)
-    phase += 2 * math.pi * f / rate
-    env = min(1, t / .045, max(0, (.78 - t) / .16))
-    pulse = .68 + .32 * math.sin(2 * math.pi * 8 * t)
-    v = sum(math.sin(phase * k) * amp for k, amp in ((1,.40),(2,.24),(3,.15),(5,.12),(7,.06)))
-    samples.extend(struct.pack("<h", int(18000 * env * pulse * v)))
-with wave.open(str(sound), "wb") as f:
-    f.setparams((1, 2, rate, 0, "NONE", "not compressed"))
-    f.writeframes(samples)
+ffmpeg = shutil.which("ffmpeg")
+if not ffmpeg:
+    raise RuntimeError("ffmpeg required to package natural effects")
+for name, url in [
+    ("pet_bleat", "https://upload.wikimedia.org/wikipedia/commons/2/28/Sheep_bleat.ogg"),
+    ("pet_bleat_long", "https://upload.wikimedia.org/wikipedia/commons/1/13/Sheep_bleating.ogg"),
+]:
+    source = out / (name + ".ogg")
+    request = urllib.request.Request(url, headers={"User-Agent":"AIVEXUS-Pet-build/1.0 (github.com/pilialvu75-hue/Aivexus-Pet)"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        payload = response.read(1000001)
+    if len(payload) > 1000000 or not payload.startswith(b"OggS"):
+        raise ValueError("Invalid source recording")
+    source.write_bytes(payload)
+    subprocess.run([ffmpeg,"-nostdin","-loglevel","error","-y","-i",str(source),"-ac","1","-ar","22050","-c:a","pcm_s16le",str(raw/(name+".wav"))],check=True)
 # All bundled PCM effects pass through the same normalization before packaging.
 from normalize_audio import normalize_pcm16
 for effect in sorted(raw.glob("pet_*.wav")):
     normalize_pcm16(effect)
 # Embed the same WAV in the Windows executable, avoiding extra installer files.
 shutil.copyfile(sound, runner / "pet_bleat.wav")
+shutil.copyfile(raw / "pet_bleat_long.wav", runner / "pet_bleat_long.wav")
 rc = runner / "Runner.rc"
 with rc.open("a", encoding="utf-8") as f:
-    f.write('\\n701 WAVE "pet_bleat.wav"\\n')
+    f.write('\\n701 WAVE "pet_bleat.wav"\\n702 WAVE "pet_bleat_long.wav"\\n')
 
 # Share the native sound with the Flutter preview on both platforms.
 audio = out / "assets/audio"
 audio.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(sound, audio / "pet_bleat.wav")
+shutil.copyfile(raw / "pet_bleat_long.wav", audio / "pet_bleat_long.wav")
 config = pubspec.read_text(encoding="utf-8")
 config = config.replace("    - assets/third_party/\n", "    - assets/third_party/\n    - assets/audio/\n")
 config = config.replace("\ndev_dependencies:", "\n  audioplayers: ^6.5.1\ndev_dependencies:")

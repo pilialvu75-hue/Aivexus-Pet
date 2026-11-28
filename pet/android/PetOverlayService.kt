@@ -166,12 +166,12 @@ class PetOverlayService : Service() {
     }
     private var bleatPlayer: MediaPlayer?=null
     private fun stopBleat(){bleatPlayer?.release();bleatPlayer=null}
-    private fun playJumpEffect(){
+    private fun playJumpEffect(ambient:Boolean=false){
         if(getSharedPreferences("pet_native_settings",MODE_PRIVATE).getBoolean("effects",false)){
             if(custom){(getSystemService(AUDIO_SERVICE) as AudioManager).playSoundEffect(AudioManager.FX_KEY_CLICK);return}
             stopBleat()
             try {
-                val player=MediaPlayer.create(this,R.raw.pet_bleat) ?: return
+                val player=MediaPlayer.create(this,if(ambient)R.raw.pet_bleat_long else R.raw.pet_bleat) ?: return
                 bleatPlayer=player
                 player.setOnCompletionListener { if(bleatPlayer===it)stopBleat() }
                 player.start()
@@ -209,7 +209,7 @@ class PetOverlayService : Service() {
                 if(obstacleTicks>0&&--obstacleTicks==0)clearObstacle()
                 if(splash>0)splash--
                 if(landingTicks>0)landingTicks--
-                if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=kotlin.random.Random.nextInt(if(custom)5 else 11);restTicks=if(routine==0)100 else if(routine==3)90 else if(routine==8)90 else if(routine>=5)65 else 45;wet=false;if(!custom&&routine==3)playJumpEffect()}
+                if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=kotlin.random.Random.nextInt(if(custom)5 else 11);restTicks=if(routine==0)100 else if(routine==3)90 else if(routine==8)90 else if(routine>=5)65 else 45;wet=false;if(!custom&&routine==3)playJumpEffect(true)}
                 if(restTicks>0){
                     restTicks--
                     if(routine==1&&restTicks%9==0)direction=-direction
@@ -283,15 +283,17 @@ class PetOverlayService : Service() {
                         paint.color=color;canvas.drawRoundRect(-4f,0f,4f,length,4f,4f,paint);canvas.restore()
                     }
                     if(kind==1){
-                        paint.color=hair;canvas.drawOval(3f,45f,35f,65f,paint)
-                        paint.color=Color.rgb(255,236,213);canvas.drawOval(3f,45f,15f,60f,paint)
-                        limb(40f,70f,swing,19f,hair);limb(57f,70f,-swing,19f,hair)
-                        paint.color=outfit;canvas.drawOval(30f,46f,66f,78f,paint)
-                        paint.color=hair
-                        for(x in floatArrayOf(25f,71f)){val ear=Path();ear.moveTo(x-12f,31f);ear.lineTo(x,4f);ear.lineTo(x+12f,31f);ear.close();canvas.drawPath(ear,paint)}
-                        canvas.drawOval(19f,22f,77f,61f,paint)
-                        paint.color=Color.rgb(255,236,213);canvas.drawOval(22f,38f,49f,59f,paint);canvas.drawOval(47f,38f,74f,59f,paint)
-                        paint.color=Color.rgb(48,36,42);canvas.drawCircle(36f,37f,3f,paint);canvas.drawCircle(60f,37f,3f,paint);canvas.drawOval(43f,46f,53f,53f,paint)
+                        val cream=Color.rgb(255,236,213);val dark=Color.rgb(86,51,34)
+                        fun poly(color:Int,vararg xy:Float){val path=Path();path.moveTo(xy[0],xy[1]);for(i in 2 until xy.size step 2)path.lineTo(xy[i],xy[i+1]);path.close();paint.color=color;canvas.drawPath(path,paint)}
+                        canvas.save();canvas.rotate(swing*.4f,35f,72f);paint.color=hair
+                        val tail=Path();tail.moveTo(38f,80f);tail.cubicTo(3f,87f,-7f,59f,12f,37f);tail.cubicTo(10f,61f,30f,55f,44f,70f);tail.close();canvas.drawPath(tail,paint)
+                        paint.color=cream;val tip=Path();tip.moveTo(12f,37f);tip.cubicTo(-4f,55f,3f,67f,10f,70f);tip.lineTo(17f,56f);tip.close();canvas.drawPath(tip,paint);canvas.restore()
+                        paint.color=hair;canvas.drawOval(30f,49f,69f,84f,paint)
+                        limb(43f,71f,swing,18f,dark);limb(64f,71f,-swing,18f,dark)
+                        paint.color=cream;canvas.drawOval(51f,37f,69f,77f,paint)
+                        for(x in floatArrayOf(46f,66f)){poly(hair,x-12,32f,x-5,3f,x+10,29f);poly(cream,x-7,27f,x-4,9f,x+5,27f)}
+                        paint.color=hair;canvas.drawOval(36f,23f,73f,57f,paint);poly(hair,55f,29f,92f,43f,52f,56f);poly(cream,43f,44f,91f,43f,52f,57f)
+                        paint.color=dark;canvas.drawOval(87f,39f,95f,46f,paint);canvas.drawOval(59f,33f,65f,42f,paint);paint.color=Color.WHITE;canvas.drawCircle(61f,35f,1f,paint)
                         canvas.restore();return
                     }
                     limb(40f,71f,swing,19f,hair);limb(56f,71f,-swing,19f,hair)
@@ -326,6 +328,8 @@ class PetOverlayService : Service() {
                 if(sleeping) {canvas.translate(0f,20f);canvas.scale(1f,.77f)}
                 if(splash>0||bathing)canvas.translate(sin((if(bathing)restTicks else splash)*1.5f)*3f,0f)
                 paint.color=Color.rgb(69,60,72)
+                paint.color=Color.rgb(245,234,213);val tail=sin(phase)*2;canvas.drawOval(1f,43f+tail,20f,58f+tail,paint)
+                paint.color=Color.rgb(69,60,72)
                 for(i in 0..3){val x=22f+i*13;canvas.drawRoundRect(x,60f,x+8,87f-abs(sin(phase+i)*5),4f,4f,paint)}
                 paint.color=if(style=="cartoon")Color.rgb(255,248,238) else Color.rgb(245,234,213)
                 for(c in arrayOf(22f to 48f,39f to 36f,58f to 38f,66f to 51f,40f to 56f,23f to 58f)) canvas.drawCircle(c.first,c.second,19f,paint)
@@ -342,7 +346,7 @@ class PetOverlayService : Service() {
                 if(restTicks>0&&routine==6){paint.color=Color.rgb(79,150,68);canvas.drawRect(79f,75f,82f,87f,paint);paint.color=Color.rgb(234,133,173);for(i in 0..4){val angle=i*1.2566f;canvas.drawCircle(80f+cos(angle)*5f,73f+sin(angle)*5f,3.8f,paint)};paint.color=Color.YELLOW;canvas.drawCircle(80f,73f,2.5f,paint)}
                 if(restTicks>0&&routine==7){paint.color=Color.rgb(230,172,46);for(i in 0..2)canvas.drawCircle(18f+i*8,18f+abs(sin(restTicks*.15f+i))*8f,3f,paint)}
                 canvas.save();canvas.translate(0f,headDip)
-                paint.color=Color.rgb(69,60,72);canvas.drawOval(60f,40f,90f,74f,paint)
+                paint.color=Color.rgb(69,60,72);canvas.drawOval(55f,36f,74f,45f,paint);canvas.drawOval(60f,40f,90f,74f,paint);canvas.drawOval(64f,40f,81f,if(sleeping)47f else 50f,paint)
                 paint.color=Color.WHITE
                 if(landingTicks>0){canvas.drawOval(73f,48f,85f,58f,paint);paint.color=Color.BLACK;canvas.drawCircle(79f,53f,2f,paint);canvas.drawOval(77f,63f,84f,70f,paint)}else if(restTicks>0&&routine==0){canvas.drawRect(74f,52f,84f,54f,paint)}else{canvas.drawCircle(79f,53f,5f,paint);paint.color=Color.BLACK;canvas.drawCircle(81f,53f,2f,paint)}
                 canvas.restore();canvas.restore()

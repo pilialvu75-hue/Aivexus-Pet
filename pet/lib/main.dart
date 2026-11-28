@@ -331,6 +331,7 @@ class SheepPainter extends CustomPainter {
     canvas.save();
     canvas.translate(bounds.left,bounds.top);
     canvas.scale(bounds.width/96,bounds.height/96);
+    canvas.drawOval(Rect.fromLTWH(1,43+sin(phase/125)*2,19,15),wool);
     for (var i=0;i<4;i++) {
       final x=22.0+i*13;
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x,60,8,22+(i.isEven?step:-step)),const Radius.circular(4)),dark);
@@ -343,7 +344,8 @@ class SheepPainter extends CustomPainter {
       for(var y=28.0;y<72;y+=5){for(var x=14.0;x<70;x+=6){if((Offset(x,y)-const Offset(42,49)).distance<24)canvas.drawArc(Rect.fromLTWH(x,y,5,4),0,pi,false,stitch);}}
     }
     canvas.drawOval(const Rect.fromLTWH(60,40,30,34),dark);
-    canvas.drawOval(const Rect.fromLTWH(55,40,15,10),dark);
+    canvas.drawOval(const Rect.fromLTWH(55,36,19,9),dark);
+    canvas.drawOval(Rect.fromLTWH(64,40,17,sleeping?7:10),dark);
     if(sleeping) {
       canvas.drawLine(const Offset(75,53),const Offset(83,53),Paint()..color=Colors.white..strokeWidth=2);
     } else {

@@ -110,15 +110,23 @@ class AvatarPainter extends CustomPainter {
       canvas.restore();
     }
     if(avatar.kind==AvatarKind.fox){
-      canvas.save();canvas.translate(27,65);canvas.rotate(swing);canvas.drawOval(const Rect.fromLTWH(-23,-20,32,18),p(avatar.hair));canvas.drawOval(const Rect.fromLTWH(-23,-20,12,16),p(const Color(0xffffecd5)));canvas.restore();
-      limb(const Offset(40,70),swing,19,avatar.hair);limb(const Offset(57,70),-swing,19,avatar.hair);
-      canvas.drawOval(const Rect.fromLTWH(30,46,36,32),p(avatar.outfit));
-      for(final x in [25.0,71.0]){canvas.drawPath(Path()..moveTo(x-12,31)..lineTo(x,4)..lineTo(x+12,31)..close(),p(avatar.hair));canvas.drawPath(Path()..moveTo(x-6,28)..lineTo(x,12)..lineTo(x+6,28)..close(),p(const Color(0xffffc5a5)));}
-      canvas.drawOval(const Rect.fromLTWH(19,22,58,39),p(avatar.hair));
-      canvas.drawOval(const Rect.fromLTWH(22,38,27,21),p(const Color(0xffffecd5)));canvas.drawOval(const Rect.fromLTWH(47,38,27,21),p(const Color(0xffffecd5)));
-      for(final x in [36.0,60.0]){canvas.drawCircle(Offset(x,37),3,p(const Color(0xff30242a)));}
-      canvas.drawOval(const Rect.fromLTWH(43,46,10,7),p(const Color(0xff30242a)));
-      if(speaking)canvas.drawOval(Rect.fromCenter(center:const Offset(48,55),width:7,height:2+4*sin(phase/95).abs()),p(const Color(0xff30242a)));
+      final orange=avatar.hair,cream=const Color(0xffffecd5),dark=const Color(0xff563322);
+      canvas.save();canvas.translate(35,72);canvas.rotate(swing*.45);
+      canvas.drawPath(Path()..moveTo(3,8)..cubicTo(-32,15,-42,-13,-23,-35)..cubicTo(-25,-11,-5,-17,9,-2)..close(),p(orange));
+      canvas.drawPath(Path()..moveTo(-23,-35)..cubicTo(-39,-17,-32,-5,-25,-2)..lineTo(-18,-16)..close(),p(cream));canvas.restore();
+      canvas.drawOval(const Rect.fromLTWH(30,49,39,35),p(orange));
+      limb(const Offset(43,71),swing,18,dark);limb(const Offset(64,71),-swing,18,dark);
+      canvas.drawOval(const Rect.fromLTWH(51,37,18,40),p(cream));
+      for(final x in [46.0,66.0]){
+        canvas.drawPath(Path()..moveTo(x-12,32)..lineTo(x-5,3)..lineTo(x+10,29)..close(),p(orange));
+        canvas.drawPath(Path()..moveTo(x-7,27)..lineTo(x-4,9)..lineTo(x+5,27)..close(),p(cream));
+      }
+      canvas.drawOval(const Rect.fromLTWH(36,23,37,34),p(orange));
+      canvas.drawPath(Path()..moveTo(55,29)..lineTo(92,43)..lineTo(52,56)..close(),p(orange));
+      canvas.drawPath(Path()..moveTo(43,44)..lineTo(91,43)..lineTo(52,57)..close(),p(cream));
+      canvas.drawOval(const Rect.fromLTWH(87,39,8,7),p(dark));
+      canvas.drawOval(const Rect.fromLTWH(59,33,6,9),p(dark));canvas.drawCircle(const Offset(61,35),1,p(Colors.white));
+      if(speaking)canvas.drawOval(Rect.fromCenter(center:const Offset(71,49),width:5,height:2+3*sin(phase/95).abs()),p(dark));
       canvas.restore();return;
     }
     limb(const Offset(40,71),swing,19,avatar.hair);
