@@ -9,8 +9,17 @@ enum AvatarStyle { chibi, cartoon, amigurumi }
 /// Local procedural rig: photo-derived palette, independently moving limbs.
 /// Not an AI likeness generator or automatic segmentation.
 class PhotoAvatar {
-  const PhotoAvatar(this.skin, this.hair, this.outfit);
+  const PhotoAvatar(this.skin, this.hair, this.outfit, {this.faceWidth=16, this.eyeSpacing=9, this.hairLength=0});
   final Color skin, hair, outfit;
+  final int faceWidth, eyeSpacing, hairLength;
+  List<String> toStorage()=>[skin.toARGB32(),hair.toARGB32(),outfit.toARGB32(),faceWidth,eyeSpacing,hairLength].map((v)=>v.toString()).toList();
+  static PhotoAvatar? fromStorage(List<String>? raw) {
+    if(raw==null || (raw.length!=3 && raw.length!=6)) return null;
+    final v=raw.map(int.tryParse).toList();
+    if(v.any((x)=>x==null)||v.take(3).any((x)=>x!<0||x>0xffffffff)) return null;
+    if(v.length==6&&(v[3]!<13||v[3]!>20||v[4]!<7||v[4]!>12||v[5]!<0||v[5]!>2))return null;
+    return PhotoAvatar(Color(v[0]!),Color(v[1]!),Color(v[2]!),faceWidth:v.length==6?v[3]!:16,eyeSpacing:v.length==6?v[4]!:9,hairLength:v.length==6?v[5]!:0);
+  }
   static Future<PhotoAvatar> fromBytes(Uint8List bytes) async {
     final codec = await ui.instantiateImageCodec(bytes, targetWidth: 48, targetHeight: 48);
     try {
@@ -31,8 +40,32 @@ class PhotoAvatar {
           return Color.fromARGB(255,q(r),q(g),q(b));
         }
         final w=frame.image.width,h=frame.image.height;
-        return PhotoAvatar(sample(w~/3,h~/3,2*w~/3,2*h~/3),
-          sample(w~/3,0,2*w~/3,h~/3),sample(w~/4,2*h~/3,3*w~/4,h));
+        final skin=sample(w~/3,h~/3,2*w~/3,2*h~/3);
+        final hair=sample(w~/3,0,2*w~/3,h~/3);
+        // Estimate geometry only for a centered frontal portrait. These
+        // color-distance heuristics are not biometric landmark detection.
+        double distance(int x,int y,Color c) {
+          final i=(y*w+x)*4;
+          final dr=data.getUint8(i)-(c.toARGB32()>>16&255);
+          final dg=data.getUint8(i+1)-(c.toARGB32()>>8&255);
+          final db=data.getUint8(i+2)-(c.toARGB32()&255);
+          return sqrt((dr*dr+dg*dg+db*db).toDouble());
+        }
+        var span=0;
+        for(var x=w~/8;x<7*w~/8;x++) {
+          if(distance(x,h~/2,skin)<65)span++;
+        }
+        final fw=(13+span/w*10).round().clamp(13,20).toInt();
+        var sideHair=0,total=0;
+        for(var y=h~/2;y<3*h~/4;y++) {
+          for(final x in [w~/5,4*w~/5]) {
+            if(distance(x,y,hair)+20<distance(x,y,skin))sideHair++;
+            total++;
+          }
+        }
+        final hl=total==0?0:(sideHair/total*2).round().clamp(0,2).toInt();
+        return PhotoAvatar(skin,hair,sample(w~/4,2*h~/3,3*w~/4,h),
+          faceWidth:fw,eyeSpacing:(fw*.56).round().clamp(7,12).toInt(),hairLength:hl);
       } finally { frame.image.dispose(); }
     } finally { codec.dispose(); }
   }
@@ -62,10 +95,11 @@ class AvatarPainter extends CustomPainter {
     limb(const Offset(62,53),swing,21,avatar.skin);
     canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(32,48,32,28),const Radius.circular(12)),p(avatar.outfit));
     final radius=style==AvatarStyle.chibi?29.0:25.0;
+    if(avatar.hairLength>0)canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(48-radius,23,radius*2,30+avatar.hairLength*7.0),const Radius.circular(15)),p(avatar.hair));
     canvas.drawCircle(const Offset(48,29),radius,p(avatar.hair));
-    canvas.drawOval(Rect.fromCenter(center:const Offset(48,34),width:radius*1.65,height:radius*1.52),p(avatar.skin));
+    canvas.drawOval(Rect.fromCenter(center:const Offset(48,34),width:radius*avatar.faceWidth/10,height:radius*1.52),p(avatar.skin));
     final eye=p(const Color(0xff24202c));
-    for(final x in [39.0,57.0]) {
+    for(final x in [48.0-avatar.eyeSpacing,48.0+avatar.eyeSpacing]) {
       if(sleep || (phase%4200<130)) {
         canvas.drawLine(Offset(x-3,34),Offset(x+3,34),eye..strokeWidth=2);
       } else {

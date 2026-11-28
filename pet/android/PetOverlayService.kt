@@ -22,6 +22,9 @@ class PetOverlayService : Service() {
     private var hair = 0
     private var outfit = 0
     private var style = "chibi"
+    private var faceWidth=16
+    private var eyeSpacing=9
+    private var hairLength=0
     private val size by lazy { (96 * resources.displayMetrics.density).toInt() }
     private val frame = object : Runnable {
         override fun run() {
@@ -60,6 +63,9 @@ class PetOverlayService : Service() {
         hair = intent?.getIntExtra("hair",0) ?: 0
         outfit = intent?.getIntExtra("outfit",0) ?: 0
         style = intent?.getStringExtra("style") ?: "chibi"
+        faceWidth=(intent?.getIntExtra("faceWidth",16) ?: 16).coerceIn(13,20)
+        eyeSpacing=(intent?.getIntExtra("eyeSpacing",9) ?: 9).coerceIn(7,12)
+        hairLength=(intent?.getIntExtra("hairLength",0) ?: 0).coerceIn(0,2)
         if (pet != null) { pet?.invalidate(); return START_NOT_STICKY }
         window = getSystemService(WINDOW_SERVICE) as WindowManager
         val p = WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -84,10 +90,10 @@ class PetOverlayService : Service() {
                     limb(34f,53f,-swing,21f,skin);limb(62f,53f,swing,21f,skin)
                     paint.color=outfit;canvas.drawRoundRect(32f,48f,64f,76f,12f,12f,paint)
                     val radius=if(style=="chibi") 29f else 25f
-                    paint.color=hair;canvas.drawCircle(48f,29f,radius,paint)
-                    paint.color=skin;canvas.drawOval(48f-radius*.825f,34f-radius*.76f,48f+radius*.825f,34f+radius*.76f,paint)
+                    paint.color=hair;if(hairLength>0)canvas.drawRoundRect(48f-radius,23f,48f+radius,53f+hairLength*7f,15f,15f,paint);canvas.drawCircle(48f,29f,radius,paint)
+                    paint.color=skin;canvas.drawOval(48f-radius*faceWidth/20f,34f-radius*.76f,48f+radius*faceWidth/20f,34f+radius*.76f,paint)
                     paint.color=Color.rgb(36,32,44)
-                    for(x in floatArrayOf(39f,57f)) canvas.drawOval(x-3f,29.5f,x+3f,38.5f,paint)
+                    for(x in floatArrayOf(48f-eyeSpacing,48f+eyeSpacing)) canvas.drawOval(x-3f,29.5f,x+3f,38.5f,paint)
                     if(style=="amigurumi") {
                         paint.color=Color.argb(72,255,255,255)
                         for(y in 17..46 step 5) for(x in 32..64 step 6) {

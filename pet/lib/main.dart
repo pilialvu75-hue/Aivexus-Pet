@@ -58,12 +58,7 @@ class _PetHomeState extends State<PetHome> {
       final savedStyle=p.getString('pet.avatar.style');
       if(!mounted) return;
       setState(() {
-        if(colors!=null && colors.length==3) {
-          final values=colors.map(int.tryParse).toList();
-          if(values.every((v)=>v!=null && v>=0 && v<=0xffffffff)) {
-            photo=PhotoAvatar(Color(values[0]!),Color(values[1]!),Color(values[2]!));
-          }
-        }
+        photo=PhotoAvatar.fromStorage(colors);
         style=AvatarStyle.values.firstWhere((s)=>s.name==savedStyle,orElse:()=>AvatarStyle.chibi);
         avatarReady=true;
       });
@@ -80,7 +75,7 @@ class _PetHomeState extends State<PetHome> {
     final a=photo;
     if(a==null){if(await f.exists()) await f.delete();return;}
     final tmp=File('${f.path}.tmp');
-    await tmp.writeAsString('${a.skin.toARGB32()} ${a.hair.toARGB32()} ${a.outfit.toARGB32()} ${style.index}',flush:true);
+    await tmp.writeAsString('${a.skin.toARGB32()} ${a.hair.toARGB32()} ${a.outfit.toARGB32()} ${style.index} ${a.faceWidth} ${a.eyeSpacing} ${a.hairLength}',flush:true);
     await tmp.rename(f.path);
   }
   Future<void> saveAvatar() async {
@@ -89,7 +84,7 @@ class _PetHomeState extends State<PetHome> {
     try {
       final p=await SharedPreferences.getInstance();
       if(avatar==null) {await p.remove('pet.avatar.colors');}
-      else {await p.setStringList('pet.avatar.colors',[avatar.skin,avatar.hair,avatar.outfit].map((c)=>c.toARGB32().toString()).toList());}
+      else {await p.setStringList('pet.avatar.colors',avatar.toStorage());}
       await p.setString('pet.avatar.style',selected);
       await syncWindowsAvatar();
     } catch (_) {if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to save avatar')));}
@@ -129,7 +124,7 @@ class _PetHomeState extends State<PetHome> {
   void dispose() {timer?.cancel(); updater?.dispose(); super.dispose();}
   Future<void> overlay(String method) async {
     try {
-      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? null : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name});
+      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? null : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name,'faceWidth':photo!.faceWidth,'eyeSpacing':photo!.eyeSpacing,'hairLength':photo!.hairLength});
       if (!mounted) return;
       if (ok == false) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Allow overlay, then press Start again.')));
     } on PlatformException catch (e) {

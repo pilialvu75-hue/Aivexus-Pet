@@ -30,6 +30,7 @@ inline BOOL CALLBACK FindSurface(HWND h, LPARAM data) {
 inline bool custom=false;
 inline COLORREF skin{},hair{},outfit{};
 inline unsigned style=0;
+inline int faceWidth=16,eyeSpacing=9,hairLength=0;
 inline void ReadAvatar(){
   wchar_t root[32768]{};
   const DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",root,32768);
@@ -39,6 +40,7 @@ inline void ReadAvatar(){
   if(!(input>>a>>b>>c>>d)||d>2){custom=false;return;}
   auto rgb=[](uint32_t v){return RGB((v>>16)&255,(v>>8)&255,v&255);};
   skin=rgb(a);hair=rgb(b);outfit=rgb(c);style=d;custom=true;
+  int fw=16,es=9,hl=0;if(input>>fw>>es>>hl){faceWidth=std::clamp(fw,13,20);eyeSpacing=std::clamp(es,7,12);hairLength=std::clamp(hl,0,2);}else{faceWidth=16;eyeSpacing=9;hairLength=0;}
 }
 inline void Draw(HWND h) {
   HDC screen=GetDC(nullptr), dc=CreateCompatibleDC(screen);
@@ -58,9 +60,10 @@ inline void Draw(HWND h) {
     ellipse(25,52,36,73-step,skin);ellipse(60,52,71,73+step,skin);
     ellipse(31,46,65,77,outfit);
     const int radius=style==0?29:25;
+    if(hairLength>0)ellipse(48-radius,23,48+radius,53+hairLength*7,hair);
     ellipse(48-radius,29-radius,48+radius,29+radius,hair);
-    ellipse(48-int(radius*.825),34-int(radius*.76),48+int(radius*.825),34+int(radius*.76),skin);
-    ellipse(36,29,42,39,RGB(36,32,44));ellipse(54,29,60,39,RGB(36,32,44));
+    ellipse(48-int(radius*faceWidth/20.0),34-int(radius*.76),48+int(radius*faceWidth/20.0),34+int(radius*.76),skin);
+    ellipse(45-eyeSpacing,29,51-eyeSpacing,39,RGB(36,32,44));ellipse(45+eyeSpacing,29,51+eyeSpacing,39,RGB(36,32,44));
     ellipse(44,42,52,45,RGB(105,65,60));
     if(style==2){for(int j=17;j<47;j+=5)for(int i=32;i<65;i+=6)if((i-48)*(i-48)+(j-31)*(j-31)<361)ellipse(i,j,i+3,j+2,RGB(220,210,190));}
   }else{
