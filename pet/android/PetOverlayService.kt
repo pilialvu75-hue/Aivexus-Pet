@@ -34,6 +34,7 @@ class PetOverlayService : Service() {
     private var faceWidth=16
     private var eyeSpacing=9
     private var hairLength=0
+    private var kind=0
     private val size by lazy { (96 * resources.displayMetrics.density).toInt() }
     private val frame = object : Runnable {
         override fun run() {
@@ -80,6 +81,7 @@ class PetOverlayService : Service() {
         faceWidth=(intent?.getIntExtra("faceWidth",16) ?: 16).coerceIn(13,20)
         eyeSpacing=(intent?.getIntExtra("eyeSpacing",9) ?: 9).coerceIn(7,12)
         hairLength=(intent?.getIntExtra("hairLength",0) ?: 0).coerceIn(0,2)
+        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,2)
         if (pet != null) { pet?.invalidate(); return START_NOT_STICKY }
         window = getSystemService(WINDOW_SERVICE) as WindowManager
         val p = WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -101,12 +103,25 @@ class PetOverlayService : Service() {
                         canvas.save();canvas.translate(x,y);canvas.rotate(angle)
                         paint.color=color;canvas.drawRoundRect(-4f,0f,4f,length,4f,4f,paint);canvas.restore()
                     }
+                    if(kind==1){
+                        paint.color=hair;canvas.drawOval(3f,45f,35f,65f,paint)
+                        paint.color=Color.rgb(255,236,213);canvas.drawOval(3f,45f,15f,60f,paint)
+                        limb(40f,70f,swing,19f,hair);limb(57f,70f,-swing,19f,hair)
+                        paint.color=outfit;canvas.drawOval(30f,46f,66f,78f,paint)
+                        paint.color=hair
+                        for(x in floatArrayOf(25f,71f)){val ear=Path();ear.moveTo(x-12f,31f);ear.lineTo(x,4f);ear.lineTo(x+12f,31f);ear.close();canvas.drawPath(ear,paint)}
+                        canvas.drawOval(19f,22f,77f,61f,paint)
+                        paint.color=Color.rgb(255,236,213);canvas.drawOval(22f,38f,49f,59f,paint);canvas.drawOval(47f,38f,74f,59f,paint)
+                        paint.color=Color.rgb(48,36,42);canvas.drawCircle(36f,37f,3f,paint);canvas.drawCircle(60f,37f,3f,paint);canvas.drawOval(43f,46f,53f,53f,paint)
+                        canvas.restore();return
+                    }
                     limb(40f,71f,swing,19f,hair);limb(56f,71f,-swing,19f,hair)
                     limb(34f,53f,-swing,21f,skin);limb(62f,53f,swing,21f,skin)
                     paint.color=outfit;canvas.drawRoundRect(32f,48f,64f,76f,12f,12f,paint)
                     val radius=if(style=="chibi") 29f else 25f
                     paint.color=hair;if(hairLength>0)canvas.drawRoundRect(48f-radius,23f,48f+radius,53f+hairLength*7f,15f,15f,paint);canvas.drawCircle(48f,29f,radius,paint)
                     paint.color=skin;canvas.drawOval(48f-radius*faceWidth/20f,34f-radius*.76f,48f+radius*faceWidth/20f,34f+radius*.76f,paint)
+                    if(kind==2){paint.color=hair;for(x in floatArrayOf(23f,73f))for(i in 0..2)canvas.drawCircle(x,22f+i*6f,7f,paint);canvas.drawOval(36f,39f,49f,45f,paint);canvas.drawOval(47f,39f,60f,45f,paint)}
                     paint.color=Color.rgb(36,32,44)
                     for(x in floatArrayOf(48f-eyeSpacing,48f+eyeSpacing)) canvas.drawOval(x-3f,29.5f,x+3f,38.5f,paint)
                     if(style=="amigurumi") {

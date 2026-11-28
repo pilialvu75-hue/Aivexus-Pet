@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'photo_avatar.dart';
 import 'pet_motion.dart';
 
-/// Original procedural human presets; roles are independent of appearance.
+/// Original procedural character presets; roles are independent of appearance.
 class PetPreset {
   const PetPreset(this.id,this.names,this.avatar);
   final String id;
@@ -14,8 +14,10 @@ class PetPreset {
   }
 }
 const petPresets=[
+  PetPreset('fox',['Volpe delle fiabe','Renard des contes','Fairytale fox','Zorro de cuento'],
+    PhotoAvatar(Color(0xffffecd5),Color(0xffcf682e),Color(0xffb94c29),kind:AvatarKind.fox)),
   PetPreset('scientist',['Scienziato','Scientifique','Scientist','Científico'],
-    PhotoAvatar(Color(0xffedc4a0),Color(0xffdedede),Color(0xff785c43),faceWidth:18,eyeSpacing:10,hairLength:1)),
+    PhotoAvatar(Color(0xffedc4a0),Color(0xffdedede),Color(0xff785c43),faceWidth:18,eyeSpacing:10,hairLength:1,kind:AvatarKind.scientist)),
   PetPreset('explorer',['Esploratrice','Exploratrice','Explorer','Exploradora'],
     PhotoAvatar(Color(0xffbc8b66),Color(0xff503125),Color(0xff54785b),faceWidth:15,eyeSpacing:8,hairLength:2)),
   PetPreset('teacher',['Insegnante','Professeur','Teacher','Docente'],

@@ -33,7 +33,7 @@ inline BOOL CALLBACK FindSurface(HWND h, LPARAM data) {
 inline bool custom=false;
 inline COLORREF skin{},hair{},outfit{};
 inline unsigned style=0;
-inline int faceWidth=16,eyeSpacing=9,hairLength=0;
+inline int faceWidth=16,eyeSpacing=9,hairLength=0,kind=0;
 inline bool EffectsEnabled(){
   wchar_t root[32768]{};
   const DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",root,32768);
@@ -51,6 +51,7 @@ inline void ReadAvatar(){
   auto rgb=[](uint32_t v){return RGB((v>>16)&255,(v>>8)&255,v&255);};
   skin=rgb(a);hair=rgb(b);outfit=rgb(c);style=d;custom=true;
   int fw=16,es=9,hl=0;if(input>>fw>>es>>hl){faceWidth=std::clamp(fw,13,20);eyeSpacing=std::clamp(es,7,12);hairLength=std::clamp(hl,0,2);}else{faceWidth=16;eyeSpacing=9;hairLength=0;}
+  int k=0;kind=(input>>k)?std::clamp(k,0,2):0;
 }
 inline void Draw(HWND h) {
   HDC screen=GetDC(nullptr), dc=CreateCompatibleDC(screen);
@@ -64,7 +65,13 @@ inline void Draw(HWND h) {
     if(dir<0){int t=a;a=size-c;c=size-t;}
     Ellipse(dc,a,b,c,d);SelectObject(dc,pen);SelectObject(dc,prev);DeleteObject(brush);
   };
-  if(custom){
+  if(custom&&kind==1){
+    int step=int(std::sin(phase)*5);
+    ellipse(3,45+step,35,65+step,hair);ellipse(3,45+step,15,60+step,RGB(255,236,213));
+    ellipse(35,68,44,90+step,hair);ellipse(52,68,61,90-step,hair);ellipse(30,46,66,78,outfit);
+    auto ear=[&](int cx){POINT pts[3]={{cx-12,31},{cx,4},{cx+12,31}};if(dir<0)for(auto& pt:pts)pt.x=size-pt.x;HBRUSH brush=CreateSolidBrush(hair);auto prev=SelectObject(dc,brush);auto pen=SelectObject(dc,GetStockObject(NULL_PEN));Polygon(dc,pts,3);SelectObject(dc,pen);SelectObject(dc,prev);DeleteObject(brush);};
+    ear(25);ear(71);ellipse(19,22,77,61,hair);ellipse(22,38,49,59,RGB(255,236,213));ellipse(47,38,74,59,RGB(255,236,213));ellipse(33,34,39,40,RGB(48,36,42));ellipse(57,34,63,40,RGB(48,36,42));ellipse(43,46,53,53,RGB(48,36,42));
+  }else if(custom){
     int step=int(std::sin(phase)*5);
     ellipse(35,68,44,90+step,hair);ellipse(52,68,61,90-step,hair);
     ellipse(25,52,36,73-step,skin);ellipse(60,52,71,73+step,skin);
@@ -73,6 +80,7 @@ inline void Draw(HWND h) {
     if(hairLength>0)ellipse(48-radius,23,48+radius,53+hairLength*7,hair);
     ellipse(48-radius,29-radius,48+radius,29+radius,hair);
     ellipse(48-int(radius*faceWidth/20.0),34-int(radius*.76),48+int(radius*faceWidth/20.0),34+int(radius*.76),skin);
+    if(kind==2){for(int cx:{23,73})for(int i=0;i<3;i++)ellipse(cx-7,15+i*6,cx+7,29+i*6,hair);ellipse(36,39,49,45,hair);ellipse(47,39,60,45,hair);}
     ellipse(45-eyeSpacing,29,51-eyeSpacing,39,RGB(36,32,44));ellipse(45+eyeSpacing,29,51+eyeSpacing,39,RGB(36,32,44));
     ellipse(44,42,52,45,RGB(105,65,60));
     if(style==2){for(int j=17;j<47;j+=5)for(int i=32;i<65;i+=6)if((i-48)*(i-48)+(j-31)*(j-31)<361)ellipse(i,j,i+3,j+2,RGB(220,210,190));}

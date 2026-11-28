@@ -133,7 +133,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     final a=photo;
     if(a==null){if(await f.exists()) await f.delete();return;}
     final tmp=File('${f.path}.tmp');
-    await tmp.writeAsString('${a.skin.toARGB32()} ${a.hair.toARGB32()} ${a.outfit.toARGB32()} ${style.index} ${a.faceWidth} ${a.eyeSpacing} ${a.hairLength}',flush:true);
+    await tmp.writeAsString('${a.skin.toARGB32()} ${a.hair.toARGB32()} ${a.outfit.toARGB32()} ${style.index} ${a.faceWidth} ${a.eyeSpacing} ${a.hairLength} ${a.kind.index}',flush:true);
     await tmp.rename(f.path);
   }
   Future<void> saveAvatar() async {
@@ -195,7 +195,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   void dispose() {WidgetsBinding.instance.removeObserver(this);timer?.cancel(); updater?.manager.state.removeListener(updateChanged); updater?.dispose(); super.dispose();}
   Future<void> overlay(String method) async {
     try {
-      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? null : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name,'faceWidth':photo!.faceWidth,'eyeSpacing':photo!.eyeSpacing,'hairLength':photo!.hairLength});
+      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? null : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name,'faceWidth':photo!.faceWidth,'eyeSpacing':photo!.eyeSpacing,'hairLength':photo!.hairLength,'kind':photo!.kind.index});
       if (!mounted) return;
       if (ok == false) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Allow overlay, then press Start again.')));
     } on PlatformException catch (e) {

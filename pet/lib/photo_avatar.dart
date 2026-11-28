@@ -4,21 +4,25 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'pet_motion.dart';
 
+enum AvatarKind { human, fox, scientist }
+
 enum AvatarStyle { chibi, cartoon, amigurumi }
 
 /// Local procedural rig: photo-derived palette, independently moving limbs.
 /// Not an AI likeness generator or automatic segmentation.
 class PhotoAvatar {
-  const PhotoAvatar(this.skin, this.hair, this.outfit, {this.faceWidth=16, this.eyeSpacing=9, this.hairLength=0});
+  const PhotoAvatar(this.skin, this.hair, this.outfit, {this.faceWidth=16, this.eyeSpacing=9, this.hairLength=0,this.kind=AvatarKind.human});
+  final AvatarKind kind;
   final Color skin, hair, outfit;
   final int faceWidth, eyeSpacing, hairLength;
-  List<String> toStorage()=>[skin.toARGB32(),hair.toARGB32(),outfit.toARGB32(),faceWidth,eyeSpacing,hairLength].map((v)=>v.toString()).toList();
+  List<String> toStorage()=>[skin.toARGB32(),hair.toARGB32(),outfit.toARGB32(),faceWidth,eyeSpacing,hairLength,kind.index].map((v)=>v.toString()).toList();
   static PhotoAvatar? fromStorage(List<String>? raw) {
-    if(raw==null || (raw.length!=3 && raw.length!=6)) return null;
+    if(raw==null || (raw.length!=3 && raw.length!=6 && raw.length!=7)) return null;
     final v=raw.map(int.tryParse).toList();
     if(v.any((x)=>x==null)||v.take(3).any((x)=>x==null||x<0||x>0xffffffff)) return null;
-    if(v.length==6&&(v[3]!<13||v[3]!>20||v[4]!<7||v[4]!>12||v[5]!<0||v[5]!>2))return null;
-    return PhotoAvatar(Color(v[0]!),Color(v[1]!),Color(v[2]!),faceWidth:v.length==6?v[3]!:16,eyeSpacing:v.length==6?v[4]!:9,hairLength:v.length==6?v[5]!:0);
+    if(v.length>=6&&(v[3]!<13||v[3]!>20||v[4]!<7||v[4]!>12||v[5]!<0||v[5]!>2))return null;
+    if(v.length==7&&(v[6]!<0||v[6]!>=AvatarKind.values.length))return null;
+    return PhotoAvatar(Color(v[0]!),Color(v[1]!),Color(v[2]!),faceWidth:v.length>=6?v[3]!:16,eyeSpacing:v.length>=6?v[4]!:9,hairLength:v.length>=6?v[5]!:0,kind:v.length==7?AvatarKind.values[v[6]!]:AvatarKind.human);
   }
   static Future<PhotoAvatar> fromBytes(Uint8List bytes) async {
     final codec = await ui.instantiateImageCodec(bytes, targetWidth: 48, targetHeight: 48, allowUpscaling: true);
@@ -90,6 +94,18 @@ class AvatarPainter extends CustomPainter {
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(-4,0,8,length),const Radius.circular(4)),p(color));
       canvas.restore();
     }
+    if(avatar.kind==AvatarKind.fox){
+      canvas.save();canvas.translate(27,65);canvas.rotate(swing);canvas.drawOval(const Rect.fromLTWH(-23,-20,32,18),p(avatar.hair));canvas.drawOval(const Rect.fromLTWH(-23,-20,12,16),p(const Color(0xffffecd5)));canvas.restore();
+      limb(const Offset(40,70),swing,19,avatar.hair);limb(const Offset(57,70),-swing,19,avatar.hair);
+      canvas.drawOval(const Rect.fromLTWH(30,46,36,32),p(avatar.outfit));
+      for(final x in [25.0,71.0]){canvas.drawPath(Path()..moveTo(x-12,31)..lineTo(x,4)..lineTo(x+12,31)..close(),p(avatar.hair));canvas.drawPath(Path()..moveTo(x-6,28)..lineTo(x,12)..lineTo(x+6,28)..close(),p(const Color(0xffffc5a5)));}
+      canvas.drawOval(const Rect.fromLTWH(19,22,58,39),p(avatar.hair));
+      canvas.drawOval(const Rect.fromLTWH(22,38,27,21),p(const Color(0xffffecd5)));canvas.drawOval(const Rect.fromLTWH(47,38,27,21),p(const Color(0xffffecd5)));
+      for(final x in [36.0,60.0])canvas.drawCircle(Offset(x,37),3,p(const Color(0xff30242a)));
+      canvas.drawOval(const Rect.fromLTWH(43,46,10,7),p(const Color(0xff30242a)));
+      if(speaking)canvas.drawOval(Rect.fromCenter(center:const Offset(48,55),width:7,height:2+4*sin(phase/95).abs()),p(const Color(0xff30242a)));
+      canvas.restore();return;
+    }
     limb(const Offset(40,71),swing,19,avatar.hair);
     limb(const Offset(56,71),-swing,19,avatar.hair);
     limb(const Offset(34,53),-swing,21,avatar.skin);
@@ -99,6 +115,10 @@ class AvatarPainter extends CustomPainter {
     if(avatar.hairLength>0)canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(48-radius,23,radius*2,30+avatar.hairLength*7.0),const Radius.circular(15)),p(avatar.hair));
     canvas.drawCircle(const Offset(48,29),radius,p(avatar.hair));
     canvas.drawOval(Rect.fromCenter(center:const Offset(48,34),width:radius*avatar.faceWidth/10,height:radius*1.52),p(avatar.skin));
+    if(avatar.kind==AvatarKind.scientist){
+      for(final x in [23.0,73.0]){for(var i=0;i<3;i++){canvas.drawCircle(Offset(x,22+i*6.0),7,p(avatar.hair));}}
+      canvas.drawOval(const Rect.fromLTWH(36,39,13,6),p(avatar.hair));canvas.drawOval(const Rect.fromLTWH(47,39,13,6),p(avatar.hair));
+    }
     final eye=p(const Color(0xff24202c));
     for(final x in [48.0-avatar.eyeSpacing,48.0+avatar.eyeSpacing]) {
       if(sleep || (phase%4200<130)) {
