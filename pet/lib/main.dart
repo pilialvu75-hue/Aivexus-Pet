@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:file_picker/file_picker.dart';
 import 'pet_motion.dart';
+import 'reused_motion.dart';
+import 'reused_layout.dart';
 
 void main() => runApp(const PetApp());
 
@@ -27,6 +29,12 @@ class PetHome extends StatefulWidget {
 }
 class _PetHomeState extends State<PetHome> {
   final motion = PetMotion();
+  final track = MotionTrack();
+  final drag = DragVelocity();
+  final clock = Stopwatch()..start();
+  bool dragging = false;
+  double get now => clock.elapsedMicroseconds / 1000;
+  double toss = 0;
   Timer? timer;
   File? photo;
   bool sound = false;
@@ -39,9 +47,16 @@ class _PetHomeState extends State<PetHome> {
   @override
   void initState() {
     super.initState();
+    track.reset(Offset.zero, now);
     timer = Timer.periodic(const Duration(milliseconds: 40), (_) {
-      if (!mounted || motion.paused) return;
-      setState(() {motion.tick(.04, width); phase += .3;});
+      if (!mounted || motion.paused || dragging) return;
+      setState(() {
+        motion.tick(.04, width);
+        motion.x = (motion.x + toss).clamp(0.0,width).toDouble();
+        toss *= .82;
+        track.moveTo(Offset(motion.x,motion.y),now,40);
+        phase = now;
+      });
     });
   }
   @override
@@ -62,9 +77,12 @@ class _PetHomeState extends State<PetHome> {
       Expanded(child: LayoutBuilder(builder: (context, c) {
         width = max(0.0, c.maxWidth - 96);
         return Stack(clipBehavior: Clip.hardEdge, children: [
-          Positioned(left: motion.x.clamp(0.0,width).toDouble(), bottom: motion.y + 12,
+          Positioned(left: track.sample(now).dx.clamp(0.0,width).toDouble(), bottom: max(0.0,track.sample(now).dy) + 12,
             child: GestureDetector(onTap: () { if(sound) SystemSound.play(SystemSoundType.click); setState(motion.jump); },
-              onPanUpdate: (d) => setState(() {motion.x = (motion.x+d.delta.dx).clamp(0.0,width).toDouble();}),
+              onPanStart: (_) { dragging=true; toss=0; drag.reset(Offset(motion.x,motion.y),now); },
+              onPanUpdate: (d) => setState(() {motion.x = (motion.x+d.delta.dx).clamp(0.0,width).toDouble(); track.reset(Offset(motion.x,motion.y),now); drag.add(Offset(motion.x,motion.y),now);}),
+              onPanEnd: (_) { toss=drag.tossForce(now).dx.clamp(-18.0,18.0).toDouble(); dragging=false; },
+              onPanCancel: () { dragging=false; toss=0; },
               child: Transform.flip(flipX: motion.direction < 0,
                 child: photo == null ? CustomPaint(size: const Size(96,96), painter: SheepPainter(phase, motion.action)) : ClipOval(child: Image.file(photo!,width:96,height:96,fit:BoxFit.cover,errorBuilder:(_,__,___)=>const Icon(Icons.broken_image))))),
           ),
@@ -99,7 +117,18 @@ class SheepPainter extends CustomPainter {
     final wool=Paint()..color=const Color(0xfff5ead5);
     final dark=Paint()..color=const Color(0xff453c48);
     final sleeping=action==PetAction.sleep;
-    final step=sleeping?0.0:sin(phase)*5;
+    final state = switch(action) {
+      PetAction.sleep => SpriteState.idle, PetAction.jump => SpriteState.jumping,
+      PetAction.stumble => SpriteState.failed, PetAction.dance => SpriteState.waving,
+      _ => SpriteState.runningRight,
+    };
+    final clip = clips[state]!;
+    final frame = clip.frameAt(phase);
+    final step=sleeping?0.0:sin(frame * 2 * pi / clip.frames)*5;
+    final bounds = calculateMotionBounds(geometry:const Size(96,96),anchor:const Offset(48,96),carrier:size,padding:0);
+    canvas.save();
+    canvas.translate(bounds.left,bounds.top);
+    canvas.scale(bounds.width/96,bounds.height/96);
     for (var i=0;i<4;i++) {
       final x=22.0+i*13;
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x,60,8,22+(i.isEven?step:-step)),const Radius.circular(4)),dark);
@@ -115,6 +144,7 @@ class SheepPainter extends CustomPainter {
       canvas.drawCircle(const Offset(79,53),5,Paint()..color=Colors.white);
       canvas.drawCircle(const Offset(81,53),2,dark);
     }
+    canvas.restore();
   }
   @override
   bool shouldRepaint(covariant SheepPainter oldDelegate)=>oldDelegate.phase!=phase||oldDelegate.action!=action;

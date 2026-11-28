@@ -49,3 +49,12 @@ pubspec = out / "pubspec.yaml"
 config = pubspec.read_text(encoding="utf-8")
 config = config.replace("\ndev_dependencies:", "\n  file_picker: ^10.3.3\ndev_dependencies:")
 pubspec.write_text(config, encoding="utf-8")
+
+# Preserve upstream MIT notices in both Flutter distributions.
+notices = out / "assets/third_party"
+notices.mkdir(parents=True, exist_ok=True)
+for name, license_name in (("openpets", "LICENSE"), ("esheep", "LICENSE.md")):
+    shutil.copyfile(root.parent / "third_party" / name / license_name, notices / (name + ".txt"))
+config = pubspec.read_text(encoding="utf-8")
+config = config.replace("\nflutter:\n", "\nflutter:\n  assets:\n    - assets/third_party/\n", 1)
+pubspec.write_text(config, encoding="utf-8")
