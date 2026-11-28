@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 enum DialogueMode { bubble, voice, both;
@@ -20,7 +22,10 @@ class PetSoundSettings {
  static const modeKey='pet.dialogue.mode';
  static const effectsKey='pet.sound.effects';
  static Future<DialogueMode> loadMode() async =>DialogueMode.parse((await SharedPreferences.getInstance()).getString(modeKey));
- static Future<void> saveMode(DialogueMode mode) async {await (await SharedPreferences.getInstance()).setString(modeKey,mode.name);}
+ static Future<void> syncNativeMode(DialogueMode mode) async {
+  if(Platform.isAndroid){try{await const MethodChannel('aivexus/pet').invokeMethod<bool>('dialogue',{'mode':mode.name});}on PlatformException{ /* Local preference remains saved. */ }on MissingPluginException{ /* Unsupported host. */ }}
+ }
+ static Future<void> saveMode(DialogueMode mode) async {await (await SharedPreferences.getInstance()).setString(modeKey,mode.name);await syncNativeMode(mode);}
  static Future<bool> loadEffects() async =>(await SharedPreferences.getInstance()).getBool(effectsKey)??false;
  static Future<void> saveEffects(bool value) async {await (await SharedPreferences.getInstance()).setBool(effectsKey,value);}
 }

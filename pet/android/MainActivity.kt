@@ -57,6 +57,11 @@ class MainActivity : FlutterActivity() {
                         } catch(e: Exception) { result.error("START_FAILED",e.message,null) }
                     }
                 }
+                "dialogue" -> {
+                    val mode=call.argument<String>("mode")?.takeIf { it in listOf("bubble","voice","both") } ?: "bubble"
+                    getSharedPreferences("pet_native_settings", MODE_PRIVATE).edit().putString("dialogue",mode).apply()
+                    result.success(true)
+                }
                 "effects" -> {
                     getSharedPreferences("pet_native_settings", MODE_PRIVATE).edit().putBoolean("effects",call.argument<Boolean>("enabled") == true).apply()
                     result.success(true)

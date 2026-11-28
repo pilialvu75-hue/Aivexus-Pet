@@ -121,6 +121,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
       });
       await syncWindowsAvatar();
       await syncNativeEffects();
+      await PetSoundSettings.syncNativeMode(DialogueMode.parse(p.getString(PetSoundSettings.modeKey)));
       record(DiagnosticComponent.storage,DiagnosticEvent.completed);
     } catch (_) {record(DiagnosticComponent.storage,DiagnosticEvent.failed);if(mounted)setState(()=>avatarReady=true);}
   }

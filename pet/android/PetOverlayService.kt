@@ -4,6 +4,10 @@ import android.app.*
 import android.content.*
 import android.graphics.*
 import android.media.AudioManager
+import android.speech.tts.TextToSpeech
+import android.widget.TextView
+import android.graphics.drawable.GradientDrawable
+import java.util.Locale
 import android.os.*
 import android.provider.Settings
 import android.view.*
@@ -21,6 +25,74 @@ class PetOverlayService : Service() {
     private var verticalSpeed = 0f
     private var jumping = false
     private var floorY = 0
+    private var bubble: TextView?=null
+    private var speech: TextToSpeech?=null
+    private var speechReady=false
+    private var dialogueGeneration=0
+    private val dismissBubble=Runnable { hideBubble() }
+    private fun hideBubble(){
+        handler.removeCallbacks(dismissBubble)
+        bubble?.let { try { window?.removeView(it) } catch (_: IllegalArgumentException) {} }
+        bubble=null
+    }
+    private fun silence(){
+        dialogueGeneration++
+        hideBubble()
+        speech?.stop()
+    }
+    private fun greeting():String=when(Locale.getDefault().language){
+        "it" -> "Ciao! Sono qui con te."
+        "fr" -> "Salut ! Je suis là avec toi."
+        "es" -> "¡Hola! Estoy aquí contigo."
+        else -> "Hi! I am here with you."
+    }
+    private fun showBubble(message:String){
+        val wm=window?:return
+        val anchor=params?:return
+        hideBubble()
+        val density=resources.displayMetrics.density
+        val width=(200*density).toInt().coerceAtMost(resources.displayMetrics.widthPixels)
+        val view=TextView(this).apply{
+            text=message;textSize=14f;setTextColor(Color.rgb(38,35,43))
+            val pad=(12*density).toInt();setPadding(pad,pad,pad,pad)
+            background=GradientDrawable().apply{setColor(Color.rgb(255,249,235));cornerRadius=16*density}
+        }
+        val layout=WindowManager.LayoutParams(width,WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT)
+        layout.gravity=Gravity.TOP or Gravity.LEFT
+        layout.x=anchor.x.coerceIn(0,(resources.displayMetrics.widthPixels-width).coerceAtLeast(0))
+        layout.y=(anchor.y-(90*density).toInt()).coerceAtLeast(0)
+        try{wm.addView(view,layout);bubble=view;handler.postDelayed(dismissBubble,4500)}catch(_:Exception){bubble=null}
+    }
+    private fun talk(){
+        if(pet==null||paused||!(getSystemService(POWER_SERVICE) as PowerManager).isInteractive)return
+        silence()
+        val generation=dialogueGeneration
+        val message=greeting()
+        val mode=getSharedPreferences("pet_native_settings",MODE_PRIVATE).getString("dialogue","bubble")
+        if(mode!="voice")showBubble(message)
+        if(mode=="bubble")return
+        fun speakNow(){
+            if(generation!=dialogueGeneration||pet==null||paused)return
+            val engine=speech
+            if(engine==null||!speechReady||engine.setLanguage(Locale.getDefault())<0||
+                engine.speak(message,TextToSpeech.QUEUE_FLUSH,null,"pet-greeting")==TextToSpeech.ERROR){
+                if(mode=="voice")showBubble(message)
+            }
+        }
+        if(speechReady){speakNow();return}
+        speech?.shutdown()
+        speech=TextToSpeech(applicationContext){status->
+            handler.post {
+                if(generation==dialogueGeneration&&pet!=null){
+                    speechReady=status==TextToSpeech.SUCCESS
+                    speakNow()
+                }
+            }
+        }
+    }
     private fun playJumpEffect(){
         if(getSharedPreferences("pet_native_settings",MODE_PRIVATE).getBoolean("effects",false)){
             (getSystemService(AUDIO_SERVICE) as AudioManager).playSoundEffect(AudioManager.FX_KEY_CLICK)
@@ -45,6 +117,7 @@ class PetOverlayService : Service() {
             if (!Settings.canDrawOverlays(this@PetOverlayService)) { stopSelf(); return }
             val awake = (getSystemService(POWER_SERVICE) as PowerManager).isInteractive
             v.visibility = if (awake) View.VISIBLE else View.INVISIBLE
+            if(!awake&&(bubble!=null||speech?.isSpeaking==true))silence()
             if (awake && !paused && !dragging) {
                 val limit = (resources.displayMetrics.widthPixels - size).coerceAtLeast(0)
                 p.x = (p.x + direction * max(1, size / 40)).coerceIn(0, limit)
@@ -64,7 +137,8 @@ class PetOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == "STOP") { stopSelf(); return START_NOT_STICKY }
-        if (intent?.action == "PAUSE") { paused = !paused; return START_NOT_STICKY }
+        if (intent?.action == "PAUSE") { paused = !paused; if(paused)silence(); return START_NOT_STICKY }
+        if (intent?.action == "TALK") { talk(); return START_NOT_STICKY }
         if (!Settings.canDrawOverlays(this)) { stopSelf(); return START_NOT_STICKY }
         val channel = "pet_overlay"
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
@@ -72,6 +146,7 @@ class PetOverlayService : Service() {
         fun action(name: String, code: Int) = PendingIntent.getService(this,code,Intent(this,PetOverlayService::class.java).setAction(name),PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         startForeground(17,Notification.Builder(this,channel).setSmallIcon(android.R.drawable.ic_menu_myplaces)
             .setContentTitle("AIVEXUS Pet").setContentText("Pet overlay active")
+            .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_info_details,"Talk",action("TALK",3)).build())
             .addAction(Notification.Action.Builder(android.R.drawable.ic_media_pause,"Pause / Resume",action("PAUSE",1)).build())
             .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"Stop",action("STOP",2)).build()).setOngoing(true).build())
         custom = intent?.hasExtra("skin") == true
@@ -178,6 +253,7 @@ class PetOverlayService : Service() {
         return START_NOT_STICKY
     }
     override fun onDestroy() {
+        silence();speech?.shutdown();speech=null;speechReady=false
         handler.removeCallbacksAndMessages(null)
         pet?.let { try { window?.removeView(it) } catch (_: IllegalArgumentException) {} }
         pet=null;portrait?.recycle();portrait=null;super.onDestroy()
