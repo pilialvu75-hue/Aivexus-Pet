@@ -34,7 +34,15 @@ class MainActivity : FlutterActivity() {
                         result.success(false)
                     } else {
                         try {
-                            startForegroundService(Intent(this,PetOverlayService::class.java))
+                            val petIntent=Intent(this,PetOverlayService::class.java)
+                            val skin=call.argument<Int>("skin")
+                            if(skin!=null) {
+                                petIntent.putExtra("skin",skin)
+                                petIntent.putExtra("hair",call.argument<Int>("hair") ?: skin)
+                                petIntent.putExtra("outfit",call.argument<Int>("outfit") ?: skin)
+                                petIntent.putExtra("style",call.argument<String>("style") ?: "chibi")
+                            }
+                            startForegroundService(petIntent)
                             result.success(true)
                         } catch(e: Exception) { result.error("START_FAILED",e.message,null) }
                     }

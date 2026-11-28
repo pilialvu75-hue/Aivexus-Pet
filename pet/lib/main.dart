@@ -10,6 +10,7 @@ import 'reused_motion.dart';
 import 'reused_layout.dart';
 import 'photo_avatar.dart';
 import 'pet_updater.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const PetApp());
 
@@ -49,6 +50,35 @@ class _PetHomeState extends State<PetHome> {
   PhotoAvatar? photo;
   AvatarStyle style = AvatarStyle.chibi;
   bool sound = false;
+  bool avatarReady = false;
+  Future<void> restoreAvatar() async {
+    try {
+      final p=await SharedPreferences.getInstance();
+      final colors=p.getStringList('pet.avatar.colors');
+      final savedStyle=p.getString('pet.avatar.style');
+      if(!mounted) return;
+      setState(() {
+        if(colors!=null && colors.length==3) {
+          final values=colors.map(int.tryParse).toList();
+          if(values.every((v)=>v!=null && v>=0 && v<=0xffffffff)) {
+            photo=PhotoAvatar(Color(values[0]!),Color(values[1]!),Color(values[2]!));
+          }
+        }
+        style=AvatarStyle.values.firstWhere((s)=>s.name==savedStyle,orElse:()=>AvatarStyle.chibi);
+        avatarReady=true;
+      });
+    } catch (_) {if(mounted)setState(()=>avatarReady=true);}
+  }
+  Future<void> saveAvatar() async {
+    final avatar=photo;
+    final selected=style.name;
+    try {
+      final p=await SharedPreferences.getInstance();
+      if(avatar==null) {await p.remove('pet.avatar.colors');}
+      else {await p.setStringList('pet.avatar.colors',[avatar.skin,avatar.hair,avatar.outfit].map((c)=>c.toARGB32().toString()).toList());}
+      await p.setString('pet.avatar.style',selected);
+    } catch (_) {if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to save avatar')));}
+  }
   Future<void> importPhoto() async {
     final picked = await FilePicker.platform.pickFiles(type: FileType.image);
     final path = picked?.files.single.path;
@@ -57,7 +87,7 @@ class _PetHomeState extends State<PetHome> {
       final file=File(path);
       if(await file.length()>20*1024*1024) throw const FormatException('Image too large');
       final avatar=await PhotoAvatar.fromBytes(await file.readAsBytes());
-      if(mounted) setState(()=>photo=avatar);
+      if(mounted) {setState(()=>photo=avatar);await saveAvatar();}
     } catch (_) {
       if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Unable to decode image')));
     }
@@ -67,6 +97,7 @@ class _PetHomeState extends State<PetHome> {
   void initState() {
     super.initState();
     unawaited(initUpdater());
+    unawaited(restoreAvatar());
     track.reset(Offset.zero, now);
     timer = Timer.periodic(const Duration(milliseconds: 40), (_) {
       if (!mounted || motion.paused || dragging) return;
@@ -83,7 +114,7 @@ class _PetHomeState extends State<PetHome> {
   void dispose() {timer?.cancel(); updater?.dispose(); super.dispose();}
   Future<void> overlay(String method) async {
     try {
-      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method);
+      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? null : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name});
       if (!mounted) return;
       if (ok == false) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Allow overlay, then press Start again.')));
     } on PlatformException catch (e) {
@@ -109,10 +140,10 @@ class _PetHomeState extends State<PetHome> {
         ]);
       })),
       Text(motion.action.name),
-      if(photo!=null) DropdownButton<AvatarStyle>(value:style,items:AvatarStyle.values.map((s)=>DropdownMenuItem(value:s,child:Text(s.name))).toList(),onChanged:(s){if(s!=null)setState(()=>style=s);}),
+      if(photo!=null) DropdownButton<AvatarStyle>(value:style,items:AvatarStyle.values.map((s)=>DropdownMenuItem(value:s,child:Text(s.name))).toList(),onChanged:(s){if(s!=null){setState(()=>style=s);unawaited(saveAvatar());}}),
       Row(mainAxisAlignment: MainAxisAlignment.center,children:[
-        IconButton(tooltip:'Import photo',onPressed:importPhoto,icon:const Icon(Icons.add_photo_alternate)),
-        IconButton(tooltip:'Restore sheep',onPressed:()=>setState(()=>photo=null),icon:const Icon(Icons.pets)),
+        IconButton(tooltip:'Import photo',onPressed:avatarReady?importPhoto:null,icon:const Icon(Icons.add_photo_alternate)),
+        IconButton(tooltip:'Restore sheep',onPressed:avatarReady?(){setState(()=>photo=null);unawaited(saveAvatar());}:null,icon:const Icon(Icons.pets)),
         IconButton(tooltip:'Sound',onPressed:()=>setState(()=>sound=!sound),icon:Icon(sound?Icons.volume_up:Icons.volume_off)),
       ]),
       if (Platform.isAndroid) Row(mainAxisAlignment: MainAxisAlignment.center, children: [

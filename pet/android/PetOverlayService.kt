@@ -17,6 +17,11 @@ class PetOverlayService : Service() {
     private var phase = 0f
     private var paused = false
     private var dragging = false
+    private var custom = false
+    private var skin = 0
+    private var hair = 0
+    private var outfit = 0
+    private var style = "chibi"
     private val size by lazy { (96 * resources.displayMetrics.density).toInt() }
     private val frame = object : Runnable {
         override fun run() {
@@ -50,7 +55,12 @@ class PetOverlayService : Service() {
             .setContentTitle("AIVEXUS Pet").setContentText("Pet overlay active")
             .addAction(Notification.Action.Builder(android.R.drawable.ic_media_pause,"Pause / Resume",action("PAUSE",1)).build())
             .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"Stop",action("STOP",2)).build()).setOngoing(true).build())
-        if (pet != null) return START_NOT_STICKY
+        custom = intent?.hasExtra("skin") == true
+        skin = intent?.getIntExtra("skin",0) ?: 0
+        hair = intent?.getIntExtra("hair",0) ?: 0
+        outfit = intent?.getIntExtra("outfit",0) ?: 0
+        style = intent?.getStringExtra("style") ?: "chibi"
+        if (pet != null) { pet?.invalidate(); return START_NOT_STICKY }
         window = getSystemService(WINDOW_SERVICE) as WindowManager
         val p = WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT)
@@ -64,6 +74,28 @@ class PetOverlayService : Service() {
                 canvas.save()
                 canvas.scale(width/96f,height/96f)
                 if(direction<0){canvas.translate(96f,0f);canvas.scale(-1f,1f)}
+                if(custom) {
+                    val swing=sin(phase)*27f
+                    fun limb(x:Float,y:Float,angle:Float,length:Float,color:Int) {
+                        canvas.save();canvas.translate(x,y);canvas.rotate(angle)
+                        paint.color=color;canvas.drawRoundRect(-4f,0f,4f,length,4f,4f,paint);canvas.restore()
+                    }
+                    limb(40f,71f,swing,19f,hair);limb(56f,71f,-swing,19f,hair)
+                    limb(34f,53f,-swing,21f,skin);limb(62f,53f,swing,21f,skin)
+                    paint.color=outfit;canvas.drawRoundRect(32f,48f,64f,76f,12f,12f,paint)
+                    val radius=if(style=="chibi") 29f else 25f
+                    paint.color=hair;canvas.drawCircle(48f,29f,radius,paint)
+                    paint.color=skin;canvas.drawOval(48f-radius*.825f,34f-radius*.76f,48f+radius*.825f,34f+radius*.76f,paint)
+                    paint.color=Color.rgb(36,32,44)
+                    for(x in floatArrayOf(39f,57f)) canvas.drawOval(x-3f,29.5f,x+3f,38.5f,paint)
+                    if(style=="amigurumi") {
+                        paint.color=Color.argb(72,255,255,255)
+                        for(y in 17..46 step 5) for(x in 32..64 step 6) {
+                            if((x-48)*(x-48)+(y-31)*(y-31)<361) canvas.drawLine(x.toFloat(),y.toFloat(),x+3f,y+2f,paint)
+                        }
+                    }
+                    canvas.restore();return
+                }
                 paint.color=Color.rgb(69,60,72)
                 for(i in 0..3){val x=22f+i*13;canvas.drawRoundRect(x,60f,x+8,82f+sin(phase+i)*5,4f,4f,paint)}
                 paint.color=Color.rgb(245,234,213)
