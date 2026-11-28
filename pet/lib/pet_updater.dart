@@ -1,0 +1,38 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:aivexus_original_updater/aivexus_original_updater.dart';
+import 'package:aivexus_original_updater/ui/update_settings_page.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+
+/// Original updater host. Android installation stays disabled until the
+/// native channels, persistent signing and digest feed are verified.
+class PetUpdater {
+  PetUpdater(this.client,this.manager);
+  final http.Client client;
+  final UpdateManager manager;
+  static Future<PetUpdater?> initialize() async {
+    if(!Platform.isWindows) return null;
+    final prefs=await SharedPreferences.getInstance();
+    final info=await PackageInfo.fromPlatform();
+    final client=http.Client();
+    const comparator=VersionComparator();
+    final checker=UpdateChecker(httpClient:client,preferences:prefs,
+      comparator:comparator,
+      manifestUrl:'https://raw.githubusercontent.com/pilialvu75-hue/Aivexus-Pet/main/update/version.json',
+      githubOwner:'pilialvu75-hue',githubRepo:'Aivexus-Pet',
+      targetPlatform:UpdateTargetPlatform.windows,
+      windowsSetupAssetName:'AIVEXUS-Pet-Windows-Setup.exe',
+      manifestOnly:true);
+    final manager=WindowsUpdateManager(updateChecker:checker,
+      comparator:comparator,preferences:prefs,
+      intentHandler:AndroidIntentHandler(),currentVersion:info.version);
+    return PetUpdater(client,manager);
+  }
+  Future<void> open(BuildContext context) async {
+    await Navigator.of(context).push<void>(MaterialPageRoute(
+      builder:(_)=>UpdateSettingsPage(updateManager:manager)));
+  }
+  void dispose(){manager.dispose();client.close();}
+}

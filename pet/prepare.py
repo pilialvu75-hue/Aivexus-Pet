@@ -58,3 +58,8 @@ for name, license_name in (("openpets", "LICENSE"), ("esheep", "LICENSE.md")):
 config = pubspec.read_text(encoding="utf-8")
 config = config.replace("\nflutter:\n", "\nflutter:\n  assets:\n    - assets/third_party/\n", 1)
 pubspec.write_text(config, encoding="utf-8")
+
+# Original updater dependency; pin the reviewed Library revision.
+config = pubspec.read_text(encoding="utf-8")
+config = config.replace("\ndev_dependencies:", "\n  aivexus_original_updater:\n    git:\n      url: https://github.com/pilialvu75-hue/AI-Orchestrator-Module-Library.git\n      ref: b4f3e6fc3d7ebcf319145d763baa90872d94e8af\n      path: packages/aivexus_original_updater\n  http: ^1.2.1\n  shared_preferences: ^2.3.2\n  package_info_plus: ^8.0.0\ndev_dependencies:")
+pubspec.write_text(config, encoding="utf-8")

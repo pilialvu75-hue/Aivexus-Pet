@@ -9,6 +9,7 @@ import 'pet_motion.dart';
 import 'reused_motion.dart';
 import 'reused_layout.dart';
 import 'photo_avatar.dart';
+import 'pet_updater.dart';
 
 void main() => runApp(const PetApp());
 
@@ -30,6 +31,14 @@ class PetHome extends StatefulWidget {
 }
 class _PetHomeState extends State<PetHome> {
   final motion = PetMotion();
+  PetUpdater? updater;
+  Future<void> initUpdater() async {
+    try {
+      final value=await PetUpdater.initialize();
+      if(!mounted){value?.dispose();return;}
+      setState(()=>updater=value);
+    } catch (_) { /* Preview remains usable offline. */ }
+  }
   final track = MotionTrack();
   final drag = DragVelocity();
   final clock = Stopwatch()..start();
@@ -57,6 +66,7 @@ class _PetHomeState extends State<PetHome> {
   @override
   void initState() {
     super.initState();
+    unawaited(initUpdater());
     track.reset(Offset.zero, now);
     timer = Timer.periodic(const Duration(milliseconds: 40), (_) {
       if (!mounted || motion.paused || dragging) return;
@@ -70,7 +80,7 @@ class _PetHomeState extends State<PetHome> {
     });
   }
   @override
-  void dispose() {timer?.cancel(); super.dispose();}
+  void dispose() {timer?.cancel(); updater?.dispose(); super.dispose();}
   Future<void> overlay(String method) async {
     try {
       final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method);
@@ -82,7 +92,7 @@ class _PetHomeState extends State<PetHome> {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('AIVEXUS Pet · beta')),
+    appBar: AppBar(title: const Text('AIVEXUS Pet · beta'),actions:[if(updater!=null) IconButton(tooltip:'Updates',icon:const Icon(Icons.system_update),onPressed:()=>updater!.open(context))]),
     body: Column(children: [
       Expanded(child: LayoutBuilder(builder: (context, c) {
         width = max(0.0, c.maxWidth - 96);
