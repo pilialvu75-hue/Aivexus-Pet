@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:aivexus_original_updater/aivexus_original_updater.dart';
 import 'package:aivexus_original_updater/ui/update_settings_page.dart';
@@ -30,11 +31,12 @@ class PetUpdater {
     final manager=Platform.isAndroid ? UpdateManager(updateChecker:checker, comparator:comparator, preferences:prefs, intentHandler:AndroidIntentHandler(),currentVersion:info.version,allowDebugSignatureMismatchBypass:false,requireApkSha256:true) : WindowsUpdateManager(updateChecker:checker,
       comparator:comparator,preferences:prefs,
       intentHandler:AndroidIntentHandler(),currentVersion:info.version);
+    unawaited(manager.startBackgroundChecks(interval:const Duration(minutes:15)));
     return PetUpdater(client,manager);
   }
   Future<void> open(BuildContext context) async {
     await Navigator.of(context).push<void>(MaterialPageRoute(
       builder:(_)=>UpdateSettingsPage(updateManager:manager)));
   }
-  void dispose(){manager.dispose();client.close();}
+  void dispose(){manager.stopBackgroundChecks();manager.dispose();client.close();}
 }

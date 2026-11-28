@@ -12,6 +12,8 @@ import 'photo_avatar.dart';
 import 'avatar_editor.dart';
 import 'pet_updater.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:aivexus_original_updater/aivexus_original_updater.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 void main() => runApp(const PetApp());
 
@@ -34,11 +36,27 @@ class PetHome extends StatefulWidget {
 class _PetHomeState extends State<PetHome> {
   final motion = PetMotion();
   PetUpdater? updater;
+  String installedVersion='';
+  bool updateNoticeShown=false;
+  void updateChanged(){
+    final s=updater?.manager.state.value;
+    if(!mounted||s==null||!s.hasUpdate||s.usedCachedManifest||updateNoticeShown)return;
+    updateNoticeShown=true;
+    WidgetsBinding.instance.addPostFrameCallback((_){
+      if(!mounted)return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Update available: ${s.latestManifest?.version ?? ""}'),action:SnackBarAction(label:'Update',onPressed:()=>updater?.open(context))));
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
   Future<void> initUpdater() async {
     try {
+      final info=await PackageInfo.fromPlatform();
+      if(mounted)setState(()=>installedVersion=info.version);
       final value=await PetUpdater.initialize();
       if(!mounted){value?.dispose();return;}
       setState(()=>updater=value);
+      value?.manager.state.addListener(updateChanged);
+      updateChanged();
     } catch (_) { /* Preview remains usable offline. */ }
   }
   final track = MotionTrack();
@@ -129,7 +147,7 @@ class _PetHomeState extends State<PetHome> {
     });
   }
   @override
-  void dispose() {timer?.cancel(); updater?.dispose(); super.dispose();}
+  void dispose() {timer?.cancel(); updater?.manager.state.removeListener(updateChanged); updater?.dispose(); super.dispose();}
   Future<void> overlay(String method) async {
     try {
       final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? null : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name,'faceWidth':photo!.faceWidth,'eyeSpacing':photo!.eyeSpacing,'hairLength':photo!.hairLength});
@@ -141,7 +159,7 @@ class _PetHomeState extends State<PetHome> {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('AIVEXUS Pet · beta'),actions:[if(updater!=null) IconButton(tooltip:'Updates',icon:const Icon(Icons.system_update),onPressed:()=>updater!.open(context))]),
+    appBar: AppBar(title: const Text('AIVEXUS Pet · beta'),actions:[if(updater!=null) ValueListenableBuilder<UpdateState>(valueListenable:updater!.manager.state,builder:(_,state,__)=>IconButton(tooltip:'Updates',icon:Icon(state.hasUpdate?Icons.system_update:Icons.update),onPressed:()=>updater!.open(context)))]),
     body: Column(children: [
       Expanded(child: LayoutBuilder(builder: (context, c) {
         width = max(0.0, c.maxWidth - 96);
@@ -175,7 +193,7 @@ class _PetHomeState extends State<PetHome> {
         IconButton(tooltip:'Jump',onPressed:()=>setState(motion.jump),icon:const Icon(Icons.arrow_upward)),
       ]),
       Slider(min:20,max:150,value:motion.speed,onChanged:(v)=>setState(()=>motion.speed=v)),
-      const SafeArea(child: Text('Offline • 0.1.0-beta.1')),
+      SafeArea(child: Text('AIVEXUS Pet • $installedVersion')),
     ]),
   );
 }
