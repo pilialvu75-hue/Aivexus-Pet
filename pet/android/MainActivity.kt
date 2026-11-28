@@ -50,6 +50,7 @@ class MainActivity : FlutterActivity() {
                                 petIntent.putExtra("outfit",call.argument<Int>("outfit") ?: skin)
                                 petIntent.putExtra("style",call.argument<String>("style") ?: "chibi")
                                 for (key in listOf("faceWidth","eyeSpacing","hairLength","kind")) call.argument<Int>(key)?.let { petIntent.putExtra(key,it) }
+                                call.argument<IntArray>("portrait")?.takeIf { it.size==144 && it.all { c -> c in 0..0xffffff } }?.let { petIntent.putExtra("portrait",it) }
                             }
                             startForegroundService(petIntent)
                             result.success(true)

@@ -35,6 +35,7 @@ class PetOverlayService : Service() {
     private var eyeSpacing=9
     private var hairLength=0
     private var kind=0
+    private var portrait: Bitmap?=null
     private val size by lazy { (96 * resources.displayMetrics.density).toInt() }
     private val frame = object : Runnable {
         override fun run() {
@@ -82,6 +83,15 @@ class PetOverlayService : Service() {
         eyeSpacing=(intent?.getIntExtra("eyeSpacing",9) ?: 9).coerceIn(7,12)
         hairLength=(intent?.getIntExtra("hairLength",0) ?: 0).coerceIn(0,2)
         kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,2)
+        portrait?.recycle();portrait=null
+        val pixels=intent?.getIntArrayExtra("portrait")
+        if(pixels!=null && pixels.size==144 && pixels.all{it in 0..0xffffff}){
+            fun blend(c:Int):Int {
+                fun channel(shift:Int)=(((c shr shift and 255)*4+(skin shr shift and 255))/5)
+                return Color.rgb(channel(16),channel(8),channel(0))
+            }
+            portrait=Bitmap.createBitmap(IntArray(144){blend(pixels[it])},12,12,Bitmap.Config.ARGB_8888)
+        }
         if (pet != null) { pet?.invalidate(); return START_NOT_STICKY }
         window = getSystemService(WINDOW_SERVICE) as WindowManager
         val p = WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -121,6 +131,11 @@ class PetOverlayService : Service() {
                     val radius=if(style=="chibi") 29f else 25f
                     paint.color=hair;if(hairLength>0)canvas.drawRoundRect(48f-radius,23f,48f+radius,53f+hairLength*7f,15f,15f,paint);canvas.drawCircle(48f,29f,radius,paint)
                     paint.color=skin;canvas.drawOval(48f-radius*faceWidth/20f,34f-radius*.76f,48f+radius*faceWidth/20f,34f+radius*.76f,paint)
+                    portrait?.let { bitmap ->
+                        val rect=RectF(48f-radius*faceWidth/20f,34f-radius*.76f,48f+radius*faceWidth/20f,34f+radius*.76f)
+                        val mask=Path();mask.addOval(rect,Path.Direction.CW)
+                        canvas.save();canvas.clipPath(mask);paint.isFilterBitmap=false;canvas.drawBitmap(bitmap,null,rect,paint);canvas.restore()
+                    }
                     if(kind==2){paint.color=hair;for(x in floatArrayOf(23f,73f))for(i in 0..2)canvas.drawCircle(x,22f+i*6f,7f,paint);canvas.drawOval(36f,39f,49f,45f,paint);canvas.drawOval(47f,39f,60f,45f,paint)}
                     paint.color=Color.rgb(36,32,44)
                     for(x in floatArrayOf(48f-eyeSpacing,48f+eyeSpacing)) canvas.drawOval(x-3f,29.5f,x+3f,38.5f,paint)
@@ -165,6 +180,6 @@ class PetOverlayService : Service() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         pet?.let { try { window?.removeView(it) } catch (_: IllegalArgumentException) {} }
-        pet=null;super.onDestroy()
+        pet=null;portrait?.recycle();portrait=null;super.onDestroy()
     }
 }

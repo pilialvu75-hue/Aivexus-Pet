@@ -6,6 +6,7 @@
 #include <fstream>
 #include <filesystem>
 #include <cstdint>
+#include <array>
 
 namespace pet {
 inline HWND overlay = nullptr;
@@ -34,6 +35,8 @@ inline bool custom=false;
 inline COLORREF skin{},hair{},outfit{};
 inline unsigned style=0;
 inline int faceWidth=16,eyeSpacing=9,hairLength=0,kind=0;
+inline std::array<uint32_t,144> portrait{};
+inline bool hasPortrait=false;
 inline bool EffectsEnabled(){
   wchar_t root[32768]{};
   const DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",root,32768);
@@ -42,6 +45,7 @@ inline bool EffectsEnabled(){
   int value=0;return bool(input>>value)&&value==1;
 }
 inline void ReadAvatar(){
+  hasPortrait=false;
   wchar_t root[32768]{};
   const DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",root,32768);
   if(!n||n>=32768){custom=false;return;}
@@ -52,6 +56,7 @@ inline void ReadAvatar(){
   skin=rgb(a);hair=rgb(b);outfit=rgb(c);style=d;custom=true;
   int fw=16,es=9,hl=0;if(input>>fw>>es>>hl){faceWidth=std::clamp(fw,13,20);eyeSpacing=std::clamp(es,7,12);hairLength=std::clamp(hl,0,2);}else{faceWidth=16;eyeSpacing=9;hairLength=0;}
   int k=0;kind=(input>>k)?std::clamp(k,0,2):0;
+  if(kind==0){hasPortrait=true;for(auto& v:portrait){if(!(input>>v)||v>0xffffff){hasPortrait=false;break;}}}
 }
 inline void Draw(HWND h) {
   HDC screen=GetDC(nullptr), dc=CreateCompatibleDC(screen);
@@ -80,6 +85,24 @@ inline void Draw(HWND h) {
     if(hairLength>0)ellipse(48-radius,23,48+radius,53+hairLength*7,hair);
     ellipse(48-radius,29-radius,48+radius,29+radius,hair);
     ellipse(48-int(radius*faceWidth/20.0),34-int(radius*.76),48+int(radius*faceWidth/20.0),34+int(radius*.76),skin);
+    if(hasPortrait){
+      const int rx=int(radius*faceWidth/20.0),ry=int(radius*.76);
+      HRGN mask=CreateEllipticRgn(48-rx,34-ry,48+rx,34+ry);
+      if(mask){
+        SelectClipRgn(dc,mask);
+        // A single 12x12 DIB blit avoids allocating brushes per pixel.
+        std::array<uint32_t,144> pixels{};
+        for(int row=0;row<12;row++)for(int col=0;col<12;col++){
+          uint32_t v=portrait[row*12+(dir<0?11-col:col)];
+          auto mix=[](unsigned a,unsigned b){return (a*4+b)/5;};
+          pixels[row*12+col]=(mix((v>>16)&255,GetRValue(skin))<<16)|(mix((v>>8)&255,GetGValue(skin))<<8)|mix(v&255,GetBValue(skin));
+        }
+        BITMAPINFO info{};info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);info.bmiHeader.biWidth=12;info.bmiHeader.biHeight=-12;info.bmiHeader.biPlanes=1;info.bmiHeader.biBitCount=32;info.bmiHeader.biCompression=BI_RGB;
+        SetStretchBltMode(dc,COLORONCOLOR);
+        StretchDIBits(dc,48-rx,34-ry,rx*2,ry*2,0,0,12,12,pixels.data(),&info,DIB_RGB_COLORS,SRCCOPY);
+        SelectClipRgn(dc,nullptr);DeleteObject(mask);
+      }
+    }
     if(kind==2){for(int cx:{23,73})for(int i=0;i<3;i++)ellipse(cx-7,15+i*6,cx+7,29+i*6,hair);ellipse(36,39,49,45,hair);ellipse(47,39,60,45,hair);}
     ellipse(45-eyeSpacing,29,51-eyeSpacing,39,RGB(36,32,44));ellipse(45+eyeSpacing,29,51+eyeSpacing,39,RGB(36,32,44));
     ellipse(44,42,52,45,RGB(105,65,60));
