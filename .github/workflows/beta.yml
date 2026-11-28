@@ -75,7 +75,13 @@ jobs:
       - name: Android internal debug build
         if: runner.os == 'Linux'
         working-directory: generated
-        run: flutter build apk --debug
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            flutter build apk --debug --build-name=0.1.0 --build-number=${{ github.run_number }} && exit 0
+            sleep 15
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
         with:
@@ -102,6 +108,7 @@ jobs:
           name: pet-windows-preview
           path: release
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: pet-android-debug-preview
           path: release

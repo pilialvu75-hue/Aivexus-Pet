@@ -6,14 +6,13 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-/// Original updater host. Android installation stays disabled until the
-/// native channels, persistent signing and digest feed are verified.
+/// Original updater host; Android rejects mismatched signing certificates.
 class PetUpdater {
   PetUpdater(this.client,this.manager);
   final http.Client client;
   final UpdateManager manager;
   static Future<PetUpdater?> initialize() async {
-    if(!Platform.isWindows) return null;
+    if(!Platform.isWindows && !Platform.isAndroid) return null;
     final prefs=await SharedPreferences.getInstance();
     final info=await PackageInfo.fromPlatform();
     final client=http.Client();
@@ -22,10 +21,11 @@ class PetUpdater {
       comparator:comparator,
       manifestUrl:'https://raw.githubusercontent.com/pilialvu75-hue/Aivexus-Pet/main/update/version.json',
       githubOwner:'pilialvu75-hue',githubRepo:'Aivexus-Pet',
-      targetPlatform:UpdateTargetPlatform.windows,
+      targetPlatform:Platform.isAndroid ? UpdateTargetPlatform.android : UpdateTargetPlatform.windows,
+      requireApkSha256: true,
       windowsSetupAssetName:'AIVEXUS-Pet-Windows-Setup.exe',
       manifestOnly:true);
-    final manager=WindowsUpdateManager(updateChecker:checker,
+    final manager=Platform.isAndroid ? UpdateManager(updateChecker:checker, comparator:comparator, preferences:prefs, intentHandler:AndroidIntentHandler(),currentVersion:info.version,allowDebugSignatureMismatchBypass:false,requireApkSha256:true) : WindowsUpdateManager(updateChecker:checker,
       comparator:comparator,preferences:prefs,
       intentHandler:AndroidIntentHandler(),currentVersion:info.version);
     return PetUpdater(client,manager);

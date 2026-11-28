@@ -63,3 +63,17 @@ pubspec.write_text(config, encoding="utf-8")
 config = pubspec.read_text(encoding="utf-8")
 config = config.replace("\ndev_dependencies:", "\n  aivexus_original_updater:\n    git:\n      url: https://github.com/pilialvu75-hue/AI-Orchestrator-Module-Library.git\n      ref: b4f3e6fc3d7ebcf319145d763baa90872d94e8af\n      path: packages/aivexus_original_updater\n  http: ^1.2.1\n  shared_preferences: ^2.3.2\n  package_info_plus: ^8.0.0\ndev_dependencies:")
 pubspec.write_text(config, encoding="utf-8")
+
+# Original native OTA host resources.
+xml = android / "res/xml"
+xml.mkdir(parents=True, exist_ok=True)
+shutil.copyfile(root / "android/ota_paths.xml", xml / "ota_paths.xml")
+for permission in ("INTERNET", "REQUEST_INSTALL_PACKAGES"):
+    if not any(e.get(q("name")) == "android.permission." + permission for e in m.findall("uses-permission")):
+        ET.SubElement(m, "uses-permission", {q("name"): "android.permission." + permission})
+app.set(q("usesCleartextTraffic"), "false")
+provider = ET.SubElement(app, "provider", {q("name"): "androidx.core.content.FileProvider", q("authorities"): "${applicationId}.fileprovider", q("exported"): "false", q("grantUriPermissions"): "true"})
+ET.SubElement(provider, "meta-data", {q("name"): "android.support.FILE_PROVIDER_PATHS", q("resource"): "@xml/ota_paths"})
+doc.write(manifest, encoding="utf-8", xml_declaration=True)
+with (android.parent.parent / "build.gradle.kts").open("a", encoding="utf-8") as f:
+    f.write('\ndependencies { implementation("androidx.core:core-ktx:1.13.1") }\n')
