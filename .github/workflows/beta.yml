@@ -59,6 +59,19 @@ jobs:
         run: |
           flutter doctor -v
           flutter build windows --release
+      - name: Package Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler missing" }
+          & $iscc pet/windows/installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path dist/AIVEXUS-Pet-Windows-Setup.exe)) { throw "Installer missing" }
       - name: Android internal debug build
         if: runner.os == 'Linux'
         working-directory: generated
@@ -67,7 +80,7 @@ jobs:
         if: runner.os == 'Windows'
         with:
           name: pet-windows-preview
-          path: generated/build/windows/x64/runner/Release/
+          path: dist/AIVEXUS-Pet-Windows-Setup.exe
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Linux'
@@ -75,3 +88,29 @@ jobs:
           name: pet-android-debug-preview
           path: generated/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pet-windows-preview
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: pet-android-debug-preview
+          path: release
+      - name: Publish public prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v0.1.0-preview.${{ github.run_number }}
+          SHA: ${{ github.sha }}
+        run: |
+          mv release/app-debug.apk release/AIVEXUS-Pet-Android-debug.apk
+          cd release
+          sha256sum *.exe *.apk > SHA256SUMS.txt
+          gh release create "$TAG" --target "$SHA" --prerelease --title "AIVEXUS Pet 0.1.0 preview ${{ github.run_number }}" --notes "Internal preview. Windows installer unsigned; Android APK debug signed. Physical device tests pending." AIVEXUS-Pet-Windows-Setup.exe AIVEXUS-Pet-Android-debug.apk SHA256SUMS.txt
