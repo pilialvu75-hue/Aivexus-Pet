@@ -1,3 +1,5 @@
 # eSheep animation review
 
 Reviewed upstream `Pets/esheep64/animations.xml` at `b97589d30667ef50b23ab0e1f3d7d704a5c082df`: 57 named sequences. Examples: walk (1), drag (4), fall (5–6), run (7), boing (8), sleep (15–20), bath (21–24,47–48), jump (25), eat (26), flower (27), look down (43), toss (55). Upstream README credits sprites to LiL_Stenly; no separate commercial asset license confirmed. Do not copy embedded sprites or audio. AIVEXUS uses original procedural artwork and independently implemented routines inspired by these behaviors. Current native routines include randomized walk/run/rest, jump, sleep, grass prop and splash/mud effect. Windows splash is a staged effect, not geometric puddle collision. Android obstacle hit is a staged landing condition, not exact collision detection. Further work: full frame poses, real collision, sound, window climbing and toss recovery.
+
+Next original procedural routines: crouched sleep, bath with moving bubbles, roll, look down, and surprised recovery after dragging and dropping. These are native approximations, not a port of all upstream sprite frames. Physical-device validation pending.
