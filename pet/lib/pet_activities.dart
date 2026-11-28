@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'pet_roles.dart';
@@ -7,6 +8,7 @@ class MathQuestion {
  const MathQuestion(this.a,this.b);
  final int a,b;
  int get answer=>a+b;
+ List<int> options(Random random)=>[answer-1,answer,answer+2]..shuffle(random);
  static MathQuestion next(Random random)=>MathQuestion(1+random.nextInt(20),1+random.nextInt(20));
 }
 
@@ -16,7 +18,28 @@ class PetActivities extends StatefulWidget {
 }
 class _PetActivitiesState extends State<PetActivities>{
  final random=Random();
+ final tts=FlutterTts();
+ bool speaking=false;
+ bool voiceBusy=false;
+ Future<void> speak(String text) async {
+  if(voiceBusy||text.isEmpty)return;
+  setState(()=>voiceBusy=true);
+  try {
+   final lang=Localizations.localeOf(context).languageCode;
+   final locale=const {'it':'it-IT','fr':'fr-FR','en':'en-US','es':'es-ES'}[lang]??'en-US';
+   await tts.setLanguage(locale);
+   await tts.setSpeechRate(.45);
+   await tts.awaitSpeakCompletion(true);
+   if(!mounted)return;
+   setState(()=>speaking=true);
+   await tts.speak(text);
+  } catch (_) {
+   if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr(['Voce non disponibile','Voix indisponible','Voice unavailable','Voz no disponible']))));
+  } finally {if(mounted)setState((){speaking=false;voiceBusy=false;});}
+ }
+ @override void dispose(){tts.stop();super.dispose();}
  late MathQuestion question=MathQuestion.next(random);
+ late List<int> options=question.options(random);
  Set<PetRole>? roles;
  PetRole? active;
  String message='';
@@ -38,7 +61,7 @@ class _PetActivitiesState extends State<PetActivities>{
   PetRole.motivation=>tr(['Anche un piccolo progresso conta. Scegli un obiettivo raggiungibile per oggi.','Même un petit progrès compte. Choisis un objectif réalisable aujourd’hui.','Even small progress counts. Choose an achievable goal for today.','Cada pequeño avance cuenta. Elige un objetivo alcanzable para hoy.']),
   PetRole.teacher=>'',
  };
- void start(PetRole role){setState((){active=role;message=speech(role);selected=null;question=MathQuestion.next(random);});}
+ void start(PetRole role){setState((){active=role;message=speech(role);selected=null;question=MathQuestion.next(random);options=question.options(random);});}
  void answer(int value){if(selected!=null)return;setState((){selected=value;attempts++;if(value==question.answer)correct++;});}
  @override Widget build(BuildContext context){
   final lang=Localizations.localeOf(context).languageCode;
@@ -47,13 +70,14 @@ class _PetActivitiesState extends State<PetActivities>{
    if(roles!.isEmpty) Text(tr(['Attiva un ruolo nelle impostazioni.','Active un rôle dans les réglages.','Enable a role in settings.','Activa una función en ajustes.'])),
    Wrap(spacing:8,runSpacing:8,children:[for(final role in roles!) ChoiceChip(label:Text(roleLabel(role,lang)),selected:active==role,onSelected:(_)=>start(role))]),
    const SizedBox(height:20),
-   if(active!=null&&active!=PetRole.teacher) Card(child:Padding(padding:const EdgeInsets.all(16),child:Text(message))),
+   if(active!=null&&active!=PetRole.teacher) Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[Text(message),IconButton(tooltip:tr(['Ascolta','Écouter','Listen','Escuchar']),onPressed:voiceBusy?null:()=>speak(message),icon:const Icon(Icons.volume_up)),if(speaking)TextButton(onPressed:()=>tts.stop(),child:Text(tr(['Ferma','Arrêter','Stop','Detener'])))]))),
    if(active==PetRole.teacher)...[
     Text('${question.a} + ${question.b} = ?',style:Theme.of(context).textTheme.headlineMedium),
-    for(final n in [a-1,a,a+2]) OutlinedButton(onPressed:selected==null?()=>answer(n):null,child:Text('$n')),
+    IconButton(tooltip:tr(['Ascolta','Écouter','Listen','Escuchar']),onPressed:voiceBusy?null:()=>speak('${question.a} + ${question.b} ?'),icon:const Icon(Icons.volume_up)),
+    for(final n in options) OutlinedButton(onPressed:selected==null?()=>answer(n):null,child:Text('$n')),
     if(selected!=null)...[
       Text(selected==a?tr(['Bravo!','Bravo !','Correct!','¡Bien!']):tr(['Risposta corretta: $a','Bonne réponse : $a','Correct answer: $a','Respuesta correcta: $a'])),
-      FilledButton(onPressed:()=>setState((){question=MathQuestion.next(random);selected=null;}),child:Text(tr(['Prossima','Suivante','Next','Siguiente']))),
+      FilledButton(onPressed:()=>setState((){question=MathQuestion.next(random);options=question.options(random);selected=null;}),child:Text(tr(['Prossima','Suivante','Next','Siguiente']))),
     ],
     Text('$correct / $attempts'),
    ]

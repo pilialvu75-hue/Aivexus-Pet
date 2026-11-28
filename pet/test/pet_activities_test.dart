@@ -9,6 +9,9 @@ void main(){
    expect(q.a,inInclusiveRange(1,20));
    expect(q.b,inInclusiveRange(1,20));
    expect(q.answer,q.a+q.b);
+   final options=q.options(r);
+   expect(options.toSet().length,3);
+   expect(options,contains(q.answer));
   }
  });
 }

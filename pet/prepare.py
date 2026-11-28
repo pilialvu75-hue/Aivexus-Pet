@@ -91,3 +91,14 @@ if source.count(anchor) != 1:
 source = source.replace('#include "flutter_window.h"', '#include "flutter_window.h"\n#include "resource_telemetry.h"')
 source = source.replace(anchor, anchor + "\n  RegisterAivexusResourceTelemetry(flutter_controller_->engine()->messenger());")
 flutter_window.write_text(source, encoding="utf-8")
+
+# Native platform speech synthesis; no paid AI endpoint.
+config = pubspec.read_text(encoding='utf-8')
+config = config.replace('\ndev_dependencies:', '\n  flutter_tts: ^4.2.3\ndev_dependencies:')
+pubspec.write_text(config, encoding='utf-8')
+queries = m.find('queries')
+if queries is None:
+    queries = ET.SubElement(m, 'queries')
+tts_query = ET.SubElement(queries, 'intent')
+ET.SubElement(tts_query, 'action', {q('name'): 'android.intent.action.TTS_SERVICE'})
+doc.write(manifest, encoding='utf-8', xml_declaration=True)
