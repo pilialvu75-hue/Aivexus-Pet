@@ -91,11 +91,13 @@ jobs:
 
   publish:
     needs: build
+    if: always() && !cancelled()
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: pet-windows-preview
           path: release
@@ -110,7 +112,11 @@ jobs:
           TAG: v0.1.0-preview.${{ github.run_number }}
           SHA: ${{ github.sha }}
         run: |
-          mv release/app-debug.apk release/AIVEXUS-Pet-Android-debug.apk
+          mkdir -p release
           cd release
-          sha256sum *.exe *.apk > SHA256SUMS.txt
-          gh release create "$TAG" --target "$SHA" --prerelease --title "AIVEXUS Pet 0.1.0 preview ${{ github.run_number }}" --notes "Internal preview. Windows installer unsigned; Android APK debug signed. Physical device tests pending." AIVEXUS-Pet-Windows-Setup.exe AIVEXUS-Pet-Android-debug.apk SHA256SUMS.txt
+          if [ -f app-debug.apk ]; then mv app-debug.apk AIVEXUS-Pet-Android-debug.apk; fi
+          shopt -s nullglob
+          files=(*.exe *.apk)
+          if [ "${#files[@]}" -eq 0 ]; then exit 1; fi
+          sha256sum "${files[@]}" > SHA256SUMS.txt
+          gh release create "$TAG" --target "$SHA" --prerelease --title "AIVEXUS Pet 0.1.0 preview ${{ github.run_number }}" --notes "Internal preview. Available platforms only. Windows unsigned; Android debug signed. Physical tests pending." "${files[@]}" SHA256SUMS.txt
