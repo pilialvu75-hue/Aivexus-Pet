@@ -30,3 +30,6 @@ Extracted the existing stable 31-ID multilingual catalog into sheep_scenes.dart 
 
 ## Beta 95 verified; sequential device preview
 CI 95 passed both platform builds and publication. Added Play all / Stop sequence and Replay in Flutter preview, with deterministic finite catalog traversal and a regression test. The last selected scene remains available for Android native launch even after preview ends. This facilitates manual review but does not certify native animation quality. New CI pending.
+
+## UFO theatre prototype (scene 34)
+Beta 96 CI verified successful before this change. Original 240-tick staged animation: independent saucer entrance, tractor beam, sheep struggle/lift, disappearance, return, drop and dizzy recovery. Native sound at lift respects existing effects setting. Uses identical authored 2D frame geometry in Flutter, Android and Windows; no external art or engines. This is a compact 96x96 stage, not a full-screen independent UFO window or final textured sprite artwork; physical testing, visual refinement and space/fire/bath follow-up are outstanding. 32 scene IDs total. CI pending.

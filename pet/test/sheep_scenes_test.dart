@@ -10,7 +10,7 @@ void main() {
   test('play-all visits all scenes exactly once and then stops', () {
     final visited=<int>[];
     int? id=sheepScenes.keys.first;
-    while(id!=null && visited.length<=31){
+    while(id!=null && visited.length<=32){
       visited.add(id);
       id=nextSheepScene(id);
     }
@@ -18,13 +18,13 @@ void main() {
     expect(id,isNull);
     expect(nextSheepScene(20),isNull);
   });
-  test('stable sheep catalog contains 31 translated scenes', () {
-    expect(sheepScenes.keys, [...List.generate(20, (i)=>i), ...List.generate(11, (i)=>i+23)]);
+  test('stable sheep catalog contains 32 translated scenes', () {
+    expect(sheepScenes.keys, [...List.generate(20, (i)=>i), ...List.generate(12, (i)=>i+23)]);
     for (final labels in sheepScenes.values) {
       expect(labels.length, 4);
       expect(labels.every((label)=>label.trim().isNotEmpty), isTrue);
     }
-    for (final id in [-1,20,21,22,34]) {
+    for (final id in [-1,20,21,22,35]) {
       expect(isSheepScene(id), isFalse);
     }
   });

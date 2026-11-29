@@ -9,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:file_picker/file_picker.dart';
 import 'pet_motion.dart';
 import 'sheep_scenes.dart';
+import 'sheep_ufo_frames.dart';
 import 'reused_motion.dart';
 import 'reused_layout.dart';
 import 'photo_avatar.dart';
@@ -329,7 +330,7 @@ class SheepPainter extends CustomPainter {
   SheepPainter(this.phase,this.action,{this.style=AvatarStyle.chibi,this.scene,this.elapsed=0});
   final int? scene;
   final double elapsed;
-  static double sceneDuration(int id)=>id>=13?6000:id==0?4000:id==3||id==8?3600:2800;
+  static double sceneDuration(int id)=>id==34?9600:id>=13?6000:id==0?4000:id==3||id==8?3600:2800;
   final AvatarStyle style;
   final double phase;
   final PetAction action;
@@ -350,6 +351,15 @@ class SheepPainter extends CustomPainter {
     canvas.save();
     canvas.translate(bounds.left,bounds.top);
     canvas.scale(bounds.width/96,bounds.height/96);
+    if(scene==34){
+      final frame=ufoFrames[ufoFrameIndex[(elapsed/40).floor().clamp(0,239).toInt()]];
+      final ink=Paint();
+      for(var i=0;i<frame.length;i+=5){
+        ink.color=Color(ufoPalette[frame[i+4]]);
+        canvas.drawOval(Rect.fromLTWH(frame[i].toDouble(),frame[i+1].toDouble(),frame[i+2].toDouble(),frame[i+3].toDouble()),ink);
+      }
+      canvas.restore();return;
+    }
     final t=scene==null?0.0:(elapsed/sceneDuration(scene!)).clamp(0.0,1.0).toDouble();
     final beat=sin(t*pi*8);
     final gait=scene==null?1.0:scene==11||scene==12||scene==15?min(1.0,min(t*8,(1-t)*8)):0.0;
