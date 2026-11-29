@@ -80,6 +80,7 @@ class PetOverlayService : Service() {
     private var obstacleX=0
     private var obstacleWidth=0
     private var landingTicks=0
+    private var sheepHardLanding=false
     private var dropped=false
     private var sheepThrowX=0f
     private var sheepFrame=0
@@ -251,7 +252,7 @@ class PetOverlayService : Service() {
                 if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=chooseRoutine();restTicks=if(custom&&kind==3&&routine>=20)150 else if(routine==0)100 else if(routine==3)90 else if(routine==8)90 else if(!custom&&routine>=13)150 else if(routine>=5)65 else 45;wet=false;if(!custom&&routine==3)playJumpEffect(true)}
                 if(restTicks>0){
                     restTicks--
-                    if(!custom&&routine==11)p.x=(p.x+direction*max(1,size/18)).coerceIn(0,limit)
+                    if(!custom&&routine==11){val ramp=minOf(1f,(65-restTicks)/12f,restTicks/12f).coerceAtLeast(0f);p.x=(p.x+direction*max(1,(size*(.025f+.045f*ramp)).toInt())).coerceIn(0,limit)}
                     if(routine==1&&restTicks%9==0)direction=-direction
                     if(!custom&&restTicks==0&&(routine==1||routine==2||routine==4)){createObstacle();if(obstacle!=null){jumping=true;verticalSpeed=if(routine==4)-size*.08f else -size*.21f}else routine=0}
                 }else if(!custom&&jumping&&dropped){p.x=(p.x+sheepThrowX.toInt()).coerceIn(0,limit);sheepThrowX*=.94f}else p.x = (p.x + direction * max(1, size / (if(jumping&&obstacle!=null)12 else if(routine%3==2)20 else 40))).coerceIn(0, limit)
@@ -265,7 +266,7 @@ class PetOverlayService : Service() {
                     if(!custom&&obstacle!=null&&!puddle&&verticalSpeed>=0f){val feet=p.y+size*87/96;val fenceTop=floorY+size*87/96-size/3
                         if(oldY+size*87/96<=fenceTop&&feet>=fenceTop&&p.x+size*70/96>obstacleX&&p.x+size*28/96<obstacleX+obstacleWidth){verticalSpeed=-size*.10f;landingTicks=18;clearObstacle()}}
 
-                    if (p.y >= floorY && verticalSpeed >= 0) { p.y = floorY; jumping = false; verticalSpeed = 0f;if(dropped){dropped=false;sheepThrowX=0f;if(!custom){landingTicks=25;restTicks=25;routine=7}};if(!custom&&obstacle!=null&&p.x+size*75/96>=obstacleX&&p.x+size*20/96<=obstacleX+obstacleWidth){if(puddle){wet=true;splash=32;restTicks=55;routine=3}else{landingTicks=25;restTicks=25;routine=7};clearObstacle()} }
+                    if (p.y >= floorY && verticalSpeed >= 0) { p.y = floorY; jumping = false; sheepHardLanding=!custom&&verticalSpeed>size*.22f;verticalSpeed = 0f;if(dropped){dropped=false;sheepThrowX=0f;if(!custom){landingTicks=if(sheepHardLanding)40 else 16;restTicks=landingTicks;routine=7}};if(!custom&&obstacle!=null&&p.x+size*75/96>=obstacleX&&p.x+size*20/96<=obstacleX+obstacleWidth){if(puddle){wet=true;splash=32;restTicks=55;routine=3}else{landingTicks=25;restTicks=25;routine=7};clearObstacle()} }
                 }
                 if(!custom&&jumping)phase+=.12f else if(restTicks==0||routine%3==1||splash>0||routine>=11)phase += .3f
                 try { if(oldX!=p.x||oldY!=p.y)w.updateViewLayout(v,p); v.invalidate() } catch (_: IllegalArgumentException) { stopSelf(); return }
@@ -462,6 +463,7 @@ class PetOverlayService : Service() {
                 val looking=restTicks>0&&routine==10
                 if(bathing){paint.color=Color.rgb(100,185,221);canvas.drawOval(5f,76f,94f,91f,paint)}
                 canvas.save()
+                if(landingTicks>0&&!jumping){val squash=if(sheepHardLanding) .24f else .10f;val q=minOf(1f,landingTicks/10f);canvas.translate(0f,87f*squash*q);canvas.scale(1f,1f-squash*q)}
                 if(dragging){canvas.rotate(-12f,48f,48f);canvas.translate(0f,-4f)}else if(jumping){canvas.rotate(if(verticalSpeed<0f)-10f else 10f,48f,60f)}
                 if(restTicks>0&&routine==24)canvas.translate(-abs(sin(restTicks*.045f))*25f,0f)
                 if(restTicks>0&&routine==15)canvas.rotate(sin(restTicks*.35f)*5f*transition,43f,75f)

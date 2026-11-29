@@ -26,3 +26,6 @@ Mapping is behavioral, not sprite or exact timing equivalence.
 | 57 walk through window | Missing |
 
 31 selectable routines after this commit. No claim of complete 57-sequence parity or device validation.
+
+## Follow-up
+Run begin/end now have a bounded speed ramp; soft/hard drops have distinct squash and recovery duration on both native platforms. Fixed Flutter preview analyzer errors (Dart numeric .abs() rather than nonexistent global abs). Exact upstream frame parity still not claimed.

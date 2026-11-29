@@ -359,14 +359,14 @@ class SheepPainter extends CustomPainter {
     if(scene==13||scene==14){final grey=Paint()..color=const Color(0xff687384);final wx=scene==13?5+beat*6:6.0;oval(wx,63,29,17,grey);oval(wx+20,51,14,20,grey);oval(wx+27,62,12,7,dark);oval(wx+20,44,5,12,grey);oval(wx+28,44,5,12,grey);for(var i=0;i<3;i++){oval(wx+6+i*8,77,4,9,dark);}}
     canvas.save();
     if(scene==13||scene==14){canvas.translate(42,36);canvas.scale(.55,.55);}
-    if(scene==1||scene==2||scene==12)canvas.translate(0,-abs(beat)*15);
-    if(scene==4)canvas.translate(0,-abs(sin(t*pi))*8);
+    if(scene==1||scene==2||scene==12)canvas.translate(0,-beat.abs()*15);
+    if(scene==4)canvas.translate(0,-sin(t*pi).abs()*8);
     if(scene==32)canvas.translate(0,-sin(t*pi)*19);
-    if(scene==31)canvas.translate(0,-abs(beat)*13);
+    if(scene==31)canvas.translate(0,-beat.abs()*13);
     if(scene==9||scene==31){canvas.translate(48,52);canvas.rotate(t*2*pi);canvas.translate(-48,-52);}
     if(scene==15||scene==16)canvas.translate(beat*4,0);
     if(scene==17){canvas.translate(-3,4);canvas.scale(1.05,.94);}
-    if(scene==24)canvas.translate(-abs(beat)*22,0);
+    if(scene==24)canvas.translate(-beat.abs()*22,0);
     if(sleeping){canvas.translate(0,20);canvas.scale(1,.77);}
 
     if(scene==29&&t>.23&&t<.77)wool.color=const Color(0xff494a55);
@@ -383,7 +383,7 @@ class SheepPainter extends CustomPainter {
       for(var y=28.0;y<72;y+=5){for(var x=14.0;x<70;x+=6){if((Offset(x,y)-const Offset(42,49)).distance<24)canvas.drawArc(Rect.fromLTWH(x,y,5,4),0,pi,false,stitch);}}
     }
     if(scene==4&&t>.6||scene==25&&t<.45){final mud=Paint()..color=const Color(0xff886e57);for(var i=0;i<5;i++)oval(15+i*11.0,45+i%2*10.0,7,6,mud);}
-    final dip=scene==10?9.0:scene==3||scene==5||scene==6?abs(beat)*10:0.0;
+    final dip=scene==10?9.0:scene==3||scene==5||scene==6?beat.abs()*10:0.0;
     canvas.save();canvas.translate(0,dip);
     canvas.drawOval(const Rect.fromLTWH(60,40,30,34),dark);
     canvas.drawOval(const Rect.fromLTWH(55,36,19,9),dark);
@@ -399,8 +399,8 @@ class SheepPainter extends CustomPainter {
     if(scene==8||scene==25&&t>.45){for(var i=0;i<6;i++)canvas.drawCircle(Offset(12+i*13.0,76-((t*70+i*11)%45)),3,water);}
     if(scene==7||scene==15||scene==27){for(var i=0;i<3;i++)canvas.drawCircle(Offset(18+i*9.0,18+sin(t*12+i)*6),3,gold);}
     if(scene==18){final p=Paint()..color=const Color(0xff8eafd0)..strokeWidth=2;for(var i=0;i<3;i++){final x=65+i*8.0,y=28-((t*40+i*10)%24);canvas.drawLine(Offset(x,y),Offset(x+5,y),p);canvas.drawLine(Offset(x+5,y),Offset(x,y+5),p);canvas.drawLine(Offset(x,y+5),Offset(x+5,y+5),p);}}
-    if(scene==19){final x=72+beat*12,y=20+cos(t*14)*8,wing=4+abs(sin(t*60))*5;final p=Paint()..color=const Color(0xffdf8fe5);oval(x-wing,y-5,wing,10,p);oval(x,y-5,wing,10,p);}
-    if(scene==23)canvas.drawCircle(Offset(82+beat*7,81-abs(beat)*9),7,Paint()..color=const Color(0xffdc6c4c));
+    if(scene==19){final x=72+beat*12,y=20+cos(t*14)*8,wing=4+sin(t*60).abs()*5;final p=Paint()..color=const Color(0xffdf8fe5);oval(x-wing,y-5,wing,10,p);oval(x,y-5,wing,10,p);}
+    if(scene==23)canvas.drawCircle(Offset(82+beat*7,81-beat.abs()*9),7,Paint()..color=const Color(0xffdc6c4c));
     if(scene==24){for(var i=0;i<4;i++)oval(2+i*6.0,56-i%2*8.0,18,31,green);}
     if(scene==26||scene==14||scene==13&&t>.65){final p=Paint()..color=const Color(0xffeb829b);oval(42,22,9,9,p);oval(49,22,9,9,p);oval(46,27,8,8,p);}
     if(scene==30&&t>.36)oval(5,83,19,6,Paint()..color=const Color(0xffdbc057));

@@ -59,6 +59,7 @@ inline unsigned nextWalk=150;
 inline bool wet=false;
 inline unsigned splash=0;
 inline unsigned landingTicks=0;
+inline bool sheepHardLanding=false;
 inline int obstacleX=0, obstacleY=0;
 inline HWND prop=nullptr;
 inline bool propPuddle=false;
@@ -171,6 +172,7 @@ inline void Draw(HWND h) {
   bool sheepPose=false;
   auto ellipse=[&](int a,int b,int c,int d,COLORREF color){
     if(sheepPose){
+      if(landingTicks&&!jumping){int q=(std::min)(10,int(landingTicks)),s= sheepHardLanding?24:10;b+=(87-b)*s*q/1000;d+=(87-d)*s*q/1000;}
       if(sheepClimbTicks){int dy=(a-48)*35/57;b+=dy;d+=dy;}
       if(dragging||jumping){int tilt=dragging?-12:vy<0?-10:10;int dy=(a-48)*tilt/57;b+=dy;d+=dy;}
       if(restTicks&&routine==32){int dy=int(std::sin((150-int(restTicks))*3.1415927/150)*19);b-=dy;d-=dy;}
@@ -354,7 +356,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=custom?(VocalAnimal()?20+unsigned(rng()%3):0):([](){unsigned n=unsigned(rng()%31),v=n>=20?n+3:n;if(int(v)==sheepLastRoutine){n=(n+1)%31;v=n>=20?n+3:n;}sheepLastRoutine=int(v);return v;})();restTicks=custom&&kind==3&&routine>=20?150:routine==0?100:routine==3?90:routine==8?90:!custom&&routine>=13?150:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
       if(restTicks){
         --restTicks;
-        if(!custom&&routine==11)x+=dir*5;
+        if(!custom&&routine==11){int ramp=(std::min)(12,(std::min)(65-int(restTicks),int(restTicks)));x+=dir*(2+3*(std::max)(0,ramp)/12);}
         if(routine==1&&restTicks%9==0)dir=-dir;
         if(!custom&&restTicks==0&&(routine==1||routine==2||routine==4)){SpawnProp(work);if(prop){jumping=true;vy=routine==4?-8:-21;}else routine=0;}
       }else if(!custom&&jumping&&dropped){x+=sheepThrowX;sheepThrowX=sheepThrowX*94/100;}else{x+=dir*(jumping&&prop?8:routine%3==2?4:2);}
@@ -366,7 +368,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         ground=work.bottom-footOffset();EnumWindows(FindSurface,reinterpret_cast<LPARAM>(&ground));
       }
       if(jumping){const int oldY=y;vy+=2;y+=vy;if(y<work.top){y=work.top;vy=0;}
-        if(!custom&&prop&&!propPuddle&&vy>=0&&oldY+87<=obstacleY&&y+87>=obstacleY&&x+70>obstacleX&&x+28<obstacleX+48){vy=-10;landingTicks=18;ClearProp();}if(vy>=0&&y>=ground){y=ground;jumping=false;vy=0;if(dropped){dropped=false;sheepThrowX=0;if(!custom){landingTicks=25;restTicks=25;routine=7;}}if(!custom&&prop&&x+75>=obstacleX&&x+20<=obstacleX+48){if(propPuddle){wet=true;splash=32;restTicks=55;routine=3;}else{landingTicks=25;restTicks=25;routine=7;}ClearProp();}}}
+        if(!custom&&prop&&!propPuddle&&vy>=0&&oldY+87<=obstacleY&&y+87>=obstacleY&&x+70>obstacleX&&x+28<obstacleX+48){vy=-10;landingTicks=18;ClearProp();}if(vy>=0&&y>=ground){y=ground;jumping=false;sheepHardLanding=!custom&&vy>21;vy=0;if(dropped){dropped=false;sheepThrowX=0;if(!custom){landingTicks=sheepHardLanding?40:16;restTicks=landingTicks;routine=7;}}if(!custom&&prop&&x+75>=obstacleX&&x+20<=obstacleX+48){if(propPuddle){wet=true;splash=32;restTicks=55;routine=3;}else{landingTicks=25;restTicks=25;routine=7;}ClearProp();}}}
       else if(y<ground){if(!custom&&ground-y>12){jumping=true;vy=0;dropped=true;sheepThrowX=0;}else y=(std::min)(y+7,ground);}else if(y>ground)y=ground;
       if(!restTicks||routine%3==1||splash||routine>=11)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
