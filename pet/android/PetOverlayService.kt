@@ -277,6 +277,16 @@ class PetOverlayService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == "STOP") { stopSelf(); return START_NOT_STICKY }
         if (intent?.action == "PAUSE") { paused = !paused; if(paused){silence();clearObstacle()}; return START_NOT_STICKY }
+        if (intent?.action == "SHEEP_SCENE") {
+            val id=intent.getIntExtra("scene",-1)
+            if(pet!=null&&!custom&&(id in 0..19||id in 23..28)){
+                clearObstacle();dragging=false;jumping=false;dropped=false;verticalSpeed=0f;sheepThrowX=0f;wet=false;splash=0;landingTicks=0
+                routine=id;restTicks=when(id){0->100;3,8->90;in 13..28->150;in 5..12->65;else->45};walkTicks=0;paused=false
+                if(id==3)playJumpEffect(true)
+                pet?.invalidate()
+            }
+            return START_NOT_STICKY
+        }
         if (intent?.action == "TALK") { talk(); return START_NOT_STICKY }
         if (!Settings.canDrawOverlays(this)) { stopSelf(); return START_NOT_STICKY }
         val channel = "pet_overlay"

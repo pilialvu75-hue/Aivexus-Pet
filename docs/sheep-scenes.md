@@ -9,3 +9,6 @@ Adds bounded recent-pointer release velocity, decaying horizontal toss momentum,
 
 ## Sheep-only third extension
 Adds three original visual routines 26 (affection), 27 (celebration), 28 (moon contemplation), avoids consecutive identical random sheep routines, adds periodic blinking and progressive wake-up poses. Windows-only bounded climbing attempts use nearby visible window rectangle edges, stop on invalid/moved targets, and return to existing surface physics. Android uses screen-relative motion only, without accessibility or foreign-window inspection. This is not a full reproduction of the 57 upstream sprite sequences; native and device validation still required. Other character catalog/audio unchanged.
+
+## Manual native scene selection
+All 26 sheep routine IDs are selectable in the Windows tray Scenes submenu and Android app Test scene dialog (IT/FR/EN/ES). Selection resets the existing native scene, clears obstacles and resumes animation. Android requires overlay permission and an active sheep service; Windows requires the sheep selected. Manual choice uses existing native routines rather than a second engine. This does not yet reproduce all native scenes inside Flutter preview or all upstream eSheep sequences. CI and actual device validation required.

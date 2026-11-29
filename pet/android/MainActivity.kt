@@ -67,6 +67,13 @@ class MainActivity : FlutterActivity() {
                     getSharedPreferences("pet_native_settings", MODE_PRIVATE).edit().putBoolean("effects",call.argument<Boolean>("enabled") == true).apply()
                     result.success(true)
                 }
+                "sheepScene" -> {
+                    val id=call.argument<Int>("scene") ?: -1
+                    if(id in 0..19||id in 23..28){
+                        startService(Intent(this,PetOverlayService::class.java).setAction("SHEEP_SCENE").putExtra("scene",id))
+                        result.success(true)
+                    }else result.success(false)
+                }
                 "stop" -> { stopService(Intent(this,PetOverlayService::class.java));result.success(true) }
                 else -> result.notImplemented()
             }

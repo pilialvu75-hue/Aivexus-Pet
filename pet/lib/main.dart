@@ -237,6 +237,16 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     }finally{if(mounted)setState(()=>exporting=false);}
   }
   double width = 0, phase = 0;
+  static const sheepScenes=<int,List<String>>{0:["Riposo","Repos","Rest","Descanso"],1:["Danza e salto","Danse et saut","Dance and jump","Baile y salto"],2:["Staccionata","Clôture","Fence","Valla"],3:["Pascolo","Pâturage","Grazing","Pastoreo"],4:["Pozzanghera","Flaque","Puddle","Charco"],5:["Bere","Boire","Drink","Beber"],6:["Fiore","Fleur","Flower","Flor"],7:["Sorpresa","Surprise","Surprise","Sorpresa"],8:["Bagnetto","Bain","Bath","Baño"],9:["Capriola","Roulade","Roll","Voltereta"],10:["Guarda giù","Regarder en bas","Look down","Mirar abajo"],11:["Corsa","Course","Run","Carrera"],12:["Saltelli","Petits sauts","Bouncing","Saltitos"],13:["Inseguimento lupo","Poursuite du loup","Wolf chase","Persecución del lobo"],14:["Amicizia col lupo","Amitié avec le loup","Wolf friendship","Amistad con el lobo"],15:["Grattatina","Grattage","Scratch","Rascarse"],16:["Starnuto","Éternuement","Sneeze","Estornudo"],17:["Sbadiglio","Bâillement","Yawn","Bostezo"],18:["Sogno","Rêve","Dream","Sueño"],19:["Farfalla","Papillon","Butterfly","Mariposa"],23:["Pallina","Balle","Ball","Pelota"],24:["Nascondino","Cache-cache","Hide and seek","Escondite"],25:["Pulizia","Nettoyage","Wash","Limpieza"],26:["Affetto","Affection","Affection","Cariño"],27:["Festa","Fête","Celebration","Fiesta"],28:["Luna","Lune","Moon","Luna"]};
+  Future<void> chooseSheepScene() async {
+    final id=await showDialog<int>(context:context,builder:(ctx)=>SimpleDialog(title:Text(exportLabel(['Teatrini della pecora','Scènes du mouton','Sheep scenes','Escenas de la oveja'])),children:[for(final entry in sheepScenes.entries) SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,entry.key),child:Text(exportLabel(entry.value)))]));
+    if(id==null||!mounted||photo!=null)return;
+    try{
+      await overlay('start');
+      if(!mounted)return;
+      await const MethodChannel('aivexus/pet').invokeMethod<bool>('sheepScene',{'scene':id});
+    }on PlatformException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message??e.code)));}
+  }
   @override
   void initState() {
     super.initState();
@@ -295,6 +305,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         IconButton(tooltip:'Restore sheep',onPressed:avatarReady?(){setState(()=>photo=null);unawaited(saveAvatar());}:null,icon:const Icon(Icons.pets)),
         IconButton(tooltip:effectsLabel(Localizations.localeOf(context).languageCode),onPressed:avatarReady?toggleEffects:null,icon:Icon(sound?Icons.volume_up:Icons.volume_off)),
       ]),
+      if (Platform.isAndroid&&photo==null) TextButton.icon(onPressed:avatarReady?chooseSheepScene:null,icon:const Icon(Icons.theater_comedy),label:Text(exportLabel(['Prova teatrino','Tester une scène','Test scene','Probar escena']))),
       if (Platform.isAndroid) Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         FilledButton.icon(onPressed: () => overlay('start'), icon:const Icon(Icons.pets),label:Text(exportLabel(['Mostra sullo schermo','Afficher à l’écran','Show on screen','Mostrar en pantalla']))),
         TextButton(onPressed: () => overlay('stop'), child: Text(exportLabel(['Nascondi','Masquer','Hide','Ocultar']))),

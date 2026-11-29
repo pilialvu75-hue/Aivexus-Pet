@@ -112,6 +112,7 @@ inline bool EffectsEnabled(){
 }
 inline void PlayPetEffect(bool ambient=false){if(!EffectsEnabled())return;if(custom)MessageBeep(MB_OK);else PlaySoundW(MAKEINTRESOURCEW(ambient?702:701),GetModuleHandleW(nullptr),SND_RESOURCE|SND_ASYNC|SND_NODEFAULT);}
 inline void ClearProp(){if(prop){DestroyWindow(prop);prop=nullptr;}propTicks=0;}
+inline void StartSheepScene(unsigned id){if(custom||!(id<=19||(id>=23&&id<=28)))return;ClearProp();sheepClimbTicks=0;sheepClimbWindow=nullptr;dragging=false;jumping=false;dropped=false;vy=0;sheepThrowX=0;wet=false;splash=0;landingTicks=0;routine=id;restTicks=id==0?100:id==3||id==8?90:id>=13?150:id>=5?65:45;walkTicks=0;paused=false;if(id==3)PlayPetEffect(true);}
 inline void Silence(){
   PlaySoundW(nullptr,nullptr,0);
   ClearProp();
@@ -369,7 +370,33 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(moved&&!custom&&GetTickCount64()-sheepDragTime<120){sheepThrowX=std::clamp(sheepDragX,-23,23);vy=std::clamp(sheepDragY,-21,19);}if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=kind==3?20+unsigned(rng()%3):20;restTicks=kind==3?150:65;}}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
     case WM_PAINT:{PAINTSTRUCT ps{};BeginPaint(h,&ps);EndPaint(h,&ps);Draw(h);return 0;}
-    case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");AppendMenuW(menu,MF_STRING,3,L"Talk");SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused)Silence();}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk(); }return 0;
+    case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");AppendMenuW(menu,MF_STRING,3,L"Talk");if(!custom){HMENU scenes=CreatePopupMenu();auto lang=PRIMARYLANGID(GetUserDefaultUILanguage());AppendMenuW(scenes,MF_STRING,100,lang==LANG_ITALIAN?L"Riposo":lang==LANG_FRENCH?L"Repos":lang==LANG_SPANISH?L"Descanso":L"Rest");
+AppendMenuW(scenes,MF_STRING,101,lang==LANG_ITALIAN?L"Danza e salto":lang==LANG_FRENCH?L"Danse et saut":lang==LANG_SPANISH?L"Baile y salto":L"Dance and jump");
+AppendMenuW(scenes,MF_STRING,102,lang==LANG_ITALIAN?L"Staccionata":lang==LANG_FRENCH?L"Clôture":lang==LANG_SPANISH?L"Valla":L"Fence");
+AppendMenuW(scenes,MF_STRING,103,lang==LANG_ITALIAN?L"Pascolo":lang==LANG_FRENCH?L"Pâturage":lang==LANG_SPANISH?L"Pastoreo":L"Grazing");
+AppendMenuW(scenes,MF_STRING,104,lang==LANG_ITALIAN?L"Pozzanghera":lang==LANG_FRENCH?L"Flaque":lang==LANG_SPANISH?L"Charco":L"Puddle");
+AppendMenuW(scenes,MF_STRING,105,lang==LANG_ITALIAN?L"Bere":lang==LANG_FRENCH?L"Boire":lang==LANG_SPANISH?L"Beber":L"Drink");
+AppendMenuW(scenes,MF_STRING,106,lang==LANG_ITALIAN?L"Fiore":lang==LANG_FRENCH?L"Fleur":lang==LANG_SPANISH?L"Flor":L"Flower");
+AppendMenuW(scenes,MF_STRING,107,lang==LANG_ITALIAN?L"Sorpresa":lang==LANG_FRENCH?L"Surprise":lang==LANG_SPANISH?L"Sorpresa":L"Surprise");
+AppendMenuW(scenes,MF_STRING,108,lang==LANG_ITALIAN?L"Bagnetto":lang==LANG_FRENCH?L"Bain":lang==LANG_SPANISH?L"Baño":L"Bath");
+AppendMenuW(scenes,MF_STRING,109,lang==LANG_ITALIAN?L"Capriola":lang==LANG_FRENCH?L"Roulade":lang==LANG_SPANISH?L"Voltereta":L"Roll");
+AppendMenuW(scenes,MF_STRING,110,lang==LANG_ITALIAN?L"Guarda giù":lang==LANG_FRENCH?L"Regarder en bas":lang==LANG_SPANISH?L"Mirar abajo":L"Look down");
+AppendMenuW(scenes,MF_STRING,111,lang==LANG_ITALIAN?L"Corsa":lang==LANG_FRENCH?L"Course":lang==LANG_SPANISH?L"Carrera":L"Run");
+AppendMenuW(scenes,MF_STRING,112,lang==LANG_ITALIAN?L"Saltelli":lang==LANG_FRENCH?L"Petits sauts":lang==LANG_SPANISH?L"Saltitos":L"Bouncing");
+AppendMenuW(scenes,MF_STRING,113,lang==LANG_ITALIAN?L"Inseguimento lupo":lang==LANG_FRENCH?L"Poursuite du loup":lang==LANG_SPANISH?L"Persecución del lobo":L"Wolf chase");
+AppendMenuW(scenes,MF_STRING,114,lang==LANG_ITALIAN?L"Amicizia col lupo":lang==LANG_FRENCH?L"Amitié avec le loup":lang==LANG_SPANISH?L"Amistad con el lobo":L"Wolf friendship");
+AppendMenuW(scenes,MF_STRING,115,lang==LANG_ITALIAN?L"Grattatina":lang==LANG_FRENCH?L"Grattage":lang==LANG_SPANISH?L"Rascarse":L"Scratch");
+AppendMenuW(scenes,MF_STRING,116,lang==LANG_ITALIAN?L"Starnuto":lang==LANG_FRENCH?L"Éternuement":lang==LANG_SPANISH?L"Estornudo":L"Sneeze");
+AppendMenuW(scenes,MF_STRING,117,lang==LANG_ITALIAN?L"Sbadiglio":lang==LANG_FRENCH?L"Bâillement":lang==LANG_SPANISH?L"Bostezo":L"Yawn");
+AppendMenuW(scenes,MF_STRING,118,lang==LANG_ITALIAN?L"Sogno":lang==LANG_FRENCH?L"Rêve":lang==LANG_SPANISH?L"Sueño":L"Dream");
+AppendMenuW(scenes,MF_STRING,119,lang==LANG_ITALIAN?L"Farfalla":lang==LANG_FRENCH?L"Papillon":lang==LANG_SPANISH?L"Mariposa":L"Butterfly");
+AppendMenuW(scenes,MF_STRING,123,lang==LANG_ITALIAN?L"Pallina":lang==LANG_FRENCH?L"Balle":lang==LANG_SPANISH?L"Pelota":L"Ball");
+AppendMenuW(scenes,MF_STRING,124,lang==LANG_ITALIAN?L"Nascondino":lang==LANG_FRENCH?L"Cache-cache":lang==LANG_SPANISH?L"Escondite":L"Hide and seek");
+AppendMenuW(scenes,MF_STRING,125,lang==LANG_ITALIAN?L"Pulizia":lang==LANG_FRENCH?L"Nettoyage":lang==LANG_SPANISH?L"Limpieza":L"Wash");
+AppendMenuW(scenes,MF_STRING,126,lang==LANG_ITALIAN?L"Affetto":lang==LANG_FRENCH?L"Affection":lang==LANG_SPANISH?L"Cariño":L"Affection");
+AppendMenuW(scenes,MF_STRING,127,lang==LANG_ITALIAN?L"Festa":lang==LANG_FRENCH?L"Fête":lang==LANG_SPANISH?L"Fiesta":L"Celebration");
+AppendMenuW(scenes,MF_STRING,128,lang==LANG_ITALIAN?L"Luna":lang==LANG_FRENCH?L"Lune":lang==LANG_SPANISH?L"Luna":L"Moon");
+AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(scenes),lang==LANG_ITALIAN?L"Teatrini":lang==LANG_FRENCH?L"Scènes":lang==LANG_SPANISH?L"Escenas":L"Scenes");}SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused)Silence();}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk();if(cmd>=100&&cmd<=128)StartSheepScene(unsigned(cmd-100)); }return 0;
     case WM_DESTROY:Silence();if(speech){speech->Release();speech=nullptr;}KillTimer(h,1);Shell_NotifyIconW(NIM_DELETE,&tray);overlay=nullptr;return 0;
   }
   return DefWindowProcW(h,msg,wp,lp);
