@@ -70,6 +70,8 @@ inline unsigned sheepFrame=0;
 inline double sheepFacing=1.0;
 inline int sheepLastRoutine=-1,sheepClimbY=0,sheepClimbX=0;
 inline unsigned sheepClimbTicks=0;
+inline bool sheepDescending=false;
+inline RECT sheepEdgeRect{};
 inline HWND sheepClimbWindow=nullptr;
 inline ULONGLONG sheepDragTime=0;
 inline POINT down{};
@@ -96,7 +98,19 @@ inline BOOL CALLBACK FindSheepClimb(HWND h,LPARAM data){
   auto* work=reinterpret_cast<RECT*>(data);int target=r.top-87;if(target<work->top||y-target<24||y-target>220||r.top>=y+87)return TRUE;
   int edge=dir>0?r.left:r.right;int gap=dir>0?edge-(x+70):(x+28)-edge;
   if(gap<0||gap>12)return TRUE;
-  sheepClimbWindow=h;sheepClimbY=target;sheepClimbX=dir>0?r.left+4:r.right-size-4;return FALSE;
+  sheepDescending=false;sheepEdgeRect=r;sheepClimbWindow=h;sheepClimbY=target;sheepClimbX=dir>0?r.left+4:r.right-size-4;return FALSE;
+}
+inline BOOL CALLBACK FindSheepDescent(HWND h,LPARAM data){
+  if(h==overlay||!IsWindowVisible(h)||IsIconic(h)||GetWindow(h,GW_OWNER)||(GetWindowLongPtr(h,GWL_EXSTYLE)&WS_EX_TOOLWINDOW))return TRUE;
+  RECT r{};if(!GetWindowRect(h,&r)||r.right-r.left<150||r.bottom-r.top<100||std::abs(y-(r.top-87))>8)return TRUE;
+  auto* work=reinterpret_cast<RECT*>(data);
+  int center=x+48,edge=dir>0?r.right:r.left;
+  if(std::abs(center-edge)>12)return TRUE;
+  int target=(std::min)(int(work->bottom)-87,(std::min)(y+180,int(r.bottom)-87));
+  if(target-y<24)return TRUE;
+  sheepDescending=true;sheepEdgeRect=r;sheepClimbWindow=h;sheepClimbY=target;
+  sheepClimbX=std::clamp(dir>0?r.right+2:r.left-size-2,int(work->left),(std::max)(int(work->left),int(work->right)-size));
+  return FALSE;
 }
 inline int footOffset(){return custom?90:87;}
 inline COLORREF skin{},hair{},outfit{};
@@ -175,7 +189,7 @@ inline void Draw(HWND h) {
     if(sheepPose){
       if(landingTicks&&!jumping){int q=(std::min)(10,int(landingTicks)),s= sheepHardLanding?24:10;b+=(87-b)*s*q/1000;d+=(87-d)*s*q/1000;}
       {double turn=(std::max)(.15,std::abs(sheepFacing));a=48+int((a-48)*turn);c=48+int((c-48)*turn);}
-      if(sheepClimbTicks){int dy=(a-48)*35/57;b+=dy;d+=dy;}
+      if(sheepClimbTicks){int dy=(a-48)*(sheepDescending?-35:35)/57;b+=dy;d+=dy;}
       if(dragging||jumping){int tilt=dragging?-12:vy<0?-10:10;int dy=(a-48)*tilt/57;b+=dy;d+=dy;}
       if(restTicks&&routine==32){int dy=int(std::sin((150-int(restTicks))*3.1415927/150)*19);b-=dy;d-=dy;}
       if(restTicks&&routine==12){int dy=int(std::abs(std::sin(restTicks*.22))*9);b-=dy;d-=dy;}
@@ -350,8 +364,8 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         fr.right>=mi.rcMonitor.right && fr.bottom>=mi.rcMonitor.bottom;
       ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen)Silence();wasFullscreen=full;if(full||paused)return 0;
       if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;}
-      if(custom){sheepClimbTicks=0;sheepClimbWindow=nullptr;}
-      if(!custom&&sheepClimbTicks){RECT r{};if(!IsWindow(sheepClimbWindow)||!IsWindowVisible(sheepClimbWindow)||IsIconic(sheepClimbWindow)||!GetWindowRect(sheepClimbWindow,&r)||r.top-87!=sheepClimbY){sheepClimbTicks=0;sheepClimbWindow=nullptr;jumping=true;dropped=true;vy=0;}else{y=(std::max)(sheepClimbY,y-4);phase+=.5;if(y==sheepClimbY){x=std::clamp(sheepClimbX,int(work.left),(std::max)(int(work.left),int(work.right)-size));ground=y;sheepClimbTicks=0;sheepClimbWindow=nullptr;restTicks=20;routine=27;}else if(!--sheepClimbTicks){sheepClimbWindow=nullptr;jumping=true;dropped=true;vy=0;}SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;}}
+      if(custom){sheepClimbTicks=0;sheepClimbWindow=nullptr;sheepDescending=false;}
+      if(!custom&&sheepClimbTicks){RECT r{};if(!IsWindow(sheepClimbWindow)||!IsWindowVisible(sheepClimbWindow)||IsIconic(sheepClimbWindow)||!GetWindowRect(sheepClimbWindow,&r)||!EqualRect(&r,&sheepEdgeRect)){sheepClimbTicks=0;sheepClimbWindow=nullptr;jumping=true;dropped=true;vy=0;}else{if(sheepDescending){y=(std::min)(sheepClimbY,y+4);x=sheepClimbX;}else y=(std::max)(sheepClimbY,y-4);phase+=.5;if(y==sheepClimbY){x=std::clamp(sheepClimbX,int(work.left),(std::max)(int(work.left),int(work.right)-size));ground=y;sheepClimbTicks=0;sheepClimbWindow=nullptr;if(sheepDescending){sheepDescending=false;jumping=true;dropped=true;vy=0;}else{restTicks=20;routine=27;}}else if(!--sheepClimbTicks){sheepClimbWindow=nullptr;jumping=true;dropped=true;vy=0;}SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;}}
       if(splash)--splash;
       if(landingTicks)--landingTicks;
       if(propTicks&&!--propTicks)ClearProp();
@@ -363,7 +377,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         if(!custom&&restTicks==0&&(routine==1||routine==2||routine==4)){SpawnProp(work);if(prop){jumping=true;vy=routine==4?-8:-21;}else routine=0;}
       }else if(!custom&&jumping&&dropped){x+=sheepThrowX;sheepThrowX=sheepThrowX*94/100;}else{x+=dir*(jumping&&prop?8:routine%3==2?4:2);}
       if(x>=work.right-size){x=work.right-size;dir=-1;}if(x<=work.left){x=work.left;dir=1;}
-      if(!custom&&!jumping&&!restTicks&&!prop&&ticks%3==0&&sheepFrame%120<12){sheepClimbWindow=nullptr;EnumWindows(FindSheepClimb,reinterpret_cast<LPARAM>(&work));if(sheepClimbWindow){sheepClimbTicks=65;return 0;}}
+      if(!custom&&!jumping&&!restTicks&&!prop&&ticks%3==0&&sheepFrame%120<12){sheepClimbWindow=nullptr;if(sheepFrame%240<12)EnumWindows(FindSheepDescent,reinterpret_cast<LPARAM>(&work));if(!sheepClimbWindow)EnumWindows(FindSheepClimb,reinterpret_cast<LPARAM>(&work));if(sheepClimbWindow){sheepClimbTicks=65;return 0;}}
       // Refresh surface candidates at 10 Hz rather than enumerating every frame.
       // Refresh immediately while falling or jumping to preserve landing detection.
       if(ticks%3==0||jumping||y!=ground||ground<work.top||ground>work.bottom-footOffset()){
@@ -375,7 +389,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(!restTicks||routine%3==1||splash||routine>=11)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
     case WM_SETCURSOR:if(LOWORD(lp)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_HAND));return TRUE;}break;
-    case WM_LBUTTONDOWN:sheepClimbTicks=0;sheepClimbWindow=nullptr;ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;sheepThrowX=0;sheepDragX=0;sheepDragY=0;sheepDragTime=GetTickCount64();SetCapture(h);Draw(h);return 0;
+    case WM_LBUTTONDOWN:sheepDescending=false;sheepClimbTicks=0;sheepClimbWindow=nullptr;ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;sheepThrowX=0;sheepDragX=0;sheepDragY=0;sheepDragTime=GetTickCount64();SetCapture(h);Draw(h);return 0;
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;if(!custom){auto now=GetTickCount64();int dt=int((std::max)(8ULL,(std::min)(120ULL,now-sheepDragTime)));sheepDragX=(p.x-last.x)*40/dt;sheepDragY=(p.y-last.y)*40/dt;sheepDragTime=now;}x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);if(!custom)Draw(h);}return 0;
     case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(moved&&!custom&&GetTickCount64()-sheepDragTime<120){sheepThrowX=std::clamp(sheepDragX,-23,23);vy=std::clamp(sheepDragY,-21,19);}if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=kind==3?20+unsigned(rng()%3):20;restTicks=kind==3?150:65;}}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
@@ -419,7 +433,7 @@ AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(scenes),lang==LANG_ITALIAN?
 inline void Start(){
   if(overlay)return;
   WNDCLASSW wc{};wc.lpfnWndProc=Proc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"AivexusPetOverlay";wc.hCursor=LoadCursor(nullptr,IDC_HAND);RegisterClassW(&wc);
-  RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);x=work.left;y=work.bottom-footOffset();paused=false;wasFullscreen=false;sheepClimbTicks=0;sheepClimbWindow=nullptr;sheepFrame=0;sheepLastRoutine=-1;restTicks=0;walkTicks=0;routine=0;wet=false;splash=0;landingTicks=0;
+  RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);x=work.left;y=work.bottom-footOffset();paused=false;wasFullscreen=false;sheepDescending=false;sheepClimbTicks=0;sheepClimbWindow=nullptr;sheepFrame=0;sheepLastRoutine=-1;restTicks=0;walkTicks=0;routine=0;wet=false;splash=0;landingTicks=0;
   overlay=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOPMOST|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,wc.lpszClassName,L"AIVEXUS Pet",WS_POPUP,x,y,size,size,nullptr,nullptr,wc.hInstance,nullptr);
   if(!overlay)return;
   SetLayeredWindowAttributes(overlay,RGB(255,0,255),0,LWA_COLORKEY);

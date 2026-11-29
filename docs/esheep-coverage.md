@@ -32,3 +32,6 @@ Run begin/end now have a bounded speed ramp; soft/hard drops have distinct squas
 
 ## CI repair and pose refinement
 Beta 89 failed analysis on seven lint diagnostics: two asynchronous BuildContext uses and five unbraced loops. Corrected all seven. Added progressive turn width, sleep entry/wake and breathing, and differentiated bath shake on Android. Windows uses progressive turn width and sleep breathing. Vertical descent and crossing remain outstanding; no claim of complete eSheep parity. CI must verify the corrections.
+
+## Windows vertical descent
+Added bounded descent along a visible window edge, downward pose, rectangle-change cancellation, and gravity recovery. The existing climb now checks the entire target rectangle instead of just its top. Windows only; Android remains screen-relative. Crossing through a window and exact upstream frame variants are still outstanding. Beta 90 CI and release assets confirmed before this change. New descent requires CI and device tests.
