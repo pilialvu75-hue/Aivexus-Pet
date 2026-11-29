@@ -1,0 +1,2 @@
+# First expanded animal catalog
+14 additional selectable original procedural animal designs in Flutter and both native overlays. Existing enum indices preserved. Geometry and gait are shared in concept, with identical coordinate tables. These are first-pass silhouettes, not finished storybook illustrations or species-specific physics. Audio postponed by owner request; existing sound behavior unchanged. Multi-character interaction, anime art, flight, crawling, species-specific routines and performance measurements remain pending.

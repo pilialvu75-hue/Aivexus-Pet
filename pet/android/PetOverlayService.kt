@@ -15,6 +15,22 @@ import android.view.*
 import kotlin.math.*
 
 class PetOverlayService : Service() {
+    private val animalShapes = arrayOf(
+        arrayOf(intArrayOf(2,49,32,14,0,1),intArrayOf(28,70,8,17,2,-1),intArrayOf(40,70,8,17,2,1),intArrayOf(59,70,8,17,2,-1),intArrayOf(70,70,8,17,2,1),intArrayOf(23,44,55,33,0,0),intArrayOf(58,25,24,36,0,0),intArrayOf(67,39,28,17,1,0),intArrayOf(88,40,7,7,2,0),intArrayOf(57,15,12,22,0,0),intArrayOf(71,13,11,23,0,0),intArrayOf(73,35,5,6,2,0),intArrayOf(74,36,1,1,1,0)),
+        arrayOf(intArrayOf(3,30,12,40,0,1),intArrayOf(28,70,8,17,2,-1),intArrayOf(42,70,8,17,2,1),intArrayOf(58,70,8,17,2,-1),intArrayOf(70,70,8,17,2,1),intArrayOf(22,46,55,31,0,0),intArrayOf(57,24,33,35,0,0),intArrayOf(57,15,12,23,0,0),intArrayOf(77,14,12,22,0,0),intArrayOf(69,43,17,12,1,0),intArrayOf(76,34,5,6,2,0),intArrayOf(77,35,1,1,1,0),intArrayOf(84,43,4,4,2,0)),
+        arrayOf(intArrayOf(2,40,26,12,0,1),intArrayOf(25,70,8,17,2,-1),intArrayOf(40,70,8,17,2,1),intArrayOf(59,70,8,17,2,-1),intArrayOf(71,70,8,17,2,1),intArrayOf(21,46,54,32,0,0),intArrayOf(57,24,30,37,0,0),intArrayOf(52,25,13,28,2,0),intArrayOf(76,41,20,16,1,0),intArrayOf(89,42,6,7,2,0),intArrayOf(74,34,5,6,2,0),intArrayOf(75,35,1,1,1,0)),
+        arrayOf(intArrayOf(20,36,8,23,2,1),intArrayOf(20,61,8,25,2,-1),intArrayOf(32,32,8,23,2,1),intArrayOf(32,61,8,25,2,-1),intArrayOf(51,36,8,23,2,1),intArrayOf(51,61,8,25,2,-1),intArrayOf(63,32,8,23,2,1),intArrayOf(63,61,8,25,2,-1),intArrayOf(19,43,47,33,0,0),intArrayOf(55,43,25,26,0,0),intArrayOf(72,49,5,6,2,0),intArrayOf(73,50,1,1,1,0),intArrayOf(62,49,5,6,2,0),intArrayOf(63,50,1,1,1,0)),
+        arrayOf(intArrayOf(13,17,33,41,0,2),intArrayOf(50,17,33,41,0,-2),intArrayOf(18,49,28,27,3,2),intArrayOf(50,49,28,27,3,-2),intArrayOf(28,30,11,14,1,2),intArrayOf(57,30,11,14,1,-2),intArrayOf(43,27,10,49,2,0),intArrayOf(40,18,4,14,2,0),intArrayOf(52,18,4,14,2,0)),
+        arrayOf(intArrayOf(7,70,83,17,0,0),intArrayOf(60,48,29,30,0,0),intArrayOf(66,34,4,23,0,0),intArrayOf(83,34,4,23,0,0),intArrayOf(19,29,48,49,3,0),intArrayOf(27,37,32,32,1,0),intArrayOf(34,44,18,18,3,0),intArrayOf(65,32,5,6,2,0),intArrayOf(66,33,1,1,1,0),intArrayOf(82,32,5,6,2,0),intArrayOf(83,33,1,1,1,0)),
+        arrayOf(intArrayOf(7,62,4,16,2,1),intArrayOf(17,62,4,16,2,-1),intArrayOf(4,54,13,12,0,0),intArrayOf(14,56,9,10,0,0),intArrayOf(21,53,10,12,0,0),intArrayOf(26,49,2,9,2,0),intArrayOf(38,67,4,16,2,1),intArrayOf(48,67,4,16,2,-1),intArrayOf(35,59,13,12,0,0),intArrayOf(45,61,9,10,0,0),intArrayOf(52,58,10,12,0,0),intArrayOf(57,54,2,9,2,0),intArrayOf(69,62,4,16,2,1),intArrayOf(79,62,4,16,2,-1),intArrayOf(66,54,13,12,0,0),intArrayOf(76,56,9,10,0,0),intArrayOf(83,53,10,12,0,0),intArrayOf(88,49,2,9,2,0)),
+        arrayOf(intArrayOf(1,57,38,12,0,0),intArrayOf(31,71,8,17,2,-1),intArrayOf(42,71,8,17,2,1),intArrayOf(62,71,8,17,2,-1),intArrayOf(73,71,8,17,2,1),intArrayOf(20,47,52,29,0,0),intArrayOf(58,39,35,27,0,0),intArrayOf(70,53,24,13,1,0),intArrayOf(61,35,12,12,0,0),intArrayOf(66,38,5,6,2,0),intArrayOf(67,39,1,1,1,0),intArrayOf(30,43,5,8,2,0),intArrayOf(37,43,5,8,2,0),intArrayOf(44,43,5,8,2,0),intArrayOf(51,43,5,8,2,0),intArrayOf(58,43,5,8,2,0)),
+        arrayOf(intArrayOf(25,31,5,21,2,1),intArrayOf(25,66,5,19,2,-1),intArrayOf(42,31,5,21,2,1),intArrayOf(42,66,5,19,2,-1),intArrayOf(59,31,5,21,2,1),intArrayOf(59,66,5,19,2,-1),intArrayOf(17,35,51,42,0,0),intArrayOf(56,44,23,22,2,0),intArrayOf(72,23,3,28,2,0),intArrayOf(80,27,3,25,2,0),intArrayOf(39,39,3,32,2,0),intArrayOf(71,48,5,6,2,0),intArrayOf(72,49,1,1,1,0)),
+        arrayOf(intArrayOf(4,51,31,17,0,1),intArrayOf(33,70,8,17,2,-1),intArrayOf(57,70,8,17,2,1),intArrayOf(26,43,44,39,0,0),intArrayOf(29,23,23,34,3,2),intArrayOf(52,23,23,34,3,-2),intArrayOf(56,17,32,37,0,0),intArrayOf(59,9,8,17,3,0),intArrayOf(76,9,8,17,3,0),intArrayOf(71,37,22,16,1,0),intArrayOf(76,27,5,6,2,0),intArrayOf(77,28,1,1,1,0)),
+        arrayOf(intArrayOf(4,44,30,30,0,0),intArrayOf(9,49,18,18,1,0),intArrayOf(13,53,10,10,0,0),intArrayOf(32,70,8,17,2,-1),intArrayOf(45,70,8,17,2,1),intArrayOf(59,70,8,17,2,-1),intArrayOf(70,70,8,17,2,1),intArrayOf(27,43,46,30,0,0),intArrayOf(61,30,27,31,0,0),intArrayOf(72,34,13,13,1,0),intArrayOf(77,37,5,6,2,0),intArrayOf(78,38,1,1,1,0)),
+        arrayOf(intArrayOf(29,30,40,54,0,0),intArrayOf(36,45,27,36,1,0),intArrayOf(30,14,38,35,0,0),intArrayOf(38,23,22,20,1,0),intArrayOf(52,27,5,6,2,0),intArrayOf(53,28,1,1,1,0),intArrayOf(60,33,15,8,3,0),intArrayOf(20,46,13,31,0,1),intArrayOf(65,46,13,31,0,-1),intArrayOf(31,80,15,8,3,0),intArrayOf(51,80,15,8,3,0)),
+        arrayOf(intArrayOf(4,14,31,59,0,1),intArrayOf(15,22,17,36,3,0),intArrayOf(30,45,42,39,0,0),intArrayOf(52,25,30,35,0,0),intArrayOf(51,15,12,21,0,0),intArrayOf(70,14,10,21,0,0),intArrayOf(57,44,20,12,1,0),intArrayOf(72,34,5,6,2,0),intArrayOf(73,35,1,1,1,0),intArrayOf(38,77,18,10,2,0),intArrayOf(61,77,18,10,2,0)),
+        arrayOf(intArrayOf(24,43,53,40,0,0),intArrayOf(30,22,45,37,0,0),intArrayOf(28,14,15,18,0,0),intArrayOf(62,14,15,18,0,0),intArrayOf(37,44,30,26,1,0),intArrayOf(45,34,5,6,2,0),intArrayOf(46,35,1,1,1,0),intArrayOf(62,34,5,6,2,0),intArrayOf(63,35,1,1,1,0),intArrayOf(53,45,5,4,2,0),intArrayOf(32,77,15,10,1,1),intArrayOf(59,77,15,10,1,-1))
+    )
     private val handler = Handler(Looper.getMainLooper())
     private var window: WindowManager? = null
     private var pet: View? = null
@@ -251,7 +267,7 @@ class PetOverlayService : Service() {
         faceWidth=(intent?.getIntExtra("faceWidth",16) ?: 16).coerceIn(13,20)
         eyeSpacing=(intent?.getIntExtra("eyeSpacing",9) ?: 9).coerceIn(7,12)
         hairLength=(intent?.getIntExtra("hairLength",0) ?: 0).coerceIn(0,2)
-        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,2)
+        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,16)
         portrait?.recycle();portrait=null
         val pixels=intent?.getIntArrayExtra("portrait")
         if(pixels!=null && pixels.size==144 && pixels.all{it in 0..0xffffff}){
@@ -281,6 +297,15 @@ class PetOverlayService : Service() {
                     fun limb(x:Float,y:Float,angle:Float,length:Float,color:Int) {
                         canvas.save();canvas.translate(x,y);canvas.rotate(angle)
                         paint.color=color;canvas.drawRoundRect(-4f,0f,4f,length,4f,4f,paint);canvas.restore()
+                    }
+                    if(kind>=3){
+                        val colors=intArrayOf(hair,Color.rgb(255,236,213),Color.rgb(53,43,53),outfit)
+                        for(part in animalShapes[kind-3]){
+                            val dy=if(restTicks>0&&routine==0)0f else sin(phase)*part[5]*2f
+                            paint.color=colors[part[4]]
+                            canvas.drawOval(part[0].toFloat(),part[1]+dy,(part[0]+part[2]).toFloat(),part[1]+part[3]+dy,paint)
+                        }
+                        canvas.restore();return
                     }
                     if(kind==1){
                         val cream=Color.rgb(255,236,213);val dark=Color.rgb(86,51,34)
