@@ -71,6 +71,10 @@ inline double sheepFacing=1.0;
 inline int sheepLastRoutine=-1,sheepClimbY=0,sheepClimbX=0;
 inline unsigned sheepClimbTicks=0;
 inline bool sheepDescending=false;
+inline unsigned sheepCrossTicks=0;
+inline HWND sheepCrossWindow=nullptr;
+inline RECT sheepCrossRect{};
+inline int sheepCrossDirection=1;
 inline RECT sheepEdgeRect{};
 inline HWND sheepClimbWindow=nullptr;
 inline ULONGLONG sheepDragTime=0;
@@ -112,7 +116,18 @@ inline BOOL CALLBACK FindSheepDescent(HWND h,LPARAM data){
   sheepClimbX=std::clamp(dir>0?r.right+2:r.left-size-2,int(work->left),(std::max)(int(work->left),int(work->right)-size));
   return FALSE;
 }
+// A purely visual pass-through gag; never changes the target application's window.
+inline BOOL CALLBACK FindSheepCross(HWND h,LPARAM data){
+  if(h==overlay||!IsWindowVisible(h)||IsIconic(h)||GetWindow(h,GW_OWNER)||(GetWindowLongPtr(h,GWL_EXSTYLE)&WS_EX_TOOLWINDOW))return TRUE;
+  RECT r{};if(!GetWindowRect(h,&r)||r.right-r.left<150||r.bottom-r.top<100)return TRUE;
+  const auto* work=reinterpret_cast<RECT*>(data);
+  const int feet=y+87,edge=dir>0?r.left:r.right;
+  if(feet<r.top+24||feet>r.bottom||std::abs(x+48-edge)>10)return TRUE;
+  if(x+dir*56<work->left||x+dir*56+size>work->right)return TRUE;
+  sheepCrossWindow=h;sheepCrossRect=r;sheepCrossDirection=dir;return FALSE;
+}
 inline int footOffset(){return custom?90:87;}
+inline void ResetSheepCross(){sheepCrossTicks=0;sheepCrossWindow=nullptr;if(overlay)SetLayeredWindowAttributes(overlay,RGB(255,0,255),255,LWA_COLORKEY|LWA_ALPHA);}
 inline COLORREF skin{},hair{},outfit{};
 inline unsigned style=0;
 inline int faceWidth=16,eyeSpacing=9,hairLength=0,kind=0;
@@ -128,7 +143,7 @@ inline bool EffectsEnabled(){
 }
 inline void PlayPetEffect(bool ambient=false){if(!EffectsEnabled())return;if(custom)MessageBeep(MB_OK);else PlaySoundW(MAKEINTRESOURCEW(ambient?702:701),GetModuleHandleW(nullptr),SND_RESOURCE|SND_ASYNC|SND_NODEFAULT);}
 inline void ClearProp(){if(prop){DestroyWindow(prop);prop=nullptr;}propTicks=0;}
-inline void StartSheepScene(unsigned id){if(custom||!(id<=19||(id>=23&&id<=33)))return;ClearProp();sheepClimbTicks=0;sheepClimbWindow=nullptr;dragging=false;jumping=false;dropped=false;vy=0;sheepThrowX=0;wet=false;splash=0;landingTicks=0;routine=id;restTicks=id==0?100:id==3||id==8?90:id>=13?150:id>=5?65:45;walkTicks=0;paused=false;if(id==3)PlayPetEffect(true);}
+inline void StartSheepScene(unsigned id){if(custom||!(id<=19||(id>=23&&id<=33)))return;ResetSheepCross();ClearProp();sheepClimbTicks=0;sheepClimbWindow=nullptr;dragging=false;jumping=false;dropped=false;vy=0;sheepThrowX=0;wet=false;splash=0;landingTicks=0;routine=id;restTicks=id==0?100:id==3||id==8?90:id>=13?150:id>=5?65:45;walkTicks=0;paused=false;if(id==3)PlayPetEffect(true);}
 inline void Silence(){
   PlaySoundW(nullptr,nullptr,0);
   ClearProp();
@@ -362,9 +377,10 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       bool full=fg && fg!=GetShellWindow() && GetWindowRect(fg,&fr) &&
         fr.left<=mi.rcMonitor.left && fr.top<=mi.rcMonitor.top &&
         fr.right>=mi.rcMonitor.right && fr.bottom>=mi.rcMonitor.bottom;
-      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen)Silence();wasFullscreen=full;if(full||paused)return 0;
+      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen){ResetSheepCross();Silence();}wasFullscreen=full;if(full||paused)return 0;
       if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;}
-      if(custom){sheepClimbTicks=0;sheepClimbWindow=nullptr;sheepDescending=false;}
+      if(custom){sheepClimbTicks=0;sheepClimbWindow=nullptr;sheepDescending=false;if(sheepCrossTicks)ResetSheepCross();}
+      if(!custom&&sheepCrossTicks){RECT r{};if(!IsWindow(sheepCrossWindow)||!IsWindowVisible(sheepCrossWindow)||IsIconic(sheepCrossWindow)||!GetWindowRect(sheepCrossWindow,&r)||!EqualRect(&r,&sheepCrossRect)){ResetSheepCross();}else{const unsigned elapsed=28-sheepCrossTicks;const int alpha=elapsed<14?255-int(elapsed)*17:17+int(elapsed-14)*17;x=std::clamp(x+sheepCrossDirection*2,int(work.left),(std::max)(int(work.left),int(work.right)-size));phase+=.3;SetLayeredWindowAttributes(h,RGB(255,0,255),BYTE(std::clamp(alpha,17,255)),LWA_COLORKEY|LWA_ALPHA);if(!--sheepCrossTicks)ResetSheepCross();SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;}}
       if(!custom&&sheepClimbTicks){RECT r{};if(!IsWindow(sheepClimbWindow)||!IsWindowVisible(sheepClimbWindow)||IsIconic(sheepClimbWindow)||!GetWindowRect(sheepClimbWindow,&r)||!EqualRect(&r,&sheepEdgeRect)){sheepClimbTicks=0;sheepClimbWindow=nullptr;jumping=true;dropped=true;vy=0;}else{if(sheepDescending){y=(std::min)(sheepClimbY,y+4);x=sheepClimbX;}else y=(std::max)(sheepClimbY,y-4);phase+=.5;if(y==sheepClimbY){x=std::clamp(sheepClimbX,int(work.left),(std::max)(int(work.left),int(work.right)-size));ground=y;sheepClimbTicks=0;sheepClimbWindow=nullptr;if(sheepDescending){sheepDescending=false;jumping=true;dropped=true;vy=0;}else{restTicks=20;routine=27;}}else if(!--sheepClimbTicks){sheepClimbWindow=nullptr;jumping=true;dropped=true;vy=0;}SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;}}
       if(splash)--splash;
       if(landingTicks)--landingTicks;
@@ -378,6 +394,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       }else if(!custom&&jumping&&dropped){x+=sheepThrowX;sheepThrowX=sheepThrowX*94/100;}else{x+=dir*(jumping&&prop?8:routine%3==2?4:2);}
       if(x>=work.right-size){x=work.right-size;dir=-1;}if(x<=work.left){x=work.left;dir=1;}
       if(!custom&&!jumping&&!restTicks&&!prop&&ticks%3==0&&sheepFrame%120<12){sheepClimbWindow=nullptr;if(sheepFrame%240<12)EnumWindows(FindSheepDescent,reinterpret_cast<LPARAM>(&work));if(!sheepClimbWindow)EnumWindows(FindSheepClimb,reinterpret_cast<LPARAM>(&work));if(sheepClimbWindow){sheepClimbTicks=65;return 0;}}
+      if(!custom&&!jumping&&!restTicks&&!prop&&ticks%3==0&&sheepFrame%360<12){sheepCrossWindow=nullptr;EnumWindows(FindSheepCross,reinterpret_cast<LPARAM>(&work));if(sheepCrossWindow){sheepCrossTicks=28;return 0;}}
       // Refresh surface candidates at 10 Hz rather than enumerating every frame.
       // Refresh immediately while falling or jumping to preserve landing detection.
       if(ticks%3==0||jumping||y!=ground||ground<work.top||ground>work.bottom-footOffset()){
@@ -389,7 +406,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(!restTicks||routine%3==1||splash||routine>=11)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
     case WM_SETCURSOR:if(LOWORD(lp)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_HAND));return TRUE;}break;
-    case WM_LBUTTONDOWN:sheepDescending=false;sheepClimbTicks=0;sheepClimbWindow=nullptr;ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;sheepThrowX=0;sheepDragX=0;sheepDragY=0;sheepDragTime=GetTickCount64();SetCapture(h);Draw(h);return 0;
+    case WM_LBUTTONDOWN:ResetSheepCross();sheepDescending=false;sheepClimbTicks=0;sheepClimbWindow=nullptr;ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;sheepThrowX=0;sheepDragX=0;sheepDragY=0;sheepDragTime=GetTickCount64();SetCapture(h);Draw(h);return 0;
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;if(!custom){auto now=GetTickCount64();int dt=int((std::max)(8ULL,(std::min)(120ULL,now-sheepDragTime)));sheepDragX=(p.x-last.x)*40/dt;sheepDragY=(p.y-last.y)*40/dt;sheepDragTime=now;}x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);if(!custom)Draw(h);}return 0;
     case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(moved&&!custom&&GetTickCount64()-sheepDragTime<120){sheepThrowX=std::clamp(sheepDragX,-23,23);vy=std::clamp(sheepDragY,-21,19);}if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=kind==3?20+unsigned(rng()%3):20;restTicks=kind==3?150:65;}}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
@@ -425,8 +442,8 @@ AppendMenuW(scenes,MF_STRING,130,lang==LANG_ITALIAN?L"Bisognino":lang==LANG_FREN
 AppendMenuW(scenes,MF_STRING,131,lang==LANG_ITALIAN?L"Rimbalzo e capriola":lang==LANG_FRENCH?L"Rebond et roulade":lang==LANG_SPANISH?L"Rebote y voltereta":L"Bounce and flip");
 AppendMenuW(scenes,MF_STRING,132,lang==LANG_ITALIAN?L"Salto dal bordo":lang==LANG_FRENCH?L"Saut du bord":lang==LANG_SPANISH?L"Salto del borde":L"Edge jump");
 AppendMenuW(scenes,MF_STRING,133,lang==LANG_ITALIAN?L"Incontro con un'altra pecora":lang==LANG_FRENCH?L"Rencontre d'un mouton":lang==LANG_SPANISH?L"Encuentro con otra oveja":L"Meet another sheep");
-AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(scenes),lang==LANG_ITALIAN?L"Teatrini":lang==LANG_FRENCH?L"Scènes":lang==LANG_SPANISH?L"Escenas":L"Scenes");}SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused)Silence();}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk();if(cmd>=100&&cmd<=133)StartSheepScene(unsigned(cmd-100)); }return 0;
-    case WM_DESTROY:Silence();if(speech){speech->Release();speech=nullptr;}KillTimer(h,1);Shell_NotifyIconW(NIM_DELETE,&tray);overlay=nullptr;return 0;
+AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(scenes),lang==LANG_ITALIAN?L"Teatrini":lang==LANG_FRENCH?L"Scènes":lang==LANG_SPANISH?L"Escenas":L"Scenes");}SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused){ResetSheepCross();Silence();}}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk();if(cmd>=100&&cmd<=133)StartSheepScene(unsigned(cmd-100)); }return 0;
+    case WM_DESTROY:ResetSheepCross();Silence();if(speech){speech->Release();speech=nullptr;}KillTimer(h,1);Shell_NotifyIconW(NIM_DELETE,&tray);overlay=nullptr;return 0;
   }
   return DefWindowProcW(h,msg,wp,lp);
 }

@@ -35,3 +35,6 @@ Beta 89 failed analysis on seven lint diagnostics: two asynchronous BuildContext
 
 ## Windows vertical descent
 Added bounded descent along a visible window edge, downward pose, rectangle-change cancellation, and gravity recovery. The existing climb now checks the entire target rectangle instead of just its top. Windows only; Android remains screen-relative. Crossing through a window and exact upstream frame variants are still outstanding. Beta 90 CI and release assets confirmed before this change. New descent requires CI and device tests.
+
+## Window pass-through visual gag
+Added a short fade-out/fade-in crossing at an eligible visible window edge on Windows. The overlay moves 56 px during the gag and restores full opacity on completion, drag, pause, fullscreen, character change or invalid target. It only reads rectangle geometry; it does not enter, manipulate or inspect the other application. This is a visual approximation of upstream sequence 57, not a literal passage behind window contents. Android has no equivalent foreign-window geometry access. Beta 91 was still running when this commit was made; CI and physical tests remain required.
