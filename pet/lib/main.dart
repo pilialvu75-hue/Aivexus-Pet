@@ -341,13 +341,14 @@ class SheepPainter extends CustomPainter {
     };
     final clip = clips[state]!;
     final frame = clip.frameAt(phase);
-    final step=sleeping?0.0:sin(frame * 2 * pi / clip.frames)*5;
+    final cycle=frame * 2 * pi / clip.frames;
     final bounds = calculateMotionBounds(geometry:const Size(96,96),anchor:const Offset(48,96),carrier:size,padding:0);
     canvas.save();
     canvas.translate(bounds.left,bounds.top);
     canvas.scale(bounds.width/96,bounds.height/96);
     final t=scene==null?0.0:(elapsed/sceneDuration(scene!)).clamp(0.0,1.0).toDouble();
     final beat=sin(t*pi*8);
+    final gait=scene==null?1.0:scene==11||scene==12||scene==15?min(1.0,min(t*8,(1-t)*8)):0.0;
     final water=Paint()..color=const Color(0xff64b9dd);
     final green=Paint()..color=const Color(0xff6ba350);
     final gold=Paint()..color=const Color(0xffe6ae42);
@@ -377,7 +378,7 @@ class SheepPainter extends CustomPainter {
     canvas.drawOval(Rect.fromLTWH(3,43+sin(phase/125)*2,15,12),wool);
     for (var i=0;i<4;i++) {
       final x=22.0+i*13;
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x,60,8,22+(i.isEven?step:-step)),const Radius.circular(4)),dark);
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x,60,8,22+(sleeping?0.0:sin(cycle+i*pi/2)*5*gait)),const Radius.circular(4)),dark);
     }
     for(final p in const [Offset(22,48),Offset(39,36),Offset(58,38),Offset(66,51),Offset(40,56),Offset(23,58)]) {
       canvas.drawCircle(p,19,shadow);
@@ -391,7 +392,8 @@ class SheepPainter extends CustomPainter {
       for(var y=28.0;y<72;y+=5){for(var x=14.0;x<70;x+=6){if((Offset(x,y)-const Offset(42,49)).distance<24)canvas.drawArc(Rect.fromLTWH(x,y,5,4),0,pi,false,stitch);}}
     }
     if(scene==4&&t>.6||scene==25&&t<.45){final mud=Paint()..color=const Color(0xff886e57);for(var i=0;i<5;i++){oval(15+i*11.0,45+i%2*10.0,7,6,mud);}}
-    final dip=scene==10?9.0:scene==3||scene==5||scene==6?beat.abs()*10:0.0;
+    final ease=min(1.0,min(t*8,(1-t)*8));
+    final dip=(scene==10?9.0:scene==3||scene==5||scene==6?beat.abs()*10:0.0)*ease;
     canvas.save();canvas.translate(0,dip);
     canvas.drawOval(const Rect.fromLTWH(60,40,30,34),dark);
     canvas.drawOval(const Rect.fromLTWH(55,36,19,9),dark);

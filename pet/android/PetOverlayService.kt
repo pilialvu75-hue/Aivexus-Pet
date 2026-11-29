@@ -86,6 +86,8 @@ class PetOverlayService : Service() {
     private val sheepTufts=floatArrayOf(22f,48f,39f,36f,58f,38f,66f,51f,40f,56f,23f,58f)
     private var sheepFrame=0
     private var sheepFacing=1f
+    private var sheepGait=0f
+    private var sheepHeadDip=0f
     private var sheepLastRoutine=-1
     private var sheepDragTime=0L
     private var sheepDragX=0f
@@ -270,8 +272,8 @@ class PetOverlayService : Service() {
 
                     if (p.y >= floorY && verticalSpeed >= 0) { p.y = floorY; jumping = false; sheepHardLanding=!custom&&verticalSpeed>size*.22f;verticalSpeed = 0f;if(dropped){dropped=false;sheepThrowX=0f;if(!custom){landingTicks=if(sheepHardLanding)40 else 16;restTicks=landingTicks;routine=7}};if(!custom&&obstacle!=null&&p.x+size*75/96>=obstacleX&&p.x+size*20/96<=obstacleX+obstacleWidth){if(puddle){wet=true;splash=32;restTicks=55;routine=3}else{landingTicks=25;restTicks=25;routine=7};clearObstacle()} }
                 }
-                if(!custom){sheepFacing+=(direction-sheepFacing)*.34f}
-                if(!custom&&jumping)phase+=.12f else if(restTicks==0||routine%3==1||splash>0||routine>=11)phase += .3f
+                if(!custom){sheepFacing+=(direction-sheepFacing)*.34f;val moving=!jumping&&(restTicks==0||routine==11||routine==12||routine==15);sheepGait+=((if(moving)1f else 0f)-sheepGait)*.22f;val target=if(restTicks>0&&routine==10)9f else if(restTicks>0&&(routine==3||routine in 5..6))abs(sin(restTicks*.22f))*12f else 0f;sheepHeadDip+=(target-sheepHeadDip)*.28f}
+                if(!custom){phase=(phase+if(jumping).12f else if(routine==11&&restTicks>0).48f else .3f*sheepGait)%6283.185f}else if(restTicks==0||routine%3==1||splash>0||routine>=11)phase += .3f
                 try { if(oldX!=p.x||oldY!=p.y)w.updateViewLayout(v,p); v.invalidate() } catch (_: IllegalArgumentException) { stopSelf(); return }
             }
             handler.postDelayed(this, if (awake && !paused && !dragging) 40 else 250)
@@ -463,7 +465,6 @@ class PetOverlayService : Service() {
                 val transition=if(restTicks>0&&routine>=15)minOf(1f,(150-restTicks).coerceAtLeast(0)/10f,restTicks/10f) else 1f
                 val bathing=restTicks>0&&(routine==8||routine==25&&restTicks<85)
                 val rolling=restTicks>0&&(routine==9||routine==31)
-                val looking=restTicks>0&&routine==10
                 if(bathing){paint.color=Color.rgb(100,185,221);canvas.drawOval(5f,76f,94f,91f,paint)}
                 canvas.save()
                 if(landingTicks>0&&!jumping){val squash=if(sheepHardLanding) .24f else .10f;val q=minOf(1f,landingTicks/10f);canvas.translate(0f,87f*squash*q);canvas.scale(1f,1f-squash*q)}
@@ -484,7 +485,7 @@ class PetOverlayService : Service() {
                 val fleeceLight=if(blackWool)Color.rgb(98,99,112) else Color.rgb(255,249,235)
                 paint.color=fleeceShadow;val tail=sin(phase)*2;canvas.drawOval(1f,43f+tail,20f,58f+tail,paint);paint.color=fleece;canvas.drawOval(3f,43f+tail,18f,55f+tail,paint)
                 paint.color=Color.rgb(69,60,72)
-                for(i in 0..3){val x=22f+i*13;canvas.drawRoundRect(x,60f,x+8,87f-(if(dragging)abs(sin(i*1.6f)*5) else if(jumping)8f else if(sleeping||restTicks>0&&routine!=11&&routine!=12&&routine!=15)0f else abs(sin(phase+i)*5)),4f,4f,paint)}
+                for(i in 0..3){val x=22f+i*13;canvas.drawRoundRect(x,60f,x+8,87f-(if(dragging)abs(sin(i*1.6f)*5) else if(jumping)8f else if(sleeping)0f else abs(sin(phase+i*1.5708f)*5)*sheepGait),4f,4f,paint)}
                 paint.color=fleeceShadow
                 for(i in 0..5){val x=sheepTufts[i*2];val y=sheepTufts[i*2+1];canvas.drawCircle(x,y,19f,paint)}
                 paint.color=fleece
@@ -498,7 +499,7 @@ class PetOverlayService : Service() {
                 if(wet||restTicks>0&&routine==25&&restTicks>=85){paint.color=Color.rgb(136,110,87);for(i in 0..4)canvas.drawOval(15f+i*11,47f+i%2*10,22f+i*11,53f+i%2*10,paint)}
                 if(splash>0){paint.color=Color.rgb(79,170,215);for(i in 0..5){val dx=9f+i*14;val dy=75f-(32-splash)*(i%3+1)/2f;canvas.drawOval(dx,dy,dx+4,dy+7,paint)}}
                 if(restTicks>0&&routine==3&&!wet){paint.color=Color.rgb(103,173,88);canvas.drawOval(72f,77f,91f,84f,paint)}
-                val headDip=if(looking)9f else if(restTicks>0&&(routine in 5..6||routine==3))abs(sin(restTicks*.22f))*12f else 0f
+                val headDip=sheepHeadDip
                 if(restTicks>0&&routine==5){paint.color=Color.rgb(79,170,215);canvas.drawOval(65f,81f,94f,87f,paint)}
                 if(restTicks>0&&routine==6){paint.color=Color.rgb(79,150,68);canvas.drawRect(79f,75f,82f,87f,paint);paint.color=Color.rgb(234,133,173);for(i in 0..4){val angle=i*1.2566f;canvas.drawCircle(80f+cos(angle)*5f,73f+sin(angle)*5f,3.8f,paint)};paint.color=Color.YELLOW;canvas.drawCircle(80f,73f,2.5f,paint)}
                 if(restTicks>0&&routine==7){paint.color=Color.rgb(230,172,46);for(i in 0..2)canvas.drawCircle(18f+i*8,18f+abs(sin(restTicks*.15f+i))*8f,3f,paint)}

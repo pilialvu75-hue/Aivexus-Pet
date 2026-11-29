@@ -21,3 +21,6 @@ Compared all 57 upstream sequence labels at pinned commit b97589d30667ef50b23ab0
 
 ## Original sheep visual refinement and CI fix
 Beta 92 Android build succeeded; Windows failed C2672 due to mixed LONG/int std::clamp arguments in descent target. Cast target to int. Added layered fleece shading, highlights, ear interiors, wool forelock, nose and eye highlights on all three renderers; Windows also adds hoof shading. Preserves 31 scene IDs and no additional dependencies. This is procedural art refinement, not final sprite artwork. Verify new CI and real-device visual quality.
+
+## Gait and head-motion continuity
+Sheep only: interpolated gait strength and head dip in native renderers, staggered four-leg phases, faster run cadence, bounded animation phase; Flutter preview uses a fade-in/out gait envelope and head-dip envelope. Preserves scene IDs and no dependencies. Beta 93 was still running at the initial check; compilation and device tests for this change are pending.
