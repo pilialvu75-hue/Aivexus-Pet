@@ -1,12 +1,12 @@
 {
-  "version": "0.1.85",
-  "versionCode": 85,
+  "version": "0.1.90",
+  "versionCode": 90,
   "channel": "stable",
   "min_supported": "0.0.0",
   "changelog": "AIVEXUS Pet preview; physical validation pending",
   "critical": false,
-  "windows_url": "https://github.com/pilialvu75-hue/Aivexus-Pet/releases/download/v0.1.0-preview.85/AIVEXUS-Pet-Windows-Setup.exe",
+  "windows_url": "https://github.com/pilialvu75-hue/Aivexus-Pet/releases/download/v0.1.0-preview.90/AIVEXUS-Pet-Windows-Setup.exe",
   "windows_file_name": "AIVEXUS-Pet-Windows-Setup.exe",
-  "windows_size_bytes": 11422510,
-  "windows_sha256": "c73db50315dec7d0dd76ab09f949274cbf0eab84561922ff97f59ec5ca19a8f6"
+  "windows_size_bytes": 11439764,
+  "windows_sha256": "7a4414cc3d7a27d9cc545ed6a4b351ad6c715bb6ec2bbbf01a0c0e2e9e6d43bc"
 }
