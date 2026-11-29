@@ -1,2 +1,5 @@
 # Native sheep scene extension
 Preserves sheep routines 0–10 (rest, fence/puddle, grazing, drink, flower, surprise, bath, roll, look) and adds 11 run, 12 dance, 13 wolf pursuit with friendship ending, 14 peaceful wolf encounter. Grazing head movement improved. Existing natural bleats, ears, tail, signed updater and all other characters unchanged. Native Windows and Android only; Flutter preview does not reproduce every scene. Temporary wolf is drawn inside existing overlay, not a second independently simulated pet. These are original simplified scenes, not all 57 upstream eSheep animations. Build and device tests required.
+
+## Sheep-only second extension
+Adds scratch (15), sneeze (16), yawn/stretch (17), dream sleep (18), butterfly encounter (19), ball (23), hide/peek (24), mud-to-bath transition (25). IDs 20–22 remain reserved for custom animal scenes. All additions use existing native drawing and timer; prior routines and audio remain. These are original procedural approximations, not a complete port of all upstream eSheep frames. Preview parity, exact collision, climbing, final artwork and physical-device validation remain pending.

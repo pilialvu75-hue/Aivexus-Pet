@@ -156,8 +156,12 @@ inline void Draw(HWND h) {
   auto ellipse=[&](int a,int b,int c,int d,COLORREF color){
     if(sheepPose){
       if(restTicks&&routine==12){int dy=int(std::abs(std::sin(restTicks*.22))*9);b-=dy;d-=dy;}
-      if(restTicks&&routine==0){b=20+b*77/100;d=20+d*77/100;}
-      if(splash||(restTicks&&routine==8)){int dx=int(std::sin((splash?splash:restTicks)*1.5)*3);a+=dx;c+=dx;}
+      if(restTicks&&(routine==0||routine==18)){b=20+b*77/100;d=20+d*77/100;}
+      if(restTicks&&routine==24){int dx=int(std::abs(std::sin(restTicks*.045))*25);a-=dx;c-=dx;}
+      if(restTicks&&routine==15){int dy=int(std::sin(restTicks*.35)*(a-43)*.07);b+=dy;d+=dy;}
+      if(restTicks&&routine==16&&restTicks>=55&&restTicks<=75){int dx=int(std::abs(std::sin(restTicks*.9))*6);a-=dx;c-=dx;}
+      if(restTicks&&routine==17){b=5+b*94/100;d=5+d*94/100;}
+      if(splash||(restTicks&&(routine==8||(routine==25&&restTicks<85)))){int dx=int(std::sin((splash?splash:restTicks)*1.5)*3);a+=dx;c+=dx;}
       if(restTicks&&routine==9){double angle=(65-restTicks)*6.2831853/65;double cx=(a+c)*.5-48,cy=(b+d)*.5-52;int nx=int(cx*std::cos(angle)-cy*std::sin(angle)+48),ny=int(cx*std::sin(angle)+cy*std::cos(angle)+52);int rx=(c-a)/2,ry=(d-b)/2;a=nx-rx;c=nx+rx;b=ny-ry;d=ny+ry;}
     }
     HBRUSH brush=CreateSolidBrush(color); HGDIOBJ prev=SelectObject(dc,brush);
@@ -246,7 +250,7 @@ inline void Draw(HWND h) {
     ellipse(44,42,52,45,RGB(105,65,60));
     if(style==2){for(int j=17;j<47;j+=5)for(int i=32;i<65;i+=6)if((i-48)*(i-48)+(j-31)*(j-31)<361)ellipse(i,j,i+3,j+2,RGB(220,210,190));}
   }else{
-  if(restTicks&&routine==8)ellipse(5,76,94,91,RGB(100,185,221));
+  if(restTicks&&(routine==8||(routine==25&&restTicks<85)))ellipse(5,76,94,91,RGB(100,185,221));
   sheepPose=true;
   int tail=int(std::sin(phase)*2);ellipse(1,43+tail,20,58+tail,RGB(245,234,213));
   for(int i=0;i<4;i++){int a=22+i*13;int step=restTicks&&routine!=11&&routine!=12?0:int(std::sin(phase+i)*5);ellipse(a,60,a+9,87-(std::abs)(step),RGB(69,60,72));}
@@ -254,16 +258,27 @@ inline void Draw(HWND h) {
   ellipse(39,19,77,58,(style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(47,32,85,71,(style==1?RGB(255,248,238):RGB(245,234,213)));
   ellipse(21,37,59,76,(style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(4,39,42,77,(style==1?RGB(255,248,238):RGB(245,234,213)));
   if(style==2){for(int j=28;j<72;j+=5)for(int i=14;i<70;i+=6)if((i-42)*(i-42)+(j-49)*(j-49)<576)ellipse(i,j,i+4,j+2,RGB(182,164,138));}
-  if(wet){for(int i=0;i<5;i++)ellipse(15+i*11,47+i%2*10,22+i*11,53+i%2*10,RGB(136,110,87));}
+  if(wet||(restTicks&&routine==25&&restTicks>=85)){for(int i=0;i<5;i++)ellipse(15+i*11,47+i%2*10,22+i*11,53+i%2*10,RGB(136,110,87));}
   if(splash){for(int i=0;i<6;i++){int dx=9+i*14;int dy=75-int((32-splash)*(i%3+1)/2);ellipse(dx,dy,dx+4,dy+7,RGB(79,170,215));}}
   if(restTicks&&routine==3&&!wet){ellipse(72,77,91,84,RGB(103,173,88));}
   if(restTicks&&routine==5)ellipse(65,81,94,87,RGB(79,170,215));
   if(restTicks&&routine==6){ellipse(79,75,82,87,RGB(79,150,68));for(int i=0;i<5;i++){int fx=80+int(std::cos(i*1.2566)*5),fy=73+int(std::sin(i*1.2566)*5);ellipse(fx-4,fy-4,fx+4,fy+4,RGB(234,133,173));}ellipse(78,71,83,76,RGB(255,215,45));}
   if(restTicks&&routine==7)for(int i=0;i<3;i++){int fy=18+int(std::abs(std::sin(restTicks*.15+i))*8);ellipse(15+i*8,fy-3,21+i*8,fy+3,RGB(230,172,46));}
   int dip=restTicks&&routine==10?9:restTicks&&(routine==3||routine==5||routine==6)?int(std::abs(std::sin(restTicks*.22))*12):0;
-  ellipse(55,36+dip,74,45+dip,RGB(69,60,72));ellipse(60,40+dip,90,74+dip,RGB(69,60,72));ellipse(64,40+dip,81,50+dip,RGB(69,60,72));if(landingTicks){ellipse(73,48,85,58,RGB(255,255,255));ellipse(77,51,81,55,RGB(0,0,0));ellipse(77,63,84,70,RGB(20,18,24));}else if(restTicks&&routine==0){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48+dip,84,58+dip,RGB(255,255,255));ellipse(79,50+dip,83,56+dip,RGB(0,0,0));}
+  ellipse(55,36+dip,74,45+dip,RGB(69,60,72));ellipse(60,40+dip,90,74+dip,RGB(69,60,72));ellipse(64,40+dip,81,50+dip,RGB(69,60,72));if(landingTicks){ellipse(73,48,85,58,RGB(255,255,255));ellipse(77,51,81,55,RGB(0,0,0));ellipse(77,63,84,70,RGB(20,18,24));}else if(restTicks&&(routine==0||routine==18)){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48+dip,84,58+dip,RGB(255,255,255));ellipse(79,50+dip,83,56+dip,RGB(0,0,0));}
+  if(restTicks&&(routine==17||(routine==16&&restTicks>=55&&restTicks<=75)))ellipse(76,62,85,70,RGB(35,29,39));
   sheepPose=false;
-  if(restTicks&&routine==8)for(int i=0;i<6;i++){int yy=76-int((restTicks+i*11)%45);ellipse(12+i*13,yy-3,18+i*13,yy+3,RGB(220,245,255));}
+  if(restTicks){
+    switch(routine){
+      case 15:for(int i=0;i<3;i++){int yy=29+int(std::sin(restTicks*.3+i)*5);ellipse(11+i*7,yy-2,15+i*7,yy+2,RGB(236,177,71));}break;
+      case 16:if(restTicks>=45&&restTicks<=75)for(int i=0;i<4;i++)ellipse(86+i%2*4,46+i*5,90+i%2*4,50+i*5,RGB(185,221,245));break;
+      case 18:for(int i=0;i<3;i++){int yy=28-int((150-restTicks+i*10)%25);ellipse(68+i*7,yy,73+i*7,yy+3,RGB(170,196,230));ellipse(68+i*7,yy+5,73+i*7,yy+8,RGB(170,196,230));}break;
+      case 19:{int bx=72+int(std::sin(restTicks*.12)*13),by=19+int(std::cos(restTicks*.14)*9),wing=4+int(std::abs(std::sin(restTicks*.7))*6);ellipse(bx-wing,by-5,bx,by+5,RGB(223,143,229));ellipse(bx,by-5,bx+wing,by+5,RGB(223,143,229));ellipse(bx-1,by-5,bx+1,by+6,RGB(70,49,74));break;}
+      case 23:{int bx=77+int(std::sin(restTicks*.15)*9),by=81-int(std::abs(std::sin(restTicks*.15))*9);ellipse(bx-7,by-7,bx+7,by+7,RGB(220,108,76));break;}
+      case 24:for(int i=0;i<4;i++)ellipse(2+i*6,56-i%2*8,19+i*6,87,RGB(102,156,78));break;
+    }
+  }
+  if(restTicks&&(routine==8||(routine==25&&restTicks<85)))for(int i=0;i<6;i++){int yy=76-int((restTicks+i*11)%45);ellipse(12+i*13,yy-3,18+i*13,yy+3,RGB(220,245,255));}
   }
   HDC target=GetDC(h);BitBlt(target,0,0,size,size,dc,0,0,SRCCOPY);ReleaseDC(h,target);
   SelectObject(dc,old);DeleteObject(bitmap);DeleteDC(dc);ReleaseDC(nullptr,screen);
@@ -305,7 +320,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(splash)--splash;
       if(landingTicks)--landingTicks;
       if(propTicks&&!--propTicks)ClearProp();
-      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=custom?(VocalAnimal()?20+unsigned(rng()%3):0):unsigned(rng()%15);restTicks=custom&&kind==3&&routine>=20?150:routine==0?100:routine==3?90:routine==8?90:!custom&&routine>=13?150:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
+      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=custom?(VocalAnimal()?20+unsigned(rng()%3):0):([](){unsigned n=unsigned(rng()%23);return n>=20?n+3:n;})();restTicks=custom&&kind==3&&routine>=20?150:routine==0?100:routine==3?90:routine==8?90:!custom&&routine>=13?150:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
       if(restTicks){
         --restTicks;
         if(!custom&&routine==11)x+=dir*5;

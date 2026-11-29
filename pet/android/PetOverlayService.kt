@@ -121,7 +121,7 @@ class PetOverlayService : Service() {
     private var routine=0
     private fun vocalAnimal()=kind in intArrayOf(1,3,4,5,10,12,14,15,16,21,22)
     private fun silentAnimal()=kind in intArrayOf(6,7,8,9,11,13)
-    private fun chooseRoutine():Int=if(!custom)kotlin.random.Random.nextInt(15) else if(vocalAnimal()) 20+kotlin.random.Random.nextInt(3) else 0
+    private fun chooseRoutine():Int=if(!custom){val n=kotlin.random.Random.nextInt(23);if(n>=20)n+3 else n} else if(vocalAnimal()) 20+kotlin.random.Random.nextInt(3) else 0
     private var nextWalk=150
     private var wet=false
     private var splash=0
@@ -413,12 +413,16 @@ class PetOverlayService : Service() {
                     if(!chase){ov(42f,47f,8f,8f,Color.rgb(235,130,155));ov(49f,47f,8f,8f,Color.rgb(235,130,155));ov(46f,52f,7f,7f,Color.rgb(235,130,155))}
                     canvas.restore();return
                 }
-                val sleeping=restTicks>0&&routine==0
-                val bathing=restTicks>0&&routine==8
+                val sleeping=restTicks>0&&(routine==0||routine==18)
+                val bathing=restTicks>0&&(routine==8||routine==25&&restTicks<85)
                 val rolling=restTicks>0&&routine==9
                 val looking=restTicks>0&&routine==10
                 if(bathing){paint.color=Color.rgb(100,185,221);canvas.drawOval(5f,76f,94f,91f,paint)}
                 canvas.save()
+                if(restTicks>0&&routine==24)canvas.translate(-abs(sin(restTicks*.045f))*25f,0f)
+                if(restTicks>0&&routine==15)canvas.rotate(sin(restTicks*.35f)*5f,43f,75f)
+                if(restTicks>0&&routine==16&&restTicks in 55..75)canvas.translate(-abs(sin(restTicks*.9f))*6f,0f)
+                if(restTicks>0&&routine==17){canvas.translate(-4f,5f);canvas.scale(1.05f,.94f)}
                 if(restTicks>0&&routine==12)canvas.translate(0f,-abs(sin(restTicks*.22f))*9f)
                 if(rolling)canvas.rotate((65-restTicks)*360f/65f,48f,52f)
                 if(sleeping) {canvas.translate(0f,20f);canvas.scale(1f,.77f)}
@@ -426,7 +430,7 @@ class PetOverlayService : Service() {
                 paint.color=Color.rgb(69,60,72)
                 paint.color=Color.rgb(245,234,213);val tail=sin(phase)*2;canvas.drawOval(1f,43f+tail,20f,58f+tail,paint)
                 paint.color=Color.rgb(69,60,72)
-                for(i in 0..3){val x=22f+i*13;canvas.drawRoundRect(x,60f,x+8,87f-abs(sin(phase+i)*5),4f,4f,paint)}
+                for(i in 0..3){val x=22f+i*13;canvas.drawRoundRect(x,60f,x+8,87f-(if(sleeping||restTicks>0&&routine !in listOf(11,12,15))0f else abs(sin(phase+i)*5)),4f,4f,paint)}
                 paint.color=if(style=="cartoon")Color.rgb(255,248,238) else Color.rgb(245,234,213)
                 for(c in arrayOf(22f to 48f,39f to 36f,58f to 38f,66f to 51f,40f to 56f,23f to 58f)) canvas.drawCircle(c.first,c.second,19f,paint)
                 if(style=="amigurumi"){
@@ -434,7 +438,7 @@ class PetOverlayService : Service() {
                     for(y in 28..71 step 5)for(x in 14..69 step 6)if((x-42)*(x-42)+(y-49)*(y-49)<576)canvas.drawArc(x.toFloat(),y.toFloat(),x+5f,y+4f,0f,180f,false,paint)
                     paint.style=Paint.Style.FILL
                 }
-                if(wet){paint.color=Color.rgb(136,110,87);for(i in 0..4)canvas.drawOval(15f+i*11,47f+i%2*10,22f+i*11,53f+i%2*10,paint)}
+                if(wet||restTicks>0&&routine==25&&restTicks>=85){paint.color=Color.rgb(136,110,87);for(i in 0..4)canvas.drawOval(15f+i*11,47f+i%2*10,22f+i*11,53f+i%2*10,paint)}
                 if(splash>0){paint.color=Color.rgb(79,170,215);for(i in 0..5){val dx=9f+i*14;val dy=75f-(32-splash)*(i%3+1)/2f;canvas.drawOval(dx,dy,dx+4,dy+7,paint)}}
                 if(restTicks>0&&routine==3&&!wet){paint.color=Color.rgb(103,173,88);canvas.drawOval(72f,77f,91f,84f,paint)}
                 val headDip=if(looking)9f else if(restTicks>0&&(routine in 5..6||routine==3))abs(sin(restTicks*.22f))*12f else 0f
@@ -444,8 +448,19 @@ class PetOverlayService : Service() {
                 canvas.save();canvas.translate(0f,headDip)
                 paint.color=Color.rgb(69,60,72);canvas.drawOval(55f,36f,74f,45f,paint);canvas.drawOval(60f,40f,90f,74f,paint);canvas.drawOval(64f,40f,81f,if(sleeping)47f else 50f,paint)
                 paint.color=Color.WHITE
-                if(landingTicks>0){canvas.drawOval(73f,48f,85f,58f,paint);paint.color=Color.BLACK;canvas.drawCircle(79f,53f,2f,paint);canvas.drawOval(77f,63f,84f,70f,paint)}else if(restTicks>0&&routine==0){canvas.drawRect(74f,52f,84f,54f,paint)}else{canvas.drawCircle(79f,53f,5f,paint);paint.color=Color.BLACK;canvas.drawCircle(81f,53f,2f,paint)}
+                if(landingTicks>0){canvas.drawOval(73f,48f,85f,58f,paint);paint.color=Color.BLACK;canvas.drawCircle(79f,53f,2f,paint);canvas.drawOval(77f,63f,84f,70f,paint)}else if(sleeping){canvas.drawRect(74f,52f,84f,54f,paint)}else{canvas.drawCircle(79f,53f,5f,paint);paint.color=Color.BLACK;canvas.drawCircle(81f,53f,2f,paint)}
+                if(restTicks>0&&(routine==17||routine==16&&restTicks in 55..75)){paint.color=Color.rgb(35,29,39);canvas.drawOval(76f,62f,85f,70f,paint)}
                 canvas.restore();canvas.restore()
+                if(restTicks>0){
+                    when(routine){
+                        15->{paint.color=Color.rgb(236,177,71);for(i in 0..2)canvas.drawCircle(13f+i*7,29f+sin(restTicks*.3f+i)*5f,2f,paint)}
+                        16->{if(restTicks in 45..75){paint.color=Color.rgb(185,221,245);for(i in 0..3)canvas.drawCircle(88f+i%2*4,48f+i*5,2f,paint)}}
+                        18->{paint.color=Color.rgb(170,196,230);for(i in 0..2){val yy=28f-((150-restTicks+i*10)%25);canvas.drawRect(68f+i*7,yy,73f+i*7,yy+2f,paint);canvas.drawRect(68f+i*7,yy+5f,73f+i*7,yy+7f,paint);canvas.drawLine(73f+i*7,yy+1f,68f+i*7,yy+6f,paint)}}
+                        19->{val bx=72f+sin(restTicks*.12f)*13f;val by=19f+cos(restTicks*.14f)*9f;val wing=4f+abs(sin(restTicks*.7f))*6f;paint.color=Color.rgb(223,143,229);canvas.drawOval(bx-wing,by-5f,bx,by+5f,paint);canvas.drawOval(bx,by-5f,bx+wing,by+5f,paint);paint.color=Color.rgb(70,49,74);canvas.drawOval(bx-1f,by-5f,bx+1f,by+6f,paint)}
+                        23->{val bx=77f+sin(restTicks*.15f)*9f;paint.color=Color.rgb(220,108,76);canvas.drawCircle(bx,81f-abs(sin(restTicks*.15f))*9f,7f,paint)}
+                        24->{paint.color=Color.rgb(102,156,78);for(i in 0..3)canvas.drawOval(2f+i*6,56f-i%2*8,19f+i*6,87f,paint)}
+                    }
+                }
                 if(bathing){paint.color=Color.rgb(220,245,255);for(i in 0..5){val dy=(restTicks+i*11)%45;canvas.drawCircle(15f+i*13,76f-dy,3f+(i%3),paint)}}
                 canvas.restore()
             }
