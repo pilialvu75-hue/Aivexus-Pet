@@ -27,3 +27,6 @@ Sheep only: interpolated gait strength and head dip in native renderers, stagger
 
 ## Automated preview regression coverage
 Extracted the existing stable 31-ID multilingual catalog into sheep_scenes.dart and added tests for IDs, language completeness, reserved-ID exclusion and painting every scene at five sampled phases in every avatar style. Tests exercise Flutter drawing without native overlays; they cannot establish visual quality, collision accuracy or physical-device performance. CI 93/94 was not yet complete when checked. No other character changed.
+
+## Beta 95 verified; sequential device preview
+CI 95 passed both platform builds and publication. Added Play all / Stop sequence and Replay in Flutter preview, with deterministic finite catalog traversal and a regression test. The last selected scene remains available for Android native launch even after preview ends. This facilitates manual review but does not certify native animation quality. New CI pending.

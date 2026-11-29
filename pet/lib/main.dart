@@ -240,11 +240,13 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   double width = 0, phase = 0;
   int? previewSheepScene;
   double previewSceneElapsed=0;
+  bool previewSheepMarathon=false;
+  int? lastPreviewSheepScene;
 
   Future<void> chooseSheepScene() async {
     final id=await showDialog<int>(context:context,builder:(ctx)=>SimpleDialog(title:Text(exportLabel(['Teatrini della pecora','Scènes du mouton','Sheep scenes','Escenas de la oveja'])),children:[for(final entry in sheepScenes.entries) SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,entry.key),child:Text(exportLabel(entry.value)))]));
     if(id==null||!mounted||photo!=null)return;
-    setState((){previewSheepScene=id;previewSceneElapsed=0;motion.paused=false;});
+    setState((){previewSheepMarathon=false;previewSheepScene=id;lastPreviewSheepScene=id;previewSceneElapsed=0;motion.paused=false;});
   }
   @override
   void initState() {
@@ -256,8 +258,8 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     timer = Timer.periodic(const Duration(milliseconds: 40), (_) {
       if (!mounted || !foreground || motion.paused || dragging || ModalRoute.of(context)?.isCurrent==false) return;
       setState(() {
-        if(photo==null&&previewSheepScene!=null){previewSceneElapsed+=40;if(previewSceneElapsed>=SheepPainter.sceneDuration(previewSheepScene!)){previewSheepScene=null;previewSceneElapsed=0;}phase=now;return;}
-        previewSheepScene=null;
+        if(photo==null&&previewSheepScene!=null){previewSceneElapsed+=40;if(previewSceneElapsed>=SheepPainter.sceneDuration(previewSheepScene!)){final next=previewSheepMarathon?nextSheepScene(previewSheepScene!):null;previewSheepScene=next;previewSceneElapsed=0;if(next!=null){lastPreviewSheepScene=next;}else{previewSheepMarathon=false;}}phase=now;return;}
+        previewSheepScene=null;previewSheepMarathon=false;
         motion.tick(.04, width);
         motion.x = (motion.x + toss).clamp(0.0,width).toDouble();
         toss *= .82;
@@ -286,8 +288,8 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         width = max(0.0, c.maxWidth - 96);
         return Stack(clipBehavior: Clip.hardEdge, children: [
           Positioned(left: track.sample(now).dx.clamp(0.0,width).toDouble(), bottom: max(0.0,track.sample(now).dy) + 12,
-            child: GestureDetector(onTap: () { if(sound&&photo==null) unawaited(playPreviewEffect()); setState((){previewSheepScene=null;motion.jump();}); },
-              onPanStart: (_) { previewSheepScene=null;dragging=true; toss=0; drag.reset(Offset(motion.x,motion.y),now); },
+            child: GestureDetector(onTap: () { if(sound&&photo==null) unawaited(playPreviewEffect()); setState((){previewSheepScene=null;previewSheepMarathon=false;motion.jump();}); },
+              onPanStart: (_) { previewSheepScene=null;previewSheepMarathon=false;dragging=true; toss=0; drag.reset(Offset(motion.x,motion.y),now); },
               onPanUpdate: (d) => setState(() {motion.x = (motion.x+d.delta.dx).clamp(0.0,width).toDouble(); track.reset(Offset(motion.x,motion.y),now); drag.add(Offset(motion.x,motion.y),now);}),
               onPanEnd: (_) { toss=drag.tossForce(now).dx.clamp(-18.0,18.0).toDouble(); dragging=false; },
               onPanCancel: () { dragging=false; toss=0; },
@@ -307,7 +309,8 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         IconButton(tooltip:effectsLabel(Localizations.localeOf(context).languageCode),onPressed:avatarReady?toggleEffects:null,icon:Icon(sound?Icons.volume_up:Icons.volume_off)),
       ]),
       if (photo==null) TextButton.icon(onPressed:avatarReady?chooseSheepScene:null,icon:const Icon(Icons.theater_comedy),label:Text(exportLabel(['Prova teatrino','Tester une scène','Test scene','Probar escena']))),
-      if(Platform.isAndroid&&photo==null&&previewSheepScene!=null) TextButton(onPressed:() async {final id=previewSheepScene;if(id==null)return;try{final ok=await const MethodChannel('aivexus/pet').invokeMethod<bool>('startSheepScene',{'scene':id,'style':style.name});if(!context.mounted)return;if(ok!=true)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(exportLabel(['Autorizza la sovrapposizione e riprova','Autorisez la superposition et réessayez','Allow overlay and retry','Autoriza la superposición y reintenta']))));}on PlatformException catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message??e.code)));}},child:Text(exportLabel(['Riproduci sullo schermo','Jouer à l’écran','Play on screen','Reproducir en pantalla']))),
+      if(photo==null) Wrap(alignment:WrapAlignment.center,children:[TextButton.icon(onPressed:avatarReady?()=>setState((){if(previewSheepMarathon){previewSheepMarathon=false;previewSheepScene=null;}else{previewSheepMarathon=true;previewSheepScene=sheepScenes.keys.first;lastPreviewSheepScene=previewSheepScene;previewSceneElapsed=0;motion.paused=false;}}):null,icon:Icon(previewSheepMarathon?Icons.stop:Icons.playlist_play),label:Text(previewSheepMarathon?exportLabel(['Ferma sequenza','Arrêter la séquence','Stop sequence','Detener secuencia']):exportLabel(['Prova tutti','Tout essayer','Play all','Probar todos']))),if(lastPreviewSheepScene!=null) TextButton.icon(onPressed:()=>setState((){previewSheepMarathon=false;previewSheepScene=lastPreviewSheepScene;previewSceneElapsed=0;motion.paused=false;}),icon:const Icon(Icons.replay),label:Text(exportLabel(['Ripeti','Rejouer','Replay','Repetir']))) ]),
+      if(Platform.isAndroid&&photo==null&&lastPreviewSheepScene!=null) TextButton(onPressed:() async {final id=previewSheepScene??lastPreviewSheepScene;if(id==null)return;try{final ok=await const MethodChannel('aivexus/pet').invokeMethod<bool>('startSheepScene',{'scene':id,'style':style.name});if(!context.mounted)return;if(ok!=true)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(exportLabel(['Autorizza la sovrapposizione e riprova','Autorisez la superposition et réessayez','Allow overlay and retry','Autoriza la superposición y reintenta']))));}on PlatformException catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message??e.code)));}},child:Text(exportLabel(['Riproduci sullo schermo','Jouer à l’écran','Play on screen','Reproducir en pantalla']))),
       if (Platform.isAndroid) Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         FilledButton.icon(onPressed: () => overlay('start'), icon:const Icon(Icons.pets),label:Text(exportLabel(['Mostra sullo schermo','Afficher à l’écran','Show on screen','Mostrar en pantalla']))),
         TextButton(onPressed: () => overlay('stop'), child: Text(exportLabel(['Nascondi','Masquer','Hide','Ocultar']))),

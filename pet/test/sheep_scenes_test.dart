@@ -7,6 +7,17 @@ import 'package:aivexus_pet/photo_avatar.dart';
 import 'package:aivexus_pet/sheep_scenes.dart';
 
 void main() {
+  test('play-all visits all scenes exactly once and then stops', () {
+    final visited=<int>[];
+    int? id=sheepScenes.keys.first;
+    while(id!=null && visited.length<=31){
+      visited.add(id);
+      id=nextSheepScene(id);
+    }
+    expect(visited,sheepScenes.keys.toList());
+    expect(id,isNull);
+    expect(nextSheepScene(20),isNull);
+  });
   test('stable sheep catalog contains 31 translated scenes', () {
     expect(sheepScenes.keys, [...List.generate(20, (i)=>i), ...List.generate(11, (i)=>i+23)]);
     for (final labels in sheepScenes.values) {
