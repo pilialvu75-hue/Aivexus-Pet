@@ -237,15 +237,13 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     }finally{if(mounted)setState(()=>exporting=false);}
   }
   double width = 0, phase = 0;
+  int? previewSheepScene;
+  double previewSceneElapsed=0;
   static const sheepScenes=<int,List<String>>{0:["Riposo","Repos","Rest","Descanso"],1:["Danza e salto","Danse et saut","Dance and jump","Baile y salto"],2:["Staccionata","Clôture","Fence","Valla"],3:["Pascolo","Pâturage","Grazing","Pastoreo"],4:["Pozzanghera","Flaque","Puddle","Charco"],5:["Bere","Boire","Drink","Beber"],6:["Fiore","Fleur","Flower","Flor"],7:["Sorpresa","Surprise","Surprise","Sorpresa"],8:["Bagnetto","Bain","Bath","Baño"],9:["Capriola","Roulade","Roll","Voltereta"],10:["Guarda giù","Regarder en bas","Look down","Mirar abajo"],11:["Corsa","Course","Run","Carrera"],12:["Saltelli","Petits sauts","Bouncing","Saltitos"],13:["Inseguimento lupo","Poursuite du loup","Wolf chase","Persecución del lobo"],14:["Amicizia col lupo","Amitié avec le loup","Wolf friendship","Amistad con el lobo"],15:["Grattatina","Grattage","Scratch","Rascarse"],16:["Starnuto","Éternuement","Sneeze","Estornudo"],17:["Sbadiglio","Bâillement","Yawn","Bostezo"],18:["Sogno","Rêve","Dream","Sueño"],19:["Farfalla","Papillon","Butterfly","Mariposa"],23:["Pallina","Balle","Ball","Pelota"],24:["Nascondino","Cache-cache","Hide and seek","Escondite"],25:["Pulizia","Nettoyage","Wash","Limpieza"],26:["Affetto","Affection","Affection","Cariño"],27:["Festa","Fête","Celebration","Fiesta"],28:["Luna","Lune","Moon","Luna"]};
   Future<void> chooseSheepScene() async {
     final id=await showDialog<int>(context:context,builder:(ctx)=>SimpleDialog(title:Text(exportLabel(['Teatrini della pecora','Scènes du mouton','Sheep scenes','Escenas de la oveja'])),children:[for(final entry in sheepScenes.entries) SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,entry.key),child:Text(exportLabel(entry.value)))]));
     if(id==null||!mounted||photo!=null)return;
-    try{
-      await overlay('start');
-      if(!mounted)return;
-      await const MethodChannel('aivexus/pet').invokeMethod<bool>('sheepScene',{'scene':id});
-    }on PlatformException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message??e.code)));}
+    setState((){previewSheepScene=id;previewSceneElapsed=0;motion.paused=false;});
   }
   @override
   void initState() {
@@ -257,6 +255,8 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     timer = Timer.periodic(const Duration(milliseconds: 40), (_) {
       if (!mounted || !foreground || motion.paused || dragging || ModalRoute.of(context)?.isCurrent==false) return;
       setState(() {
+        if(photo==null&&previewSheepScene!=null){previewSceneElapsed+=40;if(previewSceneElapsed>=SheepPainter.sceneDuration(previewSheepScene!)){previewSheepScene=null;previewSceneElapsed=0;}phase=now;return;}
+        previewSheepScene=null;
         motion.tick(.04, width);
         motion.x = (motion.x + toss).clamp(0.0,width).toDouble();
         toss *= .82;
@@ -285,17 +285,17 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         width = max(0.0, c.maxWidth - 96);
         return Stack(clipBehavior: Clip.hardEdge, children: [
           Positioned(left: track.sample(now).dx.clamp(0.0,width).toDouble(), bottom: max(0.0,track.sample(now).dy) + 12,
-            child: GestureDetector(onTap: () { if(sound) unawaited(playPreviewEffect()); setState(motion.jump); },
-              onPanStart: (_) { dragging=true; toss=0; drag.reset(Offset(motion.x,motion.y),now); },
+            child: GestureDetector(onTap: () { if(sound&&photo==null) unawaited(playPreviewEffect()); setState((){previewSheepScene=null;motion.jump();}); },
+              onPanStart: (_) { previewSheepScene=null;dragging=true; toss=0; drag.reset(Offset(motion.x,motion.y),now); },
               onPanUpdate: (d) => setState(() {motion.x = (motion.x+d.delta.dx).clamp(0.0,width).toDouble(); track.reset(Offset(motion.x,motion.y),now); drag.add(Offset(motion.x,motion.y),now);}),
               onPanEnd: (_) { toss=drag.tossForce(now).dx.clamp(-18.0,18.0).toDouble(); dragging=false; },
               onPanCancel: () { dragging=false; toss=0; },
               child: Transform.flip(flipX: motion.direction < 0,
-                child: photo == null ? CustomPaint(size: const Size(96,96), painter: SheepPainter(phase, motion.action,style:style)) : CustomPaint(size:const Size(96,96),painter:AvatarPainter(photo!,style,phase,motion.action)))),
+                child: photo == null ? CustomPaint(size: const Size(96,96), painter: SheepPainter(phase, motion.action,style:style,scene:previewSheepScene,elapsed:previewSceneElapsed)) : CustomPaint(size:const Size(96,96),painter:AvatarPainter(photo!,style,phase,motion.action)))),
           ),
         ]);
       })),
-      Text(motion.action.name),
+      Text(photo==null&&previewSheepScene!=null?exportLabel(sheepScenes[previewSheepScene]!):motion.action.name),
       DropdownButton<AvatarStyle>(value:style,items:AvatarStyle.values.map((s)=>DropdownMenuItem(value:s,child:Text(s.name))).toList(),onChanged:(s){if(s!=null){setState(()=>style=s);unawaited(saveAvatar());}}),
       Row(mainAxisAlignment: MainAxisAlignment.center,children:[
         IconButton(tooltip:exportLabel(['Esporta PNG','Exporter PNG','Export PNG','Exportar PNG']),onPressed:avatarReady&&!exporting?exportCharacter:null,icon:const Icon(Icons.download)),
@@ -305,7 +305,8 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         IconButton(tooltip:'Restore sheep',onPressed:avatarReady?(){setState(()=>photo=null);unawaited(saveAvatar());}:null,icon:const Icon(Icons.pets)),
         IconButton(tooltip:effectsLabel(Localizations.localeOf(context).languageCode),onPressed:avatarReady?toggleEffects:null,icon:Icon(sound?Icons.volume_up:Icons.volume_off)),
       ]),
-      if (Platform.isAndroid&&photo==null) TextButton.icon(onPressed:avatarReady?chooseSheepScene:null,icon:const Icon(Icons.theater_comedy),label:Text(exportLabel(['Prova teatrino','Tester une scène','Test scene','Probar escena']))),
+      if (photo==null) TextButton.icon(onPressed:avatarReady?chooseSheepScene:null,icon:const Icon(Icons.theater_comedy),label:Text(exportLabel(['Prova teatrino','Tester une scène','Test scene','Probar escena']))),
+      if(Platform.isAndroid&&photo==null&&previewSheepScene!=null) TextButton(onPressed:() async {final id=previewSheepScene;if(id==null)return;try{final ok=await const MethodChannel('aivexus/pet').invokeMethod<bool>('startSheepScene',{'scene':id,'style':style.name});if(!mounted)return;if(ok!=true)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(exportLabel(['Autorizza la sovrapposizione e riprova','Autorisez la superposition et réessayez','Allow overlay and retry','Autoriza la superposición y reintenta']))));}on PlatformException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message??e.code)));}},child:Text(exportLabel(['Riproduci sullo schermo','Jouer à l’écran','Play on screen','Reproducir en pantalla']))),
       if (Platform.isAndroid) Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         FilledButton.icon(onPressed: () => overlay('start'), icon:const Icon(Icons.pets),label:Text(exportLabel(['Mostra sullo schermo','Afficher à l’écran','Show on screen','Mostrar en pantalla']))),
         TextButton(onPressed: () => overlay('stop'), child: Text(exportLabel(['Nascondi','Masquer','Hide','Ocultar']))),
@@ -321,7 +322,10 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   );
 }
 class SheepPainter extends CustomPainter {
-  SheepPainter(this.phase,this.action,{this.style=AvatarStyle.chibi});
+  SheepPainter(this.phase,this.action,{this.style=AvatarStyle.chibi,this.scene,this.elapsed=0});
+  final int? scene;
+  final double elapsed;
+  static double sceneDuration(int id)=>id>=13?6000:id==0?4000:id==3||id==8?3600:2800;
   final AvatarStyle style;
   final double phase;
   final PetAction action;
@@ -329,7 +333,7 @@ class SheepPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final wool=Paint()..color=(style==AvatarStyle.cartoon?const Color(0xfffff8ee):const Color(0xfff5ead5));
     final dark=Paint()..color=const Color(0xff453c48);
-    final sleeping=action==PetAction.sleep;
+    final sleeping=scene==null?action==PetAction.sleep:scene==0||scene==18;
     final state = switch(action) {
       PetAction.sleep => SpriteState.idle, PetAction.jump => SpriteState.jumping,
       PetAction.stumble => SpriteState.failed, PetAction.dance => SpriteState.waving,
@@ -342,6 +346,27 @@ class SheepPainter extends CustomPainter {
     canvas.save();
     canvas.translate(bounds.left,bounds.top);
     canvas.scale(bounds.width/96,bounds.height/96);
+    final t=scene==null?0.0:(elapsed/sceneDuration(scene!)).clamp(0.0,1.0).toDouble();
+    final beat=sin(t*pi*8);
+    final water=Paint()..color=const Color(0xff64b9dd);
+    final green=Paint()..color=const Color(0xff6ba350);
+    final gold=Paint()..color=const Color(0xffe6ae42);
+    void oval(double x,double y,double w,double h,Paint p)=>canvas.drawOval(Rect.fromLTWH(x,y,w,h),p);
+    if(scene==2){final wood=Paint()..color=const Color(0xffa57449);canvas.drawRect(const Rect.fromLTWH(80,60,4,26),wood);canvas.drawRect(const Rect.fromLTWH(92,60,4,26),wood);canvas.drawRect(const Rect.fromLTWH(78,66,18,4),wood);}
+    if(scene==4||scene==5||scene==8||scene==25&&t>.45)oval(8,78,87,12,water);
+    if(scene==3)oval(73,77,22,8,green);
+    if(scene==6){canvas.drawRect(const Rect.fromLTWH(85,67,2,18),green);for(var i=0;i<5;i++){final q=i*2*pi/5;canvas.drawCircle(Offset(86+cos(q)*5,64+sin(q)*5),4,Paint()..color=const Color(0xffeb9bbd));}canvas.drawCircle(const Offset(86,64),3,gold);}
+    if(scene==13||scene==14){final grey=Paint()..color=const Color(0xff687384);final wx=scene==13?5+beat*6:6.0;oval(wx,63,29,17,grey);oval(wx+20,51,14,20,grey);oval(wx+27,62,12,7,dark);oval(wx+20,44,5,12,grey);oval(wx+28,44,5,12,grey);for(var i=0;i<3;i++){oval(wx+6+i*8,77,4,9,dark);}}
+    canvas.save();
+    if(scene==13||scene==14){canvas.translate(42,36);canvas.scale(.55,.55);}
+    if(scene==1||scene==2||scene==12)canvas.translate(0,-abs(beat)*15);
+    if(scene==4)canvas.translate(0,-abs(sin(t*pi))*8);
+    if(scene==9){canvas.translate(48,52);canvas.rotate(t*2*pi);canvas.translate(-48,-52);}
+    if(scene==15||scene==16)canvas.translate(beat*4,0);
+    if(scene==17){canvas.translate(-3,4);canvas.scale(1.05,.94);}
+    if(scene==24)canvas.translate(-abs(beat)*22,0);
+    if(sleeping){canvas.translate(0,20);canvas.scale(1,.77);}
+
     canvas.drawOval(Rect.fromLTWH(1,43+sin(phase/125)*2,19,15),wool);
     for (var i=0;i<4;i++) {
       final x=22.0+i*13;
@@ -354,6 +379,9 @@ class SheepPainter extends CustomPainter {
       final stitch=Paint()..color=const Color(0xffb6a48a)..strokeWidth=1.3..style=PaintingStyle.stroke;
       for(var y=28.0;y<72;y+=5){for(var x=14.0;x<70;x+=6){if((Offset(x,y)-const Offset(42,49)).distance<24)canvas.drawArc(Rect.fromLTWH(x,y,5,4),0,pi,false,stitch);}}
     }
+    if(scene==4&&t>.6||scene==25&&t<.45){final mud=Paint()..color=const Color(0xff886e57);for(var i=0;i<5;i++)oval(15+i*11.0,45+i%2*10.0,7,6,mud);}
+    final dip=scene==10?9.0:scene==3||scene==5||scene==6?abs(beat)*10:0.0;
+    canvas.save();canvas.translate(0,dip);
     canvas.drawOval(const Rect.fromLTWH(60,40,30,34),dark);
     canvas.drawOval(const Rect.fromLTWH(55,36,19,9),dark);
     canvas.drawOval(Rect.fromLTWH(64,40,17,sleeping?7:10),dark);
@@ -363,8 +391,18 @@ class SheepPainter extends CustomPainter {
       canvas.drawCircle(const Offset(79,53),5,Paint()..color=Colors.white);
       canvas.drawCircle(const Offset(81,53),2,dark);
     }
+    if(scene==7||scene==16||scene==17||scene==27)oval(76,62,9,7,dark);
+    canvas.restore();canvas.restore();
+    if(scene==8||scene==25&&t>.45){for(var i=0;i<6;i++)canvas.drawCircle(Offset(12+i*13.0,76-((t*70+i*11)%45)),3,water);}
+    if(scene==7||scene==15||scene==27){for(var i=0;i<3;i++)canvas.drawCircle(Offset(18+i*9.0,18+sin(t*12+i)*6),3,gold);}
+    if(scene==18){final p=Paint()..color=const Color(0xff8eafd0)..strokeWidth=2;for(var i=0;i<3;i++){final x=65+i*8.0,y=28-((t*40+i*10)%24);canvas.drawLine(Offset(x,y),Offset(x+5,y),p);canvas.drawLine(Offset(x+5,y),Offset(x,y+5),p);canvas.drawLine(Offset(x,y+5),Offset(x+5,y+5),p);}}
+    if(scene==19){final x=72+beat*12,y=20+cos(t*14)*8,wing=4+abs(sin(t*60))*5;final p=Paint()..color=const Color(0xffdf8fe5);oval(x-wing,y-5,wing,10,p);oval(x,y-5,wing,10,p);}
+    if(scene==23)canvas.drawCircle(Offset(82+beat*7,81-abs(beat)*9),7,Paint()..color=const Color(0xffdc6c4c));
+    if(scene==24){for(var i=0;i<4;i++)oval(2+i*6.0,56-i%2*8.0,18,31,green);}
+    if(scene==26||scene==14||scene==13&&t>.65){final p=Paint()..color=const Color(0xffeb829b);oval(42,22,9,9,p);oval(49,22,9,9,p);oval(46,27,8,8,p);}
+    if(scene==28){oval(70,11,18,18,Paint()..color=const Color(0xff8cc1ea));oval(75,10,14,14,Paint()..color=Colors.white);}
     canvas.restore();
   }
   @override
-  bool shouldRepaint(covariant SheepPainter oldDelegate)=>oldDelegate.phase!=phase||oldDelegate.action!=action||oldDelegate.style!=style;
+  bool shouldRepaint(covariant SheepPainter oldDelegate)=>oldDelegate.phase!=phase||oldDelegate.action!=action||oldDelegate.style!=style||oldDelegate.scene!=scene||oldDelegate.elapsed!=elapsed;
 }

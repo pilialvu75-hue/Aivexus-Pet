@@ -316,6 +316,12 @@ class PetOverlayService : Service() {
             }
             portrait=Bitmap.createBitmap(IntArray(144){blend(pixels[it])},12,12,Bitmap.Config.ARGB_8888)
         }
+        val initialScene=intent?.getIntExtra("initialSheepScene",-1) ?: -1
+        if(!custom&&(initialScene in 0..19||initialScene in 23..28)){
+            clearObstacle();jumping=false;dropped=false;verticalSpeed=0f;sheepThrowX=0f;wet=false;splash=0;landingTicks=0;routine=initialScene
+            restTicks=when(initialScene){0->100;3,8->90;in 13..28->150;in 5..12->65;else->45};walkTicks=0;paused=false
+            if(initialScene==3)playJumpEffect(true)
+        }
         if (pet != null) { paused=false;dragging=false;handler.removeCallbacks(frame);handler.post(frame);pet?.invalidate(); return START_NOT_STICKY }
         window = getSystemService(WINDOW_SERVICE) as WindowManager
         val p = WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,

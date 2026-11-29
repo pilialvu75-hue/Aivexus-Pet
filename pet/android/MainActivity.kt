@@ -67,6 +67,11 @@ class MainActivity : FlutterActivity() {
                     getSharedPreferences("pet_native_settings", MODE_PRIVATE).edit().putBoolean("effects",call.argument<Boolean>("enabled") == true).apply()
                     result.success(true)
                 }
+                "startSheepScene" -> {
+                    val id=call.argument<Int>("scene") ?: -1
+                    if(!Settings.canDrawOverlays(this)||!(id in 0..19||id in 23..28)){result.success(false)}
+                    else {startForegroundService(Intent(this,PetOverlayService::class.java).putExtra("style",call.argument<String>("style") ?: "chibi").putExtra("initialSheepScene",id));result.success(true)}
+                }
                 "sheepScene" -> {
                     val id=call.argument<Int>("scene") ?: -1
                     if(id in 0..19||id in 23..28){

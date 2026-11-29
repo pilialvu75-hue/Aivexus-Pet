@@ -12,3 +12,6 @@ Adds three original visual routines 26 (affection), 27 (celebration), 28 (moon c
 
 ## Manual native scene selection
 All 26 sheep routine IDs are selectable in the Windows tray Scenes submenu and Android app Test scene dialog (IT/FR/EN/ES). Selection resets the existing native scene, clears obstacles and resumes animation. Android requires overlay permission and an active sheep service; Windows requires the sheep selected. Manual choice uses existing native routines rather than a second engine. This does not yet reproduce all native scenes inside Flutter preview or all upstream eSheep sequences. CI and actual device validation required.
+
+## Flutter preview parity pass
+All 26 sheep scene choices now play a time-limited original 2D preview on Android and Windows, with props and representative poses. Android can explicitly launch the selected native scene using a single foreground-service start carrying its scene ID (avoids the previous two-command race). Windows native selection remains in tray. Preview is a visual approximation, not identical physics or all 57 upstream frames; test both platforms. No new dependencies or other character changes.
