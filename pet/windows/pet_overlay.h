@@ -112,7 +112,7 @@ inline bool EffectsEnabled(){
 }
 inline void PlayPetEffect(bool ambient=false){if(!EffectsEnabled())return;if(custom)MessageBeep(MB_OK);else PlaySoundW(MAKEINTRESOURCEW(ambient?702:701),GetModuleHandleW(nullptr),SND_RESOURCE|SND_ASYNC|SND_NODEFAULT);}
 inline void ClearProp(){if(prop){DestroyWindow(prop);prop=nullptr;}propTicks=0;}
-inline void StartSheepScene(unsigned id){if(custom||!(id<=19||(id>=23&&id<=28)))return;ClearProp();sheepClimbTicks=0;sheepClimbWindow=nullptr;dragging=false;jumping=false;dropped=false;vy=0;sheepThrowX=0;wet=false;splash=0;landingTicks=0;routine=id;restTicks=id==0?100:id==3||id==8?90:id>=13?150:id>=5?65:45;walkTicks=0;paused=false;if(id==3)PlayPetEffect(true);}
+inline void StartSheepScene(unsigned id){if(custom||!(id<=19||(id>=23&&id<=33)))return;ClearProp();sheepClimbTicks=0;sheepClimbWindow=nullptr;dragging=false;jumping=false;dropped=false;vy=0;sheepThrowX=0;wet=false;splash=0;landingTicks=0;routine=id;restTicks=id==0?100:id==3||id==8?90:id>=13?150:id>=5?65:45;walkTicks=0;paused=false;if(id==3)PlayPetEffect(true);}
 inline void Silence(){
   PlaySoundW(nullptr,nullptr,0);
   ClearProp();
@@ -173,6 +173,7 @@ inline void Draw(HWND h) {
     if(sheepPose){
       if(sheepClimbTicks){int dy=(a-48)*35/57;b+=dy;d+=dy;}
       if(dragging||jumping){int tilt=dragging?-12:vy<0?-10:10;int dy=(a-48)*tilt/57;b+=dy;d+=dy;}
+      if(restTicks&&routine==32){int dy=int(std::sin((150-int(restTicks))*3.1415927/150)*19);b-=dy;d-=dy;}
       if(restTicks&&routine==12){int dy=int(std::abs(std::sin(restTicks*.22))*9);b-=dy;d-=dy;}
       if(restTicks&&(routine==0||routine==18)){int crouch=(std::min)(15,int(restTicks));b+=((20-b*23/100)*crouch)/15;d+=((20-d*23/100)*crouch)/15;}
       if(restTicks&&routine==24){int dx=int(std::abs(std::sin(restTicks*.045))*25);a-=dx;c-=dx;}
@@ -180,14 +181,18 @@ inline void Draw(HWND h) {
       if(restTicks&&routine==16&&restTicks>=55&&restTicks<=75){int dx=int(std::abs(std::sin(restTicks*.9))*6);a-=dx;c-=dx;}
       if(restTicks&&routine==17){b=5+b*94/100;d=5+d*94/100;}
       if(splash||(restTicks&&(routine==8||(routine==25&&restTicks<85)))){int dx=int(std::sin((splash?splash:restTicks)*1.5)*3);a+=dx;c+=dx;}
-      if(restTicks&&routine==9){double angle=(65-restTicks)*6.2831853/65;double cx=(a+c)*.5-48,cy=(b+d)*.5-52;int nx=int(cx*std::cos(angle)-cy*std::sin(angle)+48),ny=int(cx*std::sin(angle)+cy*std::cos(angle)+52);int rx=(c-a)/2,ry=(d-b)/2;a=nx-rx;c=nx+rx;b=ny-ry;d=ny+ry;}
+      if(restTicks&&(routine==9||routine==31)){double duration=routine==31?150.0:65.0;double angle=(duration-restTicks)*6.2831853/duration;double cx=(a+c)*.5-48,cy=(b+d)*.5-52;int nx=int(cx*std::cos(angle)-cy*std::sin(angle)+48),ny=int(cx*std::sin(angle)+cy*std::cos(angle)+52);int rx=(c-a)/2,ry=(d-b)/2;a=nx-rx;c=nx+rx;b=ny-ry;d=ny+ry;}
     }
     HBRUSH brush=CreateSolidBrush(color); HGDIOBJ prev=SelectObject(dc,brush);
     HGDIOBJ pen=SelectObject(dc,GetStockObject(NULL_PEN));
     if(dir<0){int t=a;a=size-c;c=size-t;}
     Ellipse(dc,a,b,c,d);SelectObject(dc,pen);SelectObject(dc,prev);DeleteObject(brush);
   };
-  if(!custom&&restTicks&&routine>=13&&routine<=14){
+  if(!custom&&restTicks&&routine==33){
+    const COLORREF dark=RGB(69,60,72);int offset=int(std::sin(restTicks*.1)*5);
+    for(int j=0;j<2;j++){int xx=j==0?5+offset:48-offset;for(int i=0;i<3;i++)ellipse(xx+6+i*7,77,xx+10+i*7,87,dark);COLORREF wool=j==0?RGB(245,234,213):RGB(72,73,81);
+      for(int i=0;i<3;i++)ellipse(xx+i*9,60,xx+20+i*9,80,wool);int hx=j==0?xx+27:xx-2;ellipse(hx,63,hx+13,78,dark);ellipse(hx+4,66,hx+8,70,RGB(255,255,255));}
+  }else if(!custom&&restTicks&&routine>=13&&routine<=14){
     const int elapsed=150-int(restTicks);const bool chase=routine==13&&elapsed<95;
     const int sx=chase?48+int(std::sin(elapsed*.21)*10):51,wx=chase?3+int(std::sin(elapsed*.21-1)*8):8;
     const COLORREF dark=RGB(53,45,57),wool=RGB(248,238,217),grey=RGB(104,115,132);
@@ -272,9 +277,9 @@ inline void Draw(HWND h) {
   sheepPose=true;
   int tail=int(std::sin(phase)*2);ellipse(1,43+tail,20,58+tail,RGB(245,234,213));
   for(int i=0;i<4;i++){int a=22+i*13;int step=jumping?8:dragging?int(std::sin(i*1.6)*5):restTicks&&routine!=11&&routine!=12&&routine!=15?0:int(std::sin(phase+i)*5);ellipse(a,60,a+9,87-(std::abs)(step),RGB(69,60,72));}
-  ellipse(5,29,43,68,(style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(20,17,58,56,(style==1?RGB(255,248,238):RGB(245,234,213)));
-  ellipse(39,19,77,58,(style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(47,32,85,71,(style==1?RGB(255,248,238):RGB(245,234,213)));
-  ellipse(21,37,59,76,(style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(4,39,42,77,(style==1?RGB(255,248,238):RGB(245,234,213)));
+  ellipse(5,29,43,68,(restTicks&&routine==29&&restTicks>=35&&restTicks<=115?RGB(73,74,85):style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(20,17,58,56,(restTicks&&routine==29&&restTicks>=35&&restTicks<=115?RGB(73,74,85):style==1?RGB(255,248,238):RGB(245,234,213)));
+  ellipse(39,19,77,58,(restTicks&&routine==29&&restTicks>=35&&restTicks<=115?RGB(73,74,85):style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(47,32,85,71,(restTicks&&routine==29&&restTicks>=35&&restTicks<=115?RGB(73,74,85):style==1?RGB(255,248,238):RGB(245,234,213)));
+  ellipse(21,37,59,76,(restTicks&&routine==29&&restTicks>=35&&restTicks<=115?RGB(73,74,85):style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(4,39,42,77,(restTicks&&routine==29&&restTicks>=35&&restTicks<=115?RGB(73,74,85):style==1?RGB(255,248,238):RGB(245,234,213)));
   if(style==2){for(int j=28;j<72;j+=5)for(int i=14;i<70;i+=6)if((i-42)*(i-42)+(j-49)*(j-49)<576)ellipse(i,j,i+4,j+2,RGB(182,164,138));}
   if(wet||(restTicks&&routine==25&&restTicks>=85)){for(int i=0;i<5;i++)ellipse(15+i*11,47+i%2*10,22+i*11,53+i%2*10,RGB(136,110,87));}
   if(splash){for(int i=0;i<6;i++){int dx=9+i*14;int dy=75-int((32-splash)*(i%3+1)/2);ellipse(dx,dy,dx+4,dy+7,RGB(79,170,215));}}
@@ -297,6 +302,7 @@ inline void Draw(HWND h) {
       case 26:for(int i=0;i<3;i++){int yy=30-int((150-int(restTicks)+i*11)%25);ellipse(62+i*8,yy-3,68+i*8,yy+3,RGB(240,153,172));}break;
       case 27:for(int i=0;i<3;i++){int yy=23+int(std::sin(restTicks*.18+i)*6);ellipse(67+i*8,yy-3,73+i*8,yy+3,RGB(235,188,70));}break;
       case 28:ellipse(70,11,88,29,RGB(140,193,234));ellipse(75,10,89,24,RGB(255,255,255));break;
+      case 30:if(restTicks<95)ellipse(5,83,24,89,RGB(219,192,87));break;
       case 24:for(int i=0;i<4;i++)ellipse(2+i*6,56-i%2*8,19+i*6,87,RGB(102,156,78));break;
     }
   }
@@ -345,7 +351,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(splash)--splash;
       if(landingTicks)--landingTicks;
       if(propTicks&&!--propTicks)ClearProp();
-      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=custom?(VocalAnimal()?20+unsigned(rng()%3):0):([](){unsigned n=unsigned(rng()%26),v=n>=20?n+3:n;if(int(v)==sheepLastRoutine){n=(n+1)%26;v=n>=20?n+3:n;}sheepLastRoutine=int(v);return v;})();restTicks=custom&&kind==3&&routine>=20?150:routine==0?100:routine==3?90:routine==8?90:!custom&&routine>=13?150:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
+      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=custom?(VocalAnimal()?20+unsigned(rng()%3):0):([](){unsigned n=unsigned(rng()%31),v=n>=20?n+3:n;if(int(v)==sheepLastRoutine){n=(n+1)%31;v=n>=20?n+3:n;}sheepLastRoutine=int(v);return v;})();restTicks=custom&&kind==3&&routine>=20?150:routine==0?100:routine==3?90:routine==8?90:!custom&&routine>=13?150:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
       if(restTicks){
         --restTicks;
         if(!custom&&routine==11)x+=dir*5;
@@ -396,7 +402,12 @@ AppendMenuW(scenes,MF_STRING,125,lang==LANG_ITALIAN?L"Pulizia":lang==LANG_FRENCH
 AppendMenuW(scenes,MF_STRING,126,lang==LANG_ITALIAN?L"Affetto":lang==LANG_FRENCH?L"Affection":lang==LANG_SPANISH?L"Cariño":L"Affection");
 AppendMenuW(scenes,MF_STRING,127,lang==LANG_ITALIAN?L"Festa":lang==LANG_FRENCH?L"Fête":lang==LANG_SPANISH?L"Fiesta":L"Celebration");
 AppendMenuW(scenes,MF_STRING,128,lang==LANG_ITALIAN?L"Luna":lang==LANG_FRENCH?L"Lune":lang==LANG_SPANISH?L"Luna":L"Moon");
-AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(scenes),lang==LANG_ITALIAN?L"Teatrini":lang==LANG_FRENCH?L"Scènes":lang==LANG_SPANISH?L"Escenas":L"Scenes");}SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused)Silence();}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk();if(cmd>=100&&cmd<=128)StartSheepScene(unsigned(cmd-100)); }return 0;
+AppendMenuW(scenes,MF_STRING,129,lang==LANG_ITALIAN?L"Pecora nera":lang==LANG_FRENCH?L"Mouton noir":lang==LANG_SPANISH?L"Oveja negra":L"Black sheep");
+AppendMenuW(scenes,MF_STRING,130,lang==LANG_ITALIAN?L"Bisognino":lang==LANG_FRENCH?L"Petit besoin":lang==LANG_SPANISH?L"Necesidades":L"Toilet break");
+AppendMenuW(scenes,MF_STRING,131,lang==LANG_ITALIAN?L"Rimbalzo e capriola":lang==LANG_FRENCH?L"Rebond et roulade":lang==LANG_SPANISH?L"Rebote y voltereta":L"Bounce and flip");
+AppendMenuW(scenes,MF_STRING,132,lang==LANG_ITALIAN?L"Salto dal bordo":lang==LANG_FRENCH?L"Saut du bord":lang==LANG_SPANISH?L"Salto del borde":L"Edge jump");
+AppendMenuW(scenes,MF_STRING,133,lang==LANG_ITALIAN?L"Incontro con un'altra pecora":lang==LANG_FRENCH?L"Rencontre d'un mouton":lang==LANG_SPANISH?L"Encuentro con otra oveja":L"Meet another sheep");
+AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(scenes),lang==LANG_ITALIAN?L"Teatrini":lang==LANG_FRENCH?L"Scènes":lang==LANG_SPANISH?L"Escenas":L"Scenes");}SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused)Silence();}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk();if(cmd>=100&&cmd<=133)StartSheepScene(unsigned(cmd-100)); }return 0;
     case WM_DESTROY:Silence();if(speech){speech->Release();speech=nullptr;}KillTimer(h,1);Shell_NotifyIconW(NIM_DELETE,&tray);overlay=nullptr;return 0;
   }
   return DefWindowProcW(h,msg,wp,lp);

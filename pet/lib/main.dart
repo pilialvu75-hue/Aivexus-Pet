@@ -239,7 +239,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   double width = 0, phase = 0;
   int? previewSheepScene;
   double previewSceneElapsed=0;
-  static const sheepScenes=<int,List<String>>{0:["Riposo","Repos","Rest","Descanso"],1:["Danza e salto","Danse et saut","Dance and jump","Baile y salto"],2:["Staccionata","Clôture","Fence","Valla"],3:["Pascolo","Pâturage","Grazing","Pastoreo"],4:["Pozzanghera","Flaque","Puddle","Charco"],5:["Bere","Boire","Drink","Beber"],6:["Fiore","Fleur","Flower","Flor"],7:["Sorpresa","Surprise","Surprise","Sorpresa"],8:["Bagnetto","Bain","Bath","Baño"],9:["Capriola","Roulade","Roll","Voltereta"],10:["Guarda giù","Regarder en bas","Look down","Mirar abajo"],11:["Corsa","Course","Run","Carrera"],12:["Saltelli","Petits sauts","Bouncing","Saltitos"],13:["Inseguimento lupo","Poursuite du loup","Wolf chase","Persecución del lobo"],14:["Amicizia col lupo","Amitié avec le loup","Wolf friendship","Amistad con el lobo"],15:["Grattatina","Grattage","Scratch","Rascarse"],16:["Starnuto","Éternuement","Sneeze","Estornudo"],17:["Sbadiglio","Bâillement","Yawn","Bostezo"],18:["Sogno","Rêve","Dream","Sueño"],19:["Farfalla","Papillon","Butterfly","Mariposa"],23:["Pallina","Balle","Ball","Pelota"],24:["Nascondino","Cache-cache","Hide and seek","Escondite"],25:["Pulizia","Nettoyage","Wash","Limpieza"],26:["Affetto","Affection","Affection","Cariño"],27:["Festa","Fête","Celebration","Fiesta"],28:["Luna","Lune","Moon","Luna"]};
+  static const sheepScenes=<int,List<String>>{0:["Riposo","Repos","Rest","Descanso"],1:["Danza e salto","Danse et saut","Dance and jump","Baile y salto"],2:["Staccionata","Clôture","Fence","Valla"],3:["Pascolo","Pâturage","Grazing","Pastoreo"],4:["Pozzanghera","Flaque","Puddle","Charco"],5:["Bere","Boire","Drink","Beber"],6:["Fiore","Fleur","Flower","Flor"],7:["Sorpresa","Surprise","Surprise","Sorpresa"],8:["Bagnetto","Bain","Bath","Baño"],9:["Capriola","Roulade","Roll","Voltereta"],10:["Guarda giù","Regarder en bas","Look down","Mirar abajo"],11:["Corsa","Course","Run","Carrera"],12:["Saltelli","Petits sauts","Bouncing","Saltitos"],13:["Inseguimento lupo","Poursuite du loup","Wolf chase","Persecución del lobo"],14:["Amicizia col lupo","Amitié avec le loup","Wolf friendship","Amistad con el lobo"],15:["Grattatina","Grattage","Scratch","Rascarse"],16:["Starnuto","Éternuement","Sneeze","Estornudo"],17:["Sbadiglio","Bâillement","Yawn","Bostezo"],18:["Sogno","Rêve","Dream","Sueño"],19:["Farfalla","Papillon","Butterfly","Mariposa"],23:["Pallina","Balle","Ball","Pelota"],24:["Nascondino","Cache-cache","Hide and seek","Escondite"],25:["Pulizia","Nettoyage","Wash","Limpieza"],26:["Affetto","Affection","Affection","Cariño"],27:["Festa","Fête","Celebration","Fiesta"],28:["Luna","Lune","Moon","Luna"],29:["Pecora nera","Mouton noir","Black sheep","Oveja negra"],30:["Bisognino","Petit besoin","Toilet break","Necesidades"],31:["Rimbalzo e capriola","Rebond et roulade","Bounce and flip","Rebote y voltereta"],32:["Salto dal bordo","Saut du bord","Edge jump","Salto del borde"],33:["Incontro con un'altra pecora","Rencontre d'un mouton","Meet another sheep","Encuentro con otra oveja"]};
   Future<void> chooseSheepScene() async {
     final id=await showDialog<int>(context:context,builder:(ctx)=>SimpleDialog(title:Text(exportLabel(['Teatrini della pecora','Scènes du mouton','Sheep scenes','Escenas de la oveja'])),children:[for(final entry in sheepScenes.entries) SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,entry.key),child:Text(exportLabel(entry.value)))]));
     if(id==null||!mounted||photo!=null)return;
@@ -361,12 +361,15 @@ class SheepPainter extends CustomPainter {
     if(scene==13||scene==14){canvas.translate(42,36);canvas.scale(.55,.55);}
     if(scene==1||scene==2||scene==12)canvas.translate(0,-abs(beat)*15);
     if(scene==4)canvas.translate(0,-abs(sin(t*pi))*8);
-    if(scene==9){canvas.translate(48,52);canvas.rotate(t*2*pi);canvas.translate(-48,-52);}
+    if(scene==32)canvas.translate(0,-sin(t*pi)*19);
+    if(scene==31)canvas.translate(0,-abs(beat)*13);
+    if(scene==9||scene==31){canvas.translate(48,52);canvas.rotate(t*2*pi);canvas.translate(-48,-52);}
     if(scene==15||scene==16)canvas.translate(beat*4,0);
     if(scene==17){canvas.translate(-3,4);canvas.scale(1.05,.94);}
     if(scene==24)canvas.translate(-abs(beat)*22,0);
     if(sleeping){canvas.translate(0,20);canvas.scale(1,.77);}
 
+    if(scene==29&&t>.23&&t<.77)wool.color=const Color(0xff494a55);
     canvas.drawOval(Rect.fromLTWH(1,43+sin(phase/125)*2,19,15),wool);
     for (var i=0;i<4;i++) {
       final x=22.0+i*13;
@@ -400,6 +403,8 @@ class SheepPainter extends CustomPainter {
     if(scene==23)canvas.drawCircle(Offset(82+beat*7,81-abs(beat)*9),7,Paint()..color=const Color(0xffdc6c4c));
     if(scene==24){for(var i=0;i<4;i++)oval(2+i*6.0,56-i%2*8.0,18,31,green);}
     if(scene==26||scene==14||scene==13&&t>.65){final p=Paint()..color=const Color(0xffeb829b);oval(42,22,9,9,p);oval(49,22,9,9,p);oval(46,27,8,8,p);}
+    if(scene==30&&t>.36)oval(5,83,19,6,Paint()..color=const Color(0xffdbc057));
+    if(scene==33){final p=Paint()..color=const Color(0xff484951);oval(2,65,28,17,p);oval(24,60,13,16,dark);for(var i=0;i<3;i++)oval(5+i*7.0,79,4,8,dark);}
     if(scene==28){oval(70,11,18,18,Paint()..color=const Color(0xff8cc1ea));oval(75,10,14,14,Paint()..color=Colors.white);}
     canvas.restore();
   }

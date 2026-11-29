@@ -15,3 +15,6 @@ All 26 sheep routine IDs are selectable in the Windows tray Scenes submenu and A
 
 ## Flutter preview parity pass
 All 26 sheep scene choices now play a time-limited original 2D preview on Android and Windows, with props and representative poses. Android can explicitly launch the selected native scene using a single foreground-service start carrying its scene ID (avoids the previous two-command race). Windows native selection remains in tray. Preview is a visual approximation, not identical physics or all 57 upstream frames; test both platforms. No new dependencies or other character changes.
+
+## eSheep sequence audit and additional scenes
+Compared all 57 upstream sequence labels at pinned commit b97589d30667ef50b23ab0e1f3d7d704a5c082df. They are animation phases, not 57 distinct stories. Added five selectable original routines: black sheep color transition (29), toilet break (30), bounce/flip (31), edge-jump visual (32), meeting another sheep (33). All appear in native and Flutter scene catalogs. Edge-jump here is a visual pose, not a new geometric traversal. Other sheep interaction is a temporary drawn partner. No upstream images/audio copied. See the coverage matrix for remaining phases.

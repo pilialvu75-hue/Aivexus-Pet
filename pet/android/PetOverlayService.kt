@@ -127,7 +127,7 @@ class PetOverlayService : Service() {
     private var routine=0
     private fun vocalAnimal()=kind in intArrayOf(1,3,4,5,10,12,14,15,16,21,22)
     private fun silentAnimal()=kind in intArrayOf(6,7,8,9,11,13)
-    private fun chooseRoutine():Int=if(!custom){var n=kotlin.random.Random.nextInt(26);var candidate=if(n>=20)n+3 else n;if(candidate==sheepLastRoutine){n=(n+1)%26;candidate=if(n>=20)n+3 else n};sheepLastRoutine=candidate;candidate} else if(vocalAnimal()) 20+kotlin.random.Random.nextInt(3) else 0
+    private fun chooseRoutine():Int=if(!custom){var n=kotlin.random.Random.nextInt(31);var candidate=if(n>=20)n+3 else n;if(candidate==sheepLastRoutine){n=(n+1)%31;candidate=if(n>=20)n+3 else n};sheepLastRoutine=candidate;candidate} else if(vocalAnimal()) 20+kotlin.random.Random.nextInt(3) else 0
     private var nextWalk=150
     private var wet=false
     private var splash=0
@@ -279,9 +279,9 @@ class PetOverlayService : Service() {
         if (intent?.action == "PAUSE") { paused = !paused; if(paused){silence();clearObstacle()}; return START_NOT_STICKY }
         if (intent?.action == "SHEEP_SCENE") {
             val id=intent.getIntExtra("scene",-1)
-            if(pet!=null&&!custom&&(id in 0..19||id in 23..28)){
+            if(pet!=null&&!custom&&(id in 0..19||id in 23..33)){
                 clearObstacle();dragging=false;jumping=false;dropped=false;verticalSpeed=0f;sheepThrowX=0f;wet=false;splash=0;landingTicks=0
-                routine=id;restTicks=when(id){0->100;3,8->90;in 13..28->150;in 5..12->65;else->45};walkTicks=0;paused=false
+                routine=id;restTicks=when(id){0->100;3,8->90;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
                 if(id==3)playJumpEffect(true)
                 pet?.invalidate()
             }
@@ -317,9 +317,9 @@ class PetOverlayService : Service() {
             portrait=Bitmap.createBitmap(IntArray(144){blend(pixels[it])},12,12,Bitmap.Config.ARGB_8888)
         }
         val initialScene=intent?.getIntExtra("initialSheepScene",-1) ?: -1
-        if(!custom&&(initialScene in 0..19||initialScene in 23..28)){
+        if(!custom&&(initialScene in 0..19||initialScene in 23..33)){
             clearObstacle();jumping=false;dropped=false;verticalSpeed=0f;sheepThrowX=0f;wet=false;splash=0;landingTicks=0;routine=initialScene
-            restTicks=when(initialScene){0->100;3,8->90;in 13..28->150;in 5..12->65;else->45};walkTicks=0;paused=false
+            restTicks=when(initialScene){0->100;3,8->90;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
             if(initialScene==3)playJumpEffect(true)
         }
         if (pet != null) { paused=false;dragging=false;handler.removeCallbacks(frame);handler.post(frame);pet?.invalidate(); return START_NOT_STICKY }
@@ -423,6 +423,18 @@ class PetOverlayService : Service() {
                     }
                     canvas.restore();return
                 }
+                if(restTicks>0&&routine==33){
+                    val offset=sin(restTicks*.1f)*5f
+                    val dark=Color.rgb(69,60,72)
+                    for(j in 0..1){val xx=if(j==0)5f+offset else 48f-offset
+                        paint.color=dark;for(i in 0..2)canvas.drawOval(xx+6+i*7,77f,xx+10+i*7,87f,paint)
+                        paint.color=if(j==0)Color.rgb(245,234,213) else Color.rgb(72,73,81)
+                        for(i in 0..2)canvas.drawCircle(xx+10+i*9,70f,10f,paint)
+                        paint.color=dark;val hx=if(j==0)xx+27 else xx-2;canvas.drawOval(hx,63f,hx+13,78f,paint)
+                        paint.color=Color.WHITE;canvas.drawCircle(hx+6,68f,2f,paint)
+                    }
+                    canvas.restore();return
+                }
                 if(restTicks>0&&routine in 13..14){
                     fun ov(x:Float,y:Float,ww:Float,hh:Float,c:Int){paint.color=c;canvas.drawOval(x,y,x+ww,y+hh,paint)}
                     val elapsed=150-restTicks
@@ -446,7 +458,7 @@ class PetOverlayService : Service() {
                 val blinking=!sleeping&&!dragging&&!jumping&&sheepFrame%97<3
                 val transition=if(restTicks>0&&routine>=15)minOf(1f,(150-restTicks).coerceAtLeast(0)/10f,restTicks/10f) else 1f
                 val bathing=restTicks>0&&(routine==8||routine==25&&restTicks<85)
-                val rolling=restTicks>0&&routine==9
+                val rolling=restTicks>0&&(routine==9||routine==31)
                 val looking=restTicks>0&&routine==10
                 if(bathing){paint.color=Color.rgb(100,185,221);canvas.drawOval(5f,76f,94f,91f,paint)}
                 canvas.save()
@@ -455,15 +467,16 @@ class PetOverlayService : Service() {
                 if(restTicks>0&&routine==15)canvas.rotate(sin(restTicks*.35f)*5f*transition,43f,75f)
                 if(restTicks>0&&routine==16&&restTicks in 55..75)canvas.translate(-abs(sin(restTicks*.9f))*6f,0f)
                 if(restTicks>0&&routine==17){canvas.translate(-4f,5f);canvas.scale(1.05f,.94f)}
+                if(restTicks>0&&routine==32)canvas.translate(0f,-sin((150-restTicks)*3.1415927f/150f)*19f)
                 if(restTicks>0&&routine==12)canvas.translate(0f,-abs(sin(restTicks*.22f))*9f)
-                if(rolling)canvas.rotate((65-restTicks)*360f/65f,48f,52f)
+                if(rolling){val duration=if(routine==31)150f else 65f;if(routine==31)canvas.translate(0f,-abs(sin(restTicks*.10f))*13f);canvas.rotate((duration-restTicks)*360f/duration,48f,52f)}
                 if(sleeping) {val crouch=minOf(1f,restTicks/15f);canvas.translate(0f,20f*crouch);canvas.scale(1f,1f-.23f*crouch)}
                 if(splash>0||bathing)canvas.translate(sin((if(bathing)restTicks else splash)*1.5f)*3f,0f)
                 paint.color=Color.rgb(69,60,72)
                 paint.color=Color.rgb(245,234,213);val tail=sin(phase)*2;canvas.drawOval(1f,43f+tail,20f,58f+tail,paint)
                 paint.color=Color.rgb(69,60,72)
                 for(i in 0..3){val x=22f+i*13;canvas.drawRoundRect(x,60f,x+8,87f-(if(dragging)abs(sin(i*1.6f)*5) else if(jumping)8f else if(sleeping||restTicks>0&&routine!=11&&routine!=12&&routine!=15)0f else abs(sin(phase+i)*5)),4f,4f,paint)}
-                paint.color=if(style=="cartoon")Color.rgb(255,248,238) else Color.rgb(245,234,213)
+                paint.color=if(restTicks>0&&routine==29&&restTicks in 35..115)Color.rgb(73,74,85) else if(style=="cartoon")Color.rgb(255,248,238) else Color.rgb(245,234,213)
                 for(c in arrayOf(22f to 48f,39f to 36f,58f to 38f,66f to 51f,40f to 56f,23f to 58f)) canvas.drawCircle(c.first,c.second,19f,paint)
                 if(style=="amigurumi"){
                     paint.color=Color.rgb(182,164,138);paint.style=Paint.Style.STROKE;paint.strokeWidth=1.3f
@@ -494,6 +507,7 @@ class PetOverlayService : Service() {
                         26->{paint.color=Color.rgb(240,153,172);for(i in 0..2){val yy=30f-((150-restTicks+i*11)%25);canvas.drawCircle(65f+i*8,yy,3f,paint)}}
                         27->{paint.color=Color.rgb(235,188,70);for(i in 0..2)canvas.drawCircle(70f+i*8,23f+sin(restTicks*.18f+i)*6f,3f,paint)}
                         28->{paint.color=Color.rgb(140,193,234);canvas.drawCircle(79f,20f,9f,paint);paint.color=Color.WHITE;canvas.drawCircle(82f,17f,7f,paint)}
+                        30->{paint.color=Color.rgb(219,192,87);if(restTicks<95)canvas.drawOval(5f,83f,24f,89f,paint)}
                         24->{paint.color=Color.rgb(102,156,78);for(i in 0..3)canvas.drawOval(2f+i*6,56f-i%2*8,19f+i*6,87f,paint)}
                     }
                 }

@@ -1,0 +1,28 @@
+# eSheep 57-sequence audit
+Source: https://github.com/Adrianotiger/desktopPet/blob/b97589d30667ef50b23ab0e1f3d7d704a5c082df/Pets/esheep64/animations.xml
+Mapping is behavioral, not sprite or exact timing equivalence.
+
+| Upstream IDs / labels | AIVEXUS coverage |
+|---|---|
+| 1 walk; 2–3 rotate | Walking and direction flip; gradual rotation missing |
+| 4 drag; 5–6 fall | Drag and gravity, variable speed |
+| 7 run; 35–36 run begin/end | Run; dedicated acceleration/deceleration phases missing |
+| 8 boing; 9–10 soft/hard fall | Bounce, surprise; distinct impact severity missing |
+| 11–12 pissa/pissb | New toilet scene, simplified |
+| 13 kill; 14 sync | No equivalent; lifecycle stop exists, explicit death/sync scene not implemented |
+| 15–20 sleep variants | Sleep, dream, wake; exact distinct poses missing |
+| 21–24,47–48 bath variants | Bath, puddle, mud, cleaning; exact phases missing |
+| 25 jump; 26 eat; 27 flower | Present |
+| 28–34 black sheep variants | New color transition and meeting; exact sequences missing |
+| 37 vertical walk up | Bounded Windows climbing |
+| 38–40 top walk | Windows top surface walking, not three separate variants |
+| 41–42 vertical down/over | Missing dedicated climbing descent/over-edge sequence |
+| 43 look down | Present |
+| 44–46 jump down | Visual edge-jump and native gravity; exact variants missing |
+| 49–50 walk win/task | Windows surface walking; Android screen-relative only |
+| 51–54 fall win | Windows gravity; exact phases missing |
+| 55 toss | Bounded pointer release velocity |
+| 56 boing flip | New bounce and flip |
+| 57 walk through window | Missing |
+
+31 selectable routines after this commit. No claim of complete 57-sequence parity or device validation.
