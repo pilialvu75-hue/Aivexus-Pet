@@ -33,3 +33,6 @@ CI 95 passed both platform builds and publication. Added Play all / Stop sequenc
 
 ## UFO theatre prototype (scene 34)
 Beta 96 CI verified successful before this change. Original 240-tick staged animation: independent saucer entrance, tractor beam, sheep struggle/lift, disappearance, return, drop and dizzy recovery. Native sound at lift respects existing effects setting. Uses identical authored 2D frame geometry in Flutter, Android and Windows; no external art or engines. This is a compact 96x96 stage, not a full-screen independent UFO window or final textured sprite artwork; physical testing, visual refinement and space/fire/bath follow-up are outstanding. 32 scene IDs total. CI pending.
+
+## Android UFO build repair
+Beta 97: Windows build and publication passed, Android debug and signed candidate failed with JVM MethodTooLargeException in PetOverlayService.<init>. Split the existing UFO frame initializer into bounded 12-frame methods and initialize lazily on first use; geometry and indices are unchanged. Prioritize a green two-platform build before extending the scene catalog. New CI pending.
