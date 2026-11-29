@@ -306,7 +306,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         IconButton(tooltip:effectsLabel(Localizations.localeOf(context).languageCode),onPressed:avatarReady?toggleEffects:null,icon:Icon(sound?Icons.volume_up:Icons.volume_off)),
       ]),
       if (photo==null) TextButton.icon(onPressed:avatarReady?chooseSheepScene:null,icon:const Icon(Icons.theater_comedy),label:Text(exportLabel(['Prova teatrino','Tester une scène','Test scene','Probar escena']))),
-      if(Platform.isAndroid&&photo==null&&previewSheepScene!=null) TextButton(onPressed:() async {final id=previewSheepScene;if(id==null)return;try{final ok=await const MethodChannel('aivexus/pet').invokeMethod<bool>('startSheepScene',{'scene':id,'style':style.name});if(!mounted)return;if(ok!=true)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(exportLabel(['Autorizza la sovrapposizione e riprova','Autorisez la superposition et réessayez','Allow overlay and retry','Autoriza la superposición y reintenta']))));}on PlatformException catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message??e.code)));}},child:Text(exportLabel(['Riproduci sullo schermo','Jouer à l’écran','Play on screen','Reproducir en pantalla']))),
+      if(Platform.isAndroid&&photo==null&&previewSheepScene!=null) TextButton(onPressed:() async {final id=previewSheepScene;if(id==null)return;try{final ok=await const MethodChannel('aivexus/pet').invokeMethod<bool>('startSheepScene',{'scene':id,'style':style.name});if(!context.mounted)return;if(ok!=true)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(exportLabel(['Autorizza la sovrapposizione e riprova','Autorisez la superposition et réessayez','Allow overlay and retry','Autoriza la superposición y reintenta']))));}on PlatformException catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message??e.code)));}},child:Text(exportLabel(['Riproduci sullo schermo','Jouer à l’écran','Play on screen','Reproducir en pantalla']))),
       if (Platform.isAndroid) Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         FilledButton.icon(onPressed: () => overlay('start'), icon:const Icon(Icons.pets),label:Text(exportLabel(['Mostra sullo schermo','Afficher à l’écran','Show on screen','Mostrar en pantalla']))),
         TextButton(onPressed: () => overlay('stop'), child: Text(exportLabel(['Nascondi','Masquer','Hide','Ocultar']))),
@@ -382,7 +382,7 @@ class SheepPainter extends CustomPainter {
       final stitch=Paint()..color=const Color(0xffb6a48a)..strokeWidth=1.3..style=PaintingStyle.stroke;
       for(var y=28.0;y<72;y+=5){for(var x=14.0;x<70;x+=6){if((Offset(x,y)-const Offset(42,49)).distance<24)canvas.drawArc(Rect.fromLTWH(x,y,5,4),0,pi,false,stitch);}}
     }
-    if(scene==4&&t>.6||scene==25&&t<.45){final mud=Paint()..color=const Color(0xff886e57);for(var i=0;i<5;i++)oval(15+i*11.0,45+i%2*10.0,7,6,mud);}
+    if(scene==4&&t>.6||scene==25&&t<.45){final mud=Paint()..color=const Color(0xff886e57);for(var i=0;i<5;i++){oval(15+i*11.0,45+i%2*10.0,7,6,mud);}}
     final dip=scene==10?9.0:scene==3||scene==5||scene==6?beat.abs()*10:0.0;
     canvas.save();canvas.translate(0,dip);
     canvas.drawOval(const Rect.fromLTWH(60,40,30,34),dark);
@@ -396,15 +396,15 @@ class SheepPainter extends CustomPainter {
     }
     if(scene==7||scene==16||scene==17||scene==27)oval(76,62,9,7,dark);
     canvas.restore();canvas.restore();
-    if(scene==8||scene==25&&t>.45){for(var i=0;i<6;i++)canvas.drawCircle(Offset(12+i*13.0,76-((t*70+i*11)%45)),3,water);}
-    if(scene==7||scene==15||scene==27){for(var i=0;i<3;i++)canvas.drawCircle(Offset(18+i*9.0,18+sin(t*12+i)*6),3,gold);}
+    if(scene==8||scene==25&&t>.45){for(var i=0;i<6;i++){canvas.drawCircle(Offset(12+i*13.0,76-((t*70+i*11)%45)),3,water);}}
+    if(scene==7||scene==15||scene==27){for(var i=0;i<3;i++){canvas.drawCircle(Offset(18+i*9.0,18+sin(t*12+i)*6),3,gold);}}
     if(scene==18){final p=Paint()..color=const Color(0xff8eafd0)..strokeWidth=2;for(var i=0;i<3;i++){final x=65+i*8.0,y=28-((t*40+i*10)%24);canvas.drawLine(Offset(x,y),Offset(x+5,y),p);canvas.drawLine(Offset(x+5,y),Offset(x,y+5),p);canvas.drawLine(Offset(x,y+5),Offset(x+5,y+5),p);}}
     if(scene==19){final x=72+beat*12,y=20+cos(t*14)*8,wing=4+sin(t*60).abs()*5;final p=Paint()..color=const Color(0xffdf8fe5);oval(x-wing,y-5,wing,10,p);oval(x,y-5,wing,10,p);}
     if(scene==23)canvas.drawCircle(Offset(82+beat*7,81-beat.abs()*9),7,Paint()..color=const Color(0xffdc6c4c));
-    if(scene==24){for(var i=0;i<4;i++)oval(2+i*6.0,56-i%2*8.0,18,31,green);}
+    if(scene==24){for(var i=0;i<4;i++){oval(2+i*6.0,56-i%2*8.0,18,31,green);}}
     if(scene==26||scene==14||scene==13&&t>.65){final p=Paint()..color=const Color(0xffeb829b);oval(42,22,9,9,p);oval(49,22,9,9,p);oval(46,27,8,8,p);}
     if(scene==30&&t>.36)oval(5,83,19,6,Paint()..color=const Color(0xffdbc057));
-    if(scene==33){final p=Paint()..color=const Color(0xff484951);oval(2,65,28,17,p);oval(24,60,13,16,dark);for(var i=0;i<3;i++)oval(5+i*7.0,79,4,8,dark);}
+    if(scene==33){final p=Paint()..color=const Color(0xff484951);oval(2,65,28,17,p);oval(24,60,13,16,dark);for(var i=0;i<3;i++){oval(5+i*7.0,79,4,8,dark);}}
     if(scene==28){oval(70,11,18,18,Paint()..color=const Color(0xff8cc1ea));oval(75,10,14,14,Paint()..color=Colors.white);}
     canvas.restore();
   }

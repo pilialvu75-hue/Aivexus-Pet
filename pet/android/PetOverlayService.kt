@@ -84,6 +84,7 @@ class PetOverlayService : Service() {
     private var dropped=false
     private var sheepThrowX=0f
     private var sheepFrame=0
+    private var sheepFacing=1f
     private var sheepLastRoutine=-1
     private var sheepDragTime=0L
     private var sheepDragX=0f
@@ -268,6 +269,7 @@ class PetOverlayService : Service() {
 
                     if (p.y >= floorY && verticalSpeed >= 0) { p.y = floorY; jumping = false; sheepHardLanding=!custom&&verticalSpeed>size*.22f;verticalSpeed = 0f;if(dropped){dropped=false;sheepThrowX=0f;if(!custom){landingTicks=if(sheepHardLanding)40 else 16;restTicks=landingTicks;routine=7}};if(!custom&&obstacle!=null&&p.x+size*75/96>=obstacleX&&p.x+size*20/96<=obstacleX+obstacleWidth){if(puddle){wet=true;splash=32;restTicks=55;routine=3}else{landingTicks=25;restTicks=25;routine=7};clearObstacle()} }
                 }
+                if(!custom){sheepFacing+=(direction-sheepFacing)*.34f}
                 if(!custom&&jumping)phase+=.12f else if(restTicks==0||routine%3==1||splash>0||routine>=11)phase += .3f
                 try { if(oldX!=p.x||oldY!=p.y)w.updateViewLayout(v,p); v.invalidate() } catch (_: IllegalArgumentException) { stopSelf(); return }
             }
@@ -337,7 +339,7 @@ class PetOverlayService : Service() {
                 super.onDraw(canvas)
                 canvas.save()
                 canvas.scale(width/96f,height/96f)
-                if(direction<0){canvas.translate(96f,0f);canvas.scale(-1f,1f)}
+                if(!custom){canvas.translate(48f,0f);canvas.scale(if(abs(sheepFacing)<.15f)if(sheepFacing<0)-.15f else .15f else sheepFacing,1f);canvas.translate(-48f,0f)}else if(direction<0){canvas.translate(96f,0f);canvas.scale(-1f,1f)}
                 if(custom) {
                     val swing=sin(phase)*27f
                     fun limb(x:Float,y:Float,angle:Float,length:Float,color:Int) {
@@ -472,8 +474,8 @@ class PetOverlayService : Service() {
                 if(restTicks>0&&routine==32)canvas.translate(0f,-sin((150-restTicks)*3.1415927f/150f)*19f)
                 if(restTicks>0&&routine==12)canvas.translate(0f,-abs(sin(restTicks*.22f))*9f)
                 if(rolling){val duration=if(routine==31)150f else 65f;if(routine==31)canvas.translate(0f,-abs(sin(restTicks*.10f))*13f);canvas.rotate((duration-restTicks)*360f/duration,48f,52f)}
-                if(sleeping) {val crouch=minOf(1f,restTicks/15f);canvas.translate(0f,20f*crouch);canvas.scale(1f,1f-.23f*crouch)}
-                if(splash>0||bathing)canvas.translate(sin((if(bathing)restTicks else splash)*1.5f)*3f,0f)
+                if(sleeping) {val duration=if(routine==18)150 else 100;val crouch=minOf(1f,restTicks/15f,(duration-restTicks).coerceAtLeast(0)/15f);val breath=sin(restTicks*.12f)*.018f*crouch;canvas.translate(0f,20f*crouch);canvas.scale(1f,1f-.23f*crouch+breath)}
+                if(splash>0||bathing){val shake=if(!bathing||restTicks<20)3f else 1f;canvas.translate(sin((if(bathing)restTicks else splash)*1.5f)*shake,0f)}
                 paint.color=Color.rgb(69,60,72)
                 paint.color=Color.rgb(245,234,213);val tail=sin(phase)*2;canvas.drawOval(1f,43f+tail,20f,58f+tail,paint)
                 paint.color=Color.rgb(69,60,72)

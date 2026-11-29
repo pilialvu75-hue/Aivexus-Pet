@@ -67,6 +67,7 @@ inline unsigned propTicks=0;
 inline int vy=0;
 inline int sheepThrowX=0,sheepDragX=0,sheepDragY=0;
 inline unsigned sheepFrame=0;
+inline double sheepFacing=1.0;
 inline int sheepLastRoutine=-1,sheepClimbY=0,sheepClimbX=0;
 inline unsigned sheepClimbTicks=0;
 inline HWND sheepClimbWindow=nullptr;
@@ -173,11 +174,12 @@ inline void Draw(HWND h) {
   auto ellipse=[&](int a,int b,int c,int d,COLORREF color){
     if(sheepPose){
       if(landingTicks&&!jumping){int q=(std::min)(10,int(landingTicks)),s= sheepHardLanding?24:10;b+=(87-b)*s*q/1000;d+=(87-d)*s*q/1000;}
+      {double turn=(std::max)(.15,std::abs(sheepFacing));a=48+int((a-48)*turn);c=48+int((c-48)*turn);}
       if(sheepClimbTicks){int dy=(a-48)*35/57;b+=dy;d+=dy;}
       if(dragging||jumping){int tilt=dragging?-12:vy<0?-10:10;int dy=(a-48)*tilt/57;b+=dy;d+=dy;}
       if(restTicks&&routine==32){int dy=int(std::sin((150-int(restTicks))*3.1415927/150)*19);b-=dy;d-=dy;}
       if(restTicks&&routine==12){int dy=int(std::abs(std::sin(restTicks*.22))*9);b-=dy;d-=dy;}
-      if(restTicks&&(routine==0||routine==18)){int crouch=(std::min)(15,int(restTicks));b+=((20-b*23/100)*crouch)/15;d+=((20-d*23/100)*crouch)/15;}
+      if(restTicks&&(routine==0||routine==18)){int duration=routine==18?150:100;int crouch=(std::max)(0,(std::min)(15,(std::min)(int(restTicks),duration-int(restTicks))));int breath=int(std::sin(restTicks*.12)*2*crouch/15);b+=((20-b*23/100)*crouch)/15;d+=((20-d*23/100)*crouch)/15+breath;}
       if(restTicks&&routine==24){int dx=int(std::abs(std::sin(restTicks*.045))*25);a-=dx;c-=dx;}
       if(restTicks&&routine==15){int dy=int(std::sin(restTicks*.35)*(a-43)*.07);b+=dy;d+=dy;}
       if(restTicks&&routine==16&&restTicks>=55&&restTicks<=75){int dx=int(std::abs(std::sin(restTicks*.9))*6);a-=dx;c-=dx;}
@@ -347,7 +349,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         fr.left<=mi.rcMonitor.left && fr.top<=mi.rcMonitor.top &&
         fr.right>=mi.rcMonitor.right && fr.bottom>=mi.rcMonitor.bottom;
       ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen)Silence();wasFullscreen=full;if(full||paused)return 0;
-      if(!custom)++sheepFrame;
+      if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;}
       if(custom){sheepClimbTicks=0;sheepClimbWindow=nullptr;}
       if(!custom&&sheepClimbTicks){RECT r{};if(!IsWindow(sheepClimbWindow)||!IsWindowVisible(sheepClimbWindow)||IsIconic(sheepClimbWindow)||!GetWindowRect(sheepClimbWindow,&r)||r.top-87!=sheepClimbY){sheepClimbTicks=0;sheepClimbWindow=nullptr;jumping=true;dropped=true;vy=0;}else{y=(std::max)(sheepClimbY,y-4);phase+=.5;if(y==sheepClimbY){x=std::clamp(sheepClimbX,int(work.left),(std::max)(int(work.left),int(work.right)-size));ground=y;sheepClimbTicks=0;sheepClimbWindow=nullptr;restTicks=20;routine=27;}else if(!--sheepClimbTicks){sheepClimbWindow=nullptr;jumping=true;dropped=true;vy=0;}SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;}}
       if(splash)--splash;

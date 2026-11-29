@@ -29,3 +29,6 @@ Mapping is behavioral, not sprite or exact timing equivalence.
 
 ## Follow-up
 Run begin/end now have a bounded speed ramp; soft/hard drops have distinct squash and recovery duration on both native platforms. Fixed Flutter preview analyzer errors (Dart numeric .abs() rather than nonexistent global abs). Exact upstream frame parity still not claimed.
+
+## CI repair and pose refinement
+Beta 89 failed analysis on seven lint diagnostics: two asynchronous BuildContext uses and five unbraced loops. Corrected all seven. Added progressive turn width, sleep entry/wake and breathing, and differentiated bath shake on Android. Windows uses progressive turn width and sleep breathing. Vertical descent and crossing remain outstanding; no claim of complete eSheep parity. CI must verify the corrections.
