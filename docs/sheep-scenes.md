@@ -3,3 +3,6 @@ Preserves sheep routines 0–10 (rest, fence/puddle, grazing, drink, flower, sur
 
 ## Sheep-only second extension
 Adds scratch (15), sneeze (16), yawn/stretch (17), dream sleep (18), butterfly encounter (19), ball (23), hide/peek (24), mud-to-bath transition (25). IDs 20–22 remain reserved for custom animal scenes. All additions use existing native drawing and timer; prior routines and audio remain. These are original procedural approximations, not a complete port of all upstream eSheep frames. Preview parity, exact collision, climbing, final artwork and physical-device validation remain pending.
+
+## Sheep-only physics refinement
+Adds bounded recent-pointer release velocity, decaying horizontal toss momentum, distinct native drag/airborne poses, fence crossing checks against the descending foot span, prop cleanup on contact and skips jump when there is no room for an obstacle. Windows sheep falls under gravity when leaving a window surface. Android cannot inspect other apps' window geometry; only its own screen/overlay obstacles are supported. These checks are procedural and do not claim pixel-accurate collisions or climbing. Other character catalogs and audio unchanged. Verify fence success/failure, wet recovery, stationary release, fast toss, screen bounds, pause and existing wolf scenes on hardware.

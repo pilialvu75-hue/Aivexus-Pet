@@ -81,6 +81,10 @@ class PetOverlayService : Service() {
     private var obstacleWidth=0
     private var landingTicks=0
     private var dropped=false
+    private var sheepThrowX=0f
+    private var sheepDragTime=0L
+    private var sheepDragX=0f
+    private var sheepDragY=0f
     private fun clearObstacle(){
         obstacle?.let{try{window?.removeView(it)}catch(_:Exception){}}
         obstacle=null;obstacleTicks=0
@@ -229,7 +233,7 @@ class PetOverlayService : Service() {
             if (!Settings.canDrawOverlays(this@PetOverlayService)) { stopSelf(); return }
             val awake = (getSystemService(POWER_SERVICE) as PowerManager).isInteractive
             v.visibility = if (awake) View.VISIBLE else View.INVISIBLE
-            if(!awake&&wasAwake){silence();clearObstacle()}
+            if(!awake&&wasAwake){silence();clearObstacle();sheepThrowX=0f}
             wasAwake=awake
             if (awake && !paused && !dragging) {
                 val area=screenArea()
@@ -246,16 +250,21 @@ class PetOverlayService : Service() {
                     restTicks--
                     if(!custom&&routine==11)p.x=(p.x+direction*max(1,size/18)).coerceIn(0,limit)
                     if(routine==1&&restTicks%9==0)direction=-direction
-                    if(!custom&&restTicks==0&&(routine==1||routine==2||routine==4)){createObstacle();jumping=true;verticalSpeed=if(routine==4)-size*.08f else -size*.15f}
-                }else p.x = (p.x + direction * max(1, size / (if(jumping&&obstacle!=null)16 else if(routine%3==2)20 else 40))).coerceIn(0, limit)
+                    if(!custom&&restTicks==0&&(routine==1||routine==2||routine==4)){createObstacle();if(obstacle!=null){jumping=true;verticalSpeed=if(routine==4)-size*.08f else -size*.21f}else routine=0}
+                }else if(!custom&&jumping&&dropped){p.x=(p.x+sheepThrowX.toInt()).coerceIn(0,limit);sheepThrowX*=.94f}else p.x = (p.x + direction * max(1, size / (if(jumping&&obstacle!=null)12 else if(routine%3==2)20 else 40))).coerceIn(0, limit)
                 if (p.x == limit) direction = -1
                 if (p.x == 0) direction = 1
                 if (jumping) {
                     verticalSpeed += size * .018f
                     p.y = (p.y + verticalSpeed.toInt()).coerceAtLeast(0)
-                    if (p.y >= floorY && verticalSpeed >= 0) { p.y = floorY; jumping = false; verticalSpeed = 0f;if(dropped){dropped=false;if(!custom){landingTicks=25;restTicks=25;routine=7}};if(!custom&&obstacle!=null&&p.x+size*75/96>=obstacleX&&p.x+size*20/96<=obstacleX+obstacleWidth){if(puddle){wet=true;splash=32;restTicks=55;routine=3}else{landingTicks=25;restTicks=25;routine=3}} }
+                    if(!custom&&p.y==0&&verticalSpeed<0f)verticalSpeed=0f
+                    // Intersect the actual foot span with the fence while descending, rather than only testing the floor.
+                    if(!custom&&obstacle!=null&&!puddle&&verticalSpeed>=0f){val feet=p.y+size*87/96;val fenceTop=floorY+size*87/96-size/3
+                        if(oldY+size*87/96<=fenceTop&&feet>=fenceTop&&p.x+size*70/96>obstacleX&&p.x+size*28/96<obstacleX+obstacleWidth){verticalSpeed=-size*.10f;landingTicks=18;clearObstacle()}}
+
+                    if (p.y >= floorY && verticalSpeed >= 0) { p.y = floorY; jumping = false; verticalSpeed = 0f;if(dropped){dropped=false;sheepThrowX=0f;if(!custom){landingTicks=25;restTicks=25;routine=7}};if(!custom&&obstacle!=null&&p.x+size*75/96>=obstacleX&&p.x+size*20/96<=obstacleX+obstacleWidth){if(puddle){wet=true;splash=32;restTicks=55;routine=3}else{landingTicks=25;restTicks=25;routine=7};clearObstacle()} }
                 }
-                if(restTicks==0||routine%3==1||splash>0||routine>=11)phase += .3f
+                if(!custom&&jumping)phase+=.12f else if(restTicks==0||routine%3==1||splash>0||routine>=11)phase += .3f
                 try { if(oldX!=p.x||oldY!=p.y)w.updateViewLayout(v,p); v.invalidate() } catch (_: IllegalArgumentException) { stopSelf(); return }
             }
             handler.postDelayed(this, if (awake && !paused && !dragging) 40 else 250)
@@ -419,6 +428,7 @@ class PetOverlayService : Service() {
                 val looking=restTicks>0&&routine==10
                 if(bathing){paint.color=Color.rgb(100,185,221);canvas.drawOval(5f,76f,94f,91f,paint)}
                 canvas.save()
+                if(dragging){canvas.rotate(-12f,48f,48f);canvas.translate(0f,-4f)}else if(jumping){canvas.rotate(if(verticalSpeed<0f)-10f else 10f,48f,60f)}
                 if(restTicks>0&&routine==24)canvas.translate(-abs(sin(restTicks*.045f))*25f,0f)
                 if(restTicks>0&&routine==15)canvas.rotate(sin(restTicks*.35f)*5f,43f,75f)
                 if(restTicks>0&&routine==16&&restTicks in 55..75)canvas.translate(-abs(sin(restTicks*.9f))*6f,0f)
@@ -430,7 +440,7 @@ class PetOverlayService : Service() {
                 paint.color=Color.rgb(69,60,72)
                 paint.color=Color.rgb(245,234,213);val tail=sin(phase)*2;canvas.drawOval(1f,43f+tail,20f,58f+tail,paint)
                 paint.color=Color.rgb(69,60,72)
-                for(i in 0..3){val x=22f+i*13;canvas.drawRoundRect(x,60f,x+8,87f-(if(sleeping||restTicks>0&&routine !in listOf(11,12,15))0f else abs(sin(phase+i)*5)),4f,4f,paint)}
+                for(i in 0..3){val x=22f+i*13;canvas.drawRoundRect(x,60f,x+8,87f-(if(dragging)abs(sin(i*1.6f)*5) else if(jumping)8f else if(sleeping||restTicks>0&&routine!=11&&routine!=12&&routine!=15)0f else abs(sin(phase+i)*5)),4f,4f,paint)}
                 paint.color=if(style=="cartoon")Color.rgb(255,248,238) else Color.rgb(245,234,213)
                 for(c in arrayOf(22f to 48f,39f to 36f,58f to 38f,66f to 51f,40f to 56f,23f to 58f)) canvas.drawCircle(c.first,c.second,19f,paint)
                 if(style=="amigurumi"){
@@ -448,7 +458,7 @@ class PetOverlayService : Service() {
                 canvas.save();canvas.translate(0f,headDip)
                 paint.color=Color.rgb(69,60,72);canvas.drawOval(55f,36f,74f,45f,paint);canvas.drawOval(60f,40f,90f,74f,paint);canvas.drawOval(64f,40f,81f,if(sleeping)47f else 50f,paint)
                 paint.color=Color.WHITE
-                if(landingTicks>0){canvas.drawOval(73f,48f,85f,58f,paint);paint.color=Color.BLACK;canvas.drawCircle(79f,53f,2f,paint);canvas.drawOval(77f,63f,84f,70f,paint)}else if(sleeping){canvas.drawRect(74f,52f,84f,54f,paint)}else{canvas.drawCircle(79f,53f,5f,paint);paint.color=Color.BLACK;canvas.drawCircle(81f,53f,2f,paint)}
+                if(landingTicks>0||dragging||jumping&&dropped){canvas.drawOval(73f,48f,85f,58f,paint);paint.color=Color.BLACK;canvas.drawCircle(79f,53f,2f,paint);canvas.drawOval(77f,63f,84f,70f,paint)}else if(sleeping){canvas.drawRect(74f,52f,84f,54f,paint)}else{canvas.drawCircle(79f,53f,5f,paint);paint.color=Color.BLACK;canvas.drawCircle(81f,53f,2f,paint)}
                 if(restTicks>0&&(routine==17||routine==16&&restTicks in 55..75)){paint.color=Color.rgb(35,29,39);canvas.drawOval(76f,62f,85f,70f,paint)}
                 canvas.restore();canvas.restore()
                 if(restTicks>0){
@@ -470,15 +480,15 @@ class PetOverlayService : Service() {
         val slop=ViewConfiguration.get(this).scaledTouchSlop
         v.setOnTouchListener { _,e ->
             when(e.actionMasked){
-                MotionEvent.ACTION_DOWN -> { hideBubble();clearObstacle();dragging=true;jumping=false;dropped=false;restTicks=0;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;true }
+                MotionEvent.ACTION_DOWN -> { hideBubble();clearObstacle();dragging=true;jumping=false;dropped=false;restTicks=0;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;sheepThrowX=0f;sheepDragX=0f;sheepDragY=0f;sheepDragTime=android.os.SystemClock.uptimeMillis();v.invalidate();true }
                 MotionEvent.ACTION_MOVE -> {
                     if(hypot(e.rawX-downX,e.rawY-downY)>slop)moved=true
                     p.x=(p.x+(e.rawX-lastX).toInt()).coerceIn(0,(screenArea().width()-size).coerceAtLeast(0))
                     p.y=(p.y+(e.rawY-lastY).toInt()).coerceIn(0,(screenArea().height()-size).coerceAtLeast(0))
-                    lastX=e.rawX;lastY=e.rawY;window?.updateViewLayout(v,p);true
+                    if(!custom){val now=android.os.SystemClock.uptimeMillis();val dt=(now-sheepDragTime).coerceIn(8L,120L).toFloat();sheepDragX=(e.rawX-lastX)*40f/dt;sheepDragY=(e.rawY-lastY)*40f/dt;sheepDragTime=now;v.invalidate()};lastX=e.rawX;lastY=e.rawY;window?.updateViewLayout(v,p);true
                 }
-                MotionEvent.ACTION_UP -> {dragging=false;if(moved&&!paused){jumping=true;dropped=true;verticalSpeed=0f};if(!moved&&!paused){if(!custom){jumping=true;verticalSpeed=-size*.16f;playJumpEffect()}else if(vocalAnimal()){routine=if(kind==3)20+kotlin.random.Random.nextInt(3) else 20;restTicks=if(kind==3)150 else 65}};true}
-                MotionEvent.ACTION_CANCEL -> {dragging=false;jumping=true;verticalSpeed=0f;true}
+                MotionEvent.ACTION_UP -> {dragging=false;if(moved&&!paused){jumping=true;dropped=true;val recent=!custom&&android.os.SystemClock.uptimeMillis()-sheepDragTime<120;sheepThrowX=if(recent)sheepDragX.coerceIn(-size*.24f,size*.24f) else 0f;verticalSpeed=if(recent)sheepDragY.coerceIn(-size*.22f,size*.20f) else 0f};if(!moved&&!paused){if(!custom){jumping=true;verticalSpeed=-size*.16f;playJumpEffect()}else if(vocalAnimal()){routine=if(kind==3)20+kotlin.random.Random.nextInt(3) else 20;restTicks=if(kind==3)150 else 65}};true}
+                MotionEvent.ACTION_CANCEL -> {dragging=false;jumping=true;sheepThrowX=0f;verticalSpeed=0f;true}
                 else -> false
             }
         }
