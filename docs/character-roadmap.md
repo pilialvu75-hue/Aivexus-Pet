@@ -10,3 +10,6 @@ Proceed in order with verified incremental releases; ordinary technical decision
 Future: chameleon, penguin, squirrel, hamster, MiniMe and Amigurumi variants.
 ## Shared requirements
 One lightweight 2D engine/ticker; no process per animal; suspend when screen off, reduce idle activity; cache assets; measure CPU/RAM/battery on Windows and Android. All species get appropriate optional sounds (quiet insects may have subtle stylized movement effects, not fictitious animal calls presented as real); normalize bundled effects; use lawful assets with source/license records. Separate speech from effects and retain mute controls. Keep permanent Android signing and OTA, existing settings and rollback. Four languages IT/FR/EN/ES. Require CI and real-device validation before marking complete. No monetization during beta.
+
+## Wolf scene extension
+Native routines 20–22: blue full moon and raised muzzle (visual howl), timed upright werewolf transformation and return, temporary sheep partner with comic pursuit and friendship ending. All drawn in the existing single overlay; no independent persistent second pet yet. Real howl audio remains pending selection and license review. No external moon image used. Device collaudo required.

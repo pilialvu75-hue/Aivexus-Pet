@@ -164,7 +164,27 @@ inline void Draw(HWND h) {
     if(dir<0){int t=a;a=size-c;c=size-t;}
     Ellipse(dc,a,b,c,d);SelectObject(dc,pen);SelectObject(dc,prev);DeleteObject(brush);
   };
-  if(custom&&kind>=3){
+  if(custom&&kind==3&&restTicks&&routine>=20&&routine<=22){
+    const COLORREF moon=RGB(190,224,255),cloud=RGB(83,111,155),dark=RGB(48,49,61);
+    const int elapsed=150-int(restTicks);
+    if(routine!=22){ellipse(7,3,36,32,moon);ellipse(13,10,19,17,RGB(148,185,221));ellipse(23,19,30,24,RGB(158,194,228));ellipse(1,25,23,33,cloud);ellipse(15,23,42,32,cloud);}
+    if(routine==21&&elapsed>=35&&elapsed<=115){
+      int lift=int(std::sin(elapsed*.18)*5);
+      ellipse(27,39,70,75,hair);ellipse(29,69,42,90,dark);ellipse(55,69,68,90,dark);ellipse(13,40+lift,31,68+lift,hair);ellipse(66,40-lift,84,68-lift,hair);
+      ellipse(28,19,68,51,hair);ellipse(29,8,41,30,hair);ellipse(56,8,68,30,hair);ellipse(41,34,64,49,RGB(220,221,225));ellipse(51,33,59,39,dark);ellipse(36,27,42,32,RGB(255,199,76));ellipse(57,27,63,32,RGB(255,199,76));
+      if(elapsed<48||elapsed>103)for(int i=0;i<6;i++){int yy=40+int(std::sin(elapsed*.3+i)*18);ellipse(8+i*14,yy,13+i*14,yy+5,moon);}
+    }else if(routine==22){
+      int sx=elapsed<85?55+int(std::sin(elapsed*.18)*9):55,wx=elapsed<85?4+int(std::sin(elapsed*.18-1)*8):14;
+      const COLORREF colors[]={hair,RGB(255,236,213),dark,outfit};
+      for(const auto& part:animalShapes[0])ellipse(wx+part[0]*53/100,43+part[1]*53/100,wx+(part[0]+part[2])*53/100,43+(part[1]+part[3])*53/100,colors[part[4]]);
+      ellipse(sx,70,sx+27,85,RGB(245,234,213));ellipse(sx+18,73,sx+31,85,dark);ellipse(sx-4,72,sx+4,79,RGB(245,234,213));for(int i=0;i<3;i++)ellipse(sx+4+i*8,82,sx+8+i*8,90,dark);
+      if(elapsed>=85){ellipse(43,54,51,62,RGB(235,130,155));ellipse(50,54,58,62,RGB(235,130,155));ellipse(47,59,54,66,RGB(235,130,155));}
+    }else{
+      ellipse(28,51,67,85,hair);ellipse(14,70,43,82,hair);ellipse(46,72,57,89,dark);ellipse(62,72,73,89,dark);
+      ellipse(48,25,74,60,hair);ellipse(47,15,57,34,hair);ellipse(61,15,71,34,hair);ellipse(65,24,90,38,RGB(220,221,225));ellipse(84,23,91,31,dark);ellipse(67,30,71,35,dark);
+      for(int i=0;i<3;i++){int yy=28-((elapsed+i*11)%25);ellipse(80+i*4,yy,83+i*4,yy+3,moon);}
+    }
+  }else if(custom&&kind>=3){
     const bool acting=restTicks&&routine>=20;
     if(acting){switch(kind){case 3:ellipse(14,10,32,28,RGB(240,189,72));break;case 4:case 22:ellipse(76,73,90,87,RGB(240,189,72));break;case 5:case 21:ellipse(73,69,91,87,RGB(240,189,72));break;case 10:ellipse(5,77,94,90,RGB(82,170,215));break;case 12:ellipse(83,30,93,40,RGB(240,189,72));break;case 14:ellipse(9,80,90,89,RGB(160,218,240));break;case 15:case 16:ellipse(79,65,91,74,RGB(240,189,72));break;}}
     const COLORREF colors[]={hair,RGB(255,236,213),RGB(53,43,53),outfit};
@@ -272,7 +292,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(splash)--splash;
       if(landingTicks)--landingTicks;
       if(propTicks&&!--propTicks)ClearProp();
-      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=custom?(VocalAnimal()?20+unsigned(rng()%3):0):unsigned(rng()%11);restTicks=routine==0?100:routine==3?90:routine==8?90:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
+      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=custom?(VocalAnimal()?20+unsigned(rng()%3):0):unsigned(rng()%11);restTicks=custom&&kind==3&&routine>=20?150:routine==0?100:routine==3?90:routine==8?90:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
       if(restTicks){
         --restTicks;
         if(routine==1&&restTicks%9==0)dir=-dir;
@@ -291,7 +311,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_SETCURSOR:if(LOWORD(lp)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_HAND));return TRUE;}break;
     case WM_LBUTTONDOWN:ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;SetCapture(h);return 0;
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}return 0;
-    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=20;restTicks=65;}}return 0;
+    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=kind==3?20+unsigned(rng()%3):20;restTicks=kind==3?150:65;}}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
     case WM_PAINT:{PAINTSTRUCT ps{};BeginPaint(h,&ps);EndPaint(h,&ps);Draw(h);return 0;}
     case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");AppendMenuW(menu,MF_STRING,3,L"Talk");SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused)Silence();}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk(); }return 0;
