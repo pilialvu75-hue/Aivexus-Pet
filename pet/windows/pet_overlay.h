@@ -61,6 +61,9 @@ inline unsigned splash=0;
 inline unsigned landingTicks=0;
 inline bool sheepHardLanding=false;
 inline int obstacleX=0, obstacleY=0;
+inline HWND skyActor=nullptr;
+inline int skyMode=0,skyOriginY=-1;
+inline void ClearSky(){if(skyActor){DestroyWindow(skyActor);skyActor=nullptr;}skyMode=0;}
 inline HWND prop=nullptr;
 inline bool propPuddle=false;
 inline unsigned propTicks=0;
@@ -319,7 +322,7 @@ inline bool EffectsEnabled(){
   int value=0;return bool(input>>value)&&value==1;
 }
 inline void PlayPetEffect(bool ambient=false){if(!EffectsEnabled())return;if(custom)MessageBeep(MB_OK);else PlaySoundW(MAKEINTRESOURCEW(ambient?702:701),GetModuleHandleW(nullptr),SND_RESOURCE|SND_ASYNC|SND_NODEFAULT);}
-inline void ClearProp(){if(prop){DestroyWindow(prop);prop=nullptr;}propTicks=0;}
+inline void ClearProp(){ClearSky();skyOriginY=-1;if(prop){DestroyWindow(prop);prop=nullptr;}propTicks=0;}
 inline void StartSheepScene(unsigned id){if(custom||!(id<=19||(id>=23&&id<=34)))return;ResetSheepCross();ClearProp();sheepClimbTicks=0;sheepClimbWindow=nullptr;dragging=false;jumping=false;dropped=false;vy=0;sheepThrowX=0;wet=false;splash=0;landingTicks=0;routine=id;restTicks=id==0?100:id==3||id==8?90:id==34?240:id>=13?150:id>=5?65:45;walkTicks=0;paused=false;if(id==3)PlayPetEffect(true);}
 inline void Silence(){
   PlaySoundW(nullptr,nullptr,0);
@@ -370,6 +373,39 @@ inline void ReadAvatar(){
   int k=0;kind=(input>>k)?std::clamp(k,0,29):0;
   if(kind==0){hasPortrait=true;for(auto& v:portrait){if(!(input>>v)||v>0xffffff){hasPortrait=false;break;}}}
 }
+inline LRESULT CALLBACK SkyProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
+  if(msg==WM_NCHITTEST)return HTTRANSPARENT;
+  if(msg==WM_MOUSEACTIVATE)return MA_NOACTIVATE;
+  if(msg==WM_PAINT){
+    PAINTSTRUCT ps{};HDC dc=BeginPaint(h,&ps);RECT r{};GetClientRect(h,&r);
+    HBRUSH bg=CreateSolidBrush(RGB(255,0,255));FillRect(dc,&r,bg);DeleteObject(bg);
+    auto o=[&](int a,int b,int c,int d,COLORREF color){HBRUSH brush=CreateSolidBrush(color);auto old=SelectObject(dc,brush);auto pen=SelectObject(dc,GetStockObject(NULL_PEN));Ellipse(dc,a*r.right/100,b*r.bottom/100,c*r.right/100,d*r.bottom/100);SelectObject(dc,pen);SelectObject(dc,old);DeleteObject(brush);};
+    if(skyMode==1){o(2,2,98,98,RGB(247,237,196));o(20,23,40,43,RGB(216,204,165));o(53,54,76,77,RGB(221,209,176));o(64,17,77,30,RGB(225,213,181));}
+    else{o(2,43,98,87,RGB(78,100,124));o(28,4,72,64,RGB(183,225,237));o(40,13,60,51,RGB(132,188,109));o(44,24,48,34,RGB(0,0,0));o(52,24,56,34,RGB(0,0,0));o(0,48,100,74,RGB(160,182,202));for(int i=0;i<7;i++)o(9+i*13,58,14+i*13,67,RGB(255,217,99));}
+    EndPaint(h,&ps);return 0;
+  }
+  return DefWindowProcW(h,msg,wp,lp);
+}
+inline void UpdateSky(const RECT& work){
+  const int mode=restTicks&&!custom&&routine==34?2:restTicks&&((!custom&&routine==28)||(custom&&kind==3&&routine>=20&&routine<=21))?1:0;
+  if(!mode){ClearSky();skyOriginY=-1;return;}
+  const int t=std::clamp(240-int(restTicks),0,239);
+  if(mode==2&&t>=165&&t<180){ClearSky();ShowWindow(overlay,SW_HIDE);return;}
+  const int width=int(work.right-work.left),height=int(work.bottom-work.top);
+  const int sw=mode==1?(std::min)({size*3/2,width/3,height/3}):(std::min)({size*3,width/2,height/2});
+  const int sh=mode==1?sw:sw*45/100;
+  if(sw<24||sh<12)return;
+  const int target=std::clamp(x+size/2-sw/2,int(work.left),(std::max)(int(work.left),int(work.right)-sw)),center=int(work.left)+(width-sw)/2;
+  auto mix=[](int a,int b,double f){return int(a+(b-a)*std::clamp(f,0.0,1.0));};
+  const int xx=mode==1?std::clamp(int(work.left)+width*3/4-sw/2,int(work.left),(std::max)(int(work.left),int(work.right)-sw)):t<40?mix(int(work.left)-sw,center,t/40.0):t<65?center:t<90?mix(center,target,(t-65)/25.0):t<135?target:t<165?mix(target,int(work.right),(t-135)/30.0):t<200?mix(int(work.right),target,(t-180)/20.0):t<220?target:mix(target,int(work.left)-sw,(t-220)/20.0);
+  const int yy=mode==1?int(work.top)+height/10:(std::min)(int(work.top)+height*3/10,(std::max)(int(work.top),y-sh-size/2));
+  if(!skyActor||skyMode!=mode){ClearSky();skyMode=mode;WNDCLASSW wc{};wc.lpfnWndProc=SkyProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"AivexusPetSkyActor";RegisterClassW(&wc);
+    skyActor=CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TOPMOST,wc.lpszClassName,L"",WS_POPUP,xx,yy,sw,sh,overlay,nullptr,wc.hInstance,nullptr);
+    if(skyActor)SetLayeredWindowAttributes(skyActor,RGB(255,0,255),210,LWA_COLORKEY|LWA_ALPHA);
+  }
+  if(skyActor)SetWindowPos(skyActor,HWND_TOPMOST,xx,yy,sw,sh,SWP_NOACTIVATE|SWP_SHOWWINDOW);
+  if(mode==2){if(skyOriginY<0)skyOriginY=y;const int liftY=(std::max)(int(work.top),yy+sh-size/3);y=t>=90&&t<125?mix(skyOriginY,liftY,(t-90)/34.0):t>=125&&t<200?liftY:t>=200&&t<=216?mix(liftY,skyOriginY,(t-200)/16.0):skyOriginY;ShowWindow(overlay,t>=125&&t<200?SW_HIDE:SW_SHOWNOACTIVATE);}
+}
 inline void Draw(HWND h) {
   HDC screen=GetDC(nullptr), dc=CreateCompatibleDC(screen);
   HBITMAP bitmap=CreateCompatibleBitmap(screen,size,size);
@@ -398,7 +434,7 @@ inline void Draw(HWND h) {
     if(dir<0){int t=a;a=size-c;c=size-t;}
     Ellipse(dc,a,b,c,d);SelectObject(dc,pen);SelectObject(dc,prev);DeleteObject(brush);
   };
-  if(!custom&&restTicks&&routine==34){
+  if(!custom&&restTicks&&routine==34&&skyMode!=2){
     const COLORREF palette[]={RGB(213,236,154),RGB(51,43,56),RGB(248,237,216),RGB(203,183,154),RGB(145,110,90),RGB(187,143,121),RGB(255,255,255),RGB(255,210,96),RGB(101,125,145),RGB(184,227,238),RGB(138,191,117),RGB(153,174,187)};
     const auto& frame=sheepUfoFrames[sheepUfoIndex[std::clamp(240-int(restTicks),0,239)]];
     for(size_t i=0;i<frame.size();i+=5)ellipse(frame[i],frame[i+1],frame[i]+frame[i+2],frame[i+1]+frame[i+3],palette[frame[i+4]]);
@@ -421,7 +457,7 @@ inline void Draw(HWND h) {
   }else if(custom&&kind==3&&restTicks&&routine>=20&&routine<=22){
     const COLORREF moon=RGB(190,224,255),cloud=RGB(83,111,155),dark=RGB(48,49,61);
     const int elapsed=150-int(restTicks);
-    if(routine!=22){ellipse(7,3,36,32,moon);ellipse(13,10,19,17,RGB(148,185,221));ellipse(23,19,30,24,RGB(158,194,228));ellipse(1,25,23,33,cloud);ellipse(15,23,42,32,cloud);}
+    if(routine!=22&&skyMode!=1){ellipse(7,3,36,32,moon);ellipse(13,10,19,17,RGB(148,185,221));ellipse(23,19,30,24,RGB(158,194,228));ellipse(1,25,23,33,cloud);ellipse(15,23,42,32,cloud);}
     if(routine==21&&elapsed>=35&&elapsed<=115){
       int lift=int(std::sin(elapsed*.18)*5);
       ellipse(27,39,70,75,hair);ellipse(29,69,42,90,dark);ellipse(55,69,68,90,dark);ellipse(13,40+lift,31,68+lift,hair);ellipse(66,40-lift,84,68-lift,hair);
@@ -519,7 +555,7 @@ inline void Draw(HWND h) {
       case 23:{int bx=77+int(std::sin(restTicks*.15)*9),by=81-int(std::abs(std::sin(restTicks*.15))*9);ellipse(bx-7,by-7,bx+7,by+7,RGB(220,108,76));break;}
       case 26:for(int i=0;i<3;i++){int yy=30-int((150-int(restTicks)+i*11)%25);ellipse(62+i*8,yy-3,68+i*8,yy+3,RGB(240,153,172));}break;
       case 27:for(int i=0;i<3;i++){int yy=23+int(std::sin(restTicks*.18+i)*6);ellipse(67+i*8,yy-3,73+i*8,yy+3,RGB(235,188,70));}break;
-      case 28:ellipse(70,11,88,29,RGB(140,193,234));ellipse(75,10,89,24,RGB(255,255,255));break;
+      case 28:if(skyMode!=1){ellipse(70,11,88,29,RGB(140,193,234));ellipse(75,10,89,24,RGB(255,255,255));}break;
       case 30:if(restTicks<95)ellipse(5,83,24,89,RGB(219,192,87));break;
       case 24:for(int i=0;i<4;i++)ellipse(2+i*6,56-i%2*8,19+i*6,87,RGB(102,156,78));break;
     }
@@ -562,7 +598,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       bool full=fg && fg!=GetShellWindow() && GetWindowRect(fg,&fr) &&
         fr.left<=mi.rcMonitor.left && fr.top<=mi.rcMonitor.top &&
         fr.right>=mi.rcMonitor.right && fr.bottom>=mi.rcMonitor.bottom;
-      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen){ResetSheepCross();Silence();}wasFullscreen=full;if(full||paused)return 0;
+      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen){ResetSheepCross();Silence();}wasFullscreen=full;if(full||paused){ClearSky();return 0;}
       if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;const bool moving=!jumping&&(!restTicks||routine==11||routine==12||routine==15||sheepClimbTicks);sheepGait+=((moving?1.0:0.0)-sheepGait)*.22;double target=restTicks&&routine==10?9.0:restTicks&&(routine==3||routine==5||routine==6)?std::abs(std::sin(restTicks*.22))*12:0.0;sheepHeadDip+=(target-sheepHeadDip)*.28;}
       if(custom){sheepClimbTicks=0;sheepClimbWindow=nullptr;sheepDescending=false;if(sheepCrossTicks)ResetSheepCross();}
       if(!custom&&sheepCrossTicks){RECT r{};if(!IsWindow(sheepCrossWindow)||!IsWindowVisible(sheepCrossWindow)||IsIconic(sheepCrossWindow)||!GetWindowRect(sheepCrossWindow,&r)||!EqualRect(&r,&sheepCrossRect)){ResetSheepCross();}else{const unsigned elapsed=28-sheepCrossTicks;const int alpha=elapsed<14?255-int(elapsed)*17:17+int(elapsed-14)*17;x=std::clamp(x+sheepCrossDirection*2,int(work.left),(std::max)(int(work.left),int(work.right)-size));phase+=.3;SetLayeredWindowAttributes(h,RGB(255,0,255),BYTE(std::clamp(alpha,17,255)),LWA_COLORKEY|LWA_ALPHA);if(!--sheepCrossTicks)ResetSheepCross();SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;}}
@@ -589,6 +625,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(jumping){const int oldY=y;vy+=2;y+=vy;if(y<work.top){y=work.top;vy=0;}
         if(!custom&&prop&&!propPuddle&&vy>=0&&oldY+87<=obstacleY&&y+87>=obstacleY&&x+70>obstacleX&&x+28<obstacleX+48){vy=-10;landingTicks=18;ClearProp();}if(vy>=0&&y>=ground){y=ground;jumping=false;sheepHardLanding=!custom&&vy>21;vy=0;if(dropped){dropped=false;sheepThrowX=0;if(!custom){landingTicks=sheepHardLanding?40:16;restTicks=landingTicks;routine=7;}}if(!custom&&prop&&x+75>=obstacleX&&x+20<=obstacleX+48){if(propPuddle){wet=true;splash=32;restTicks=55;routine=3;}else{landingTicks=25;restTicks=25;routine=7;}ClearProp();}}}
       else if(y<ground){if(!custom&&ground-y>12){jumping=true;vy=0;dropped=true;sheepThrowX=0;}else y=(std::min)(y+7,ground);}else if(y>ground)y=ground;
+      UpdateSky(work);
       if(!custom)phase=std::fmod(phase+(jumping?.12:routine==11&&restTicks?.48:.3*sheepGait),6283.185);else if(!restTicks||routine%3==1||splash||routine>=11)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
     case WM_SETCURSOR:if(LOWORD(lp)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_HAND));return TRUE;}break;
@@ -630,7 +667,7 @@ AppendMenuW(scenes,MF_STRING,132,lang==LANG_ITALIAN?L"Salto dal bordo":lang==LAN
 AppendMenuW(scenes,MF_STRING,133,lang==LANG_ITALIAN?L"Incontro con un'altra pecora":lang==LANG_FRENCH?L"Rencontre d'un mouton":lang==LANG_SPANISH?L"Encuentro con otra oveja":L"Meet another sheep");
 AppendMenuW(scenes,MF_STRING,134,lang==LANG_ITALIAN?L"Rapimento UFO":lang==LANG_FRENCH?L"Enlèvement OVNI":lang==LANG_SPANISH?L"Abducción OVNI":L"UFO abduction");
 AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(scenes),lang==LANG_ITALIAN?L"Teatrini":lang==LANG_FRENCH?L"Scènes":lang==LANG_SPANISH?L"Escenas":L"Scenes");}SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused){ResetSheepCross();Silence();}}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk();if(cmd>=100&&cmd<=134)StartSheepScene(unsigned(cmd-100)); }return 0;
-    case WM_DESTROY:ResetSheepCross();Silence();if(speech){speech->Release();speech=nullptr;}KillTimer(h,1);Shell_NotifyIconW(NIM_DELETE,&tray);overlay=nullptr;return 0;
+    case WM_DESTROY:ClearSky();ResetSheepCross();Silence();if(speech){speech->Release();speech=nullptr;}KillTimer(h,1);Shell_NotifyIconW(NIM_DELETE,&tray);overlay=nullptr;return 0;
   }
   return DefWindowProcW(h,msg,wp,lp);
 }

@@ -36,3 +36,6 @@ Beta 96 CI verified successful before this change. Original 240-tick staged anim
 
 ## Android UFO build repair
 Beta 97: Windows build and publication passed, Android debug and signed candidate failed with JVM MethodTooLargeException in PetOverlayService.<init>. Split the existing UFO frame initializer into bounded 12-frame methods and initialize lazily on first use; geometry and indices are unchanged. Prioritize a green two-platform build before extending the scene catalog. New CI pending.
+
+## Independent desktop scenery draft
+Beta 98 CI passed. Introduced separate small native non-focusable/non-touchable scenery windows for medium moon and UFO. Moon is fixed at three quarters screen width, upper tenth; UFO is up to three sheep widths, enters toward screen midpoint, pauses, tracks sheep horizontally and stays high. The real sheep rises and is hidden during capture, returns to its anchor. No desktop-sized overlay, no screen dimming. Android uses alpha .70 for touch-through compatibility; Windows layered nonactivating transparent windows. Lifecycle cleanup included. Beam and full dramatic choreography remain to be refined; preview still uses the original compact stage. Device testing is required to confirm input passthrough, proportions, position, and cancellation. Windows moon support also applies to existing wolf routine, no other wolf art changes.
