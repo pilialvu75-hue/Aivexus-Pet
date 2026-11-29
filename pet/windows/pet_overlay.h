@@ -28,7 +28,20 @@ inline const std::vector<std::vector<std::array<int,6>>> animalShapes={
   {{4,44,30,30,0,0},{9,49,18,18,1,0},{13,53,10,10,0,0},{32,70,8,17,2,-1},{45,70,8,17,2,1},{59,70,8,17,2,-1},{70,70,8,17,2,1},{27,43,46,30,0,0},{61,30,27,31,0,0},{72,34,13,13,1,0},{77,37,5,6,2,0},{78,38,1,1,1,0}},
   {{29,30,40,54,0,0},{36,45,27,36,1,0},{30,14,38,35,0,0},{38,23,22,20,1,0},{52,27,5,6,2,0},{53,28,1,1,1,0},{60,33,15,8,3,0},{20,46,13,31,0,1},{65,46,13,31,0,-1},{31,80,15,8,3,0},{51,80,15,8,3,0}},
   {{4,14,31,59,0,1},{15,22,17,36,3,0},{30,45,42,39,0,0},{52,25,30,35,0,0},{51,15,12,21,0,0},{70,14,10,21,0,0},{57,44,20,12,1,0},{72,34,5,6,2,0},{73,35,1,1,1,0},{38,77,18,10,2,0},{61,77,18,10,2,0}},
-  {{24,43,53,40,0,0},{30,22,45,37,0,0},{28,14,15,18,0,0},{62,14,15,18,0,0},{37,44,30,26,1,0},{45,34,5,6,2,0},{46,35,1,1,1,0},{62,34,5,6,2,0},{63,35,1,1,1,0},{53,45,5,4,2,0},{32,77,15,10,1,1},{59,77,15,10,1,-1}}
+  {{24,43,53,40,0,0},{30,22,45,37,0,0},{28,14,15,18,0,0},{62,14,15,18,0,0},{37,44,30,26,1,0},{45,34,5,6,2,0},{46,35,1,1,1,0},{62,34,5,6,2,0},{63,35,1,1,1,0},{53,45,5,4,2,0},{32,77,15,10,1,1},{59,77,15,10,1,-1}},
+  {{28,16,40,60,0,0},{33,73,11,16,2,1},{53,73,11,16,2,-1},{30,48,36,32,3,0},{22,51,10,22,1,-1},{64,51,10,22,1,1},{17,29,18,8,1,0},{61,29,18,8,1,0},{25,12,46,43,0,0},{31,23,34,32,1,0},{27,15,37,13,0,0},{37,34,8,12,2,0},{52,34,8,12,2,0},{39,36,3,4,1,0},{54,36,3,4,1,0},{45,48,6,3,2,0},{9,15,4,12,3,1},{5,19,12,4,3,1}},
+  {{28,16,40,34,0,0},{33,73,11,16,2,1},{53,73,11,16,2,-1},{30,48,36,32,3,0},{22,51,10,22,1,-1},{64,51,10,22,1,1},{17,29,18,8,1,0},{61,29,18,8,1,0},{25,12,46,43,0,0},{31,23,34,32,1,0},{27,15,37,13,0,0},{37,34,8,12,2,0},{52,34,8,12,2,0},{39,36,3,4,1,0},{54,36,3,4,1,0},{45,48,6,3,2,0},{9,15,4,12,3,1},{5,19,12,4,3,1}},
+  {{28,16,40,60,0,0},{33,73,11,16,2,1},{53,73,11,16,2,-1},{30,48,36,32,3,0},{22,51,10,22,1,-1},{64,51,10,22,1,1},{25,12,46,43,0,0},{31,23,34,32,1,0},{27,15,37,13,0,0},{37,34,8,12,2,0},{52,34,8,12,2,0},{39,36,3,4,1,0},{54,36,3,4,1,0},{45,48,6,3,2,0},{9,15,4,12,3,1},{5,19,12,4,3,1}},
+  {{28,16,40,34,0,0},{33,73,11,16,2,1},{53,73,11,16,2,-1},{30,48,36,32,3,0},{22,51,10,22,1,-1},{64,51,10,22,1,1},{25,12,46,43,0,0},{31,23,34,32,1,0},{27,15,37,13,0,0},{37,34,8,12,2,0},{52,34,8,12,2,0},{39,36,3,4,1,0},{54,36,3,4,1,0},{45,48,6,3,2,0},{9,15,4,12,3,1},{5,19,12,4,3,1}},
+  {{2,40,26,12,0,1},{25,70,8,17,2,-1},{40,70,8,17,2,1},{59,70,8,17,2,-1},{71,70,8,17,2,1},{21,46,54,32,0,0},{57,24,30,37,0,0},{52,25,13,28,2,0},{76,41,20,16,1,0},{89,42,6,7,2,0},{74,34,5,6,2,0},{75,35,1,1,1,0},{9,15,4,12,3,1},{5,19,12,4,3,1}},
+  {{3,30,12,40,0,1},{28,70,8,17,2,-1},{42,70,8,17,2,1},{58,70,8,17,2,-1},{70,70,8,17,2,1},{22,46,55,31,0,0},{57,24,33,35,0,0},{57,15,12,23,0,0},{77,14,12,22,0,0},{69,43,17,12,1,0},{76,34,5,6,2,0},{77,35,1,1,1,0},{84,43,4,4,2,0},{9,15,4,12,3,1},{5,19,12,4,3,1}},
+  {{12,65,21,17,1,0},{29,48,43,35,0,0},{56,24,33,36,0,0},{59,4,12,34,0,0},{75,2,12,34,0,0},{66,8,4,20,3,0},{79,7,4,20,3,0},{70,36,6,8,2,0},{84,44,5,5,2,0},{34,75,17,12,1,0},{63,73,18,14,1,0},{9,15,4,12,3,1},{5,19,12,4,3,1}},
+  {{28,16,40,60,0,0},{33,73,11,16,2,1},{53,73,11,16,2,-1},{30,48,36,32,3,0},{22,51,10,22,1,-1},{64,51,10,22,1,1},{25,12,46,43,0,0},{31,23,34,32,1,0},{27,15,37,13,0,0},{37,34,8,12,2,0},{52,34,8,12,2,0},{39,36,3,4,1,0},{54,36,3,4,1,0},{45,48,6,3,2,0}},
+  {{28,16,40,34,0,0},{33,73,11,16,2,1},{53,73,11,16,2,-1},{30,48,36,32,3,0},{22,51,10,22,1,-1},{64,51,10,22,1,1},{25,12,46,43,0,0},{32,3,9,24,0,0},{45,0,9,24,0,0},{58,5,9,24,0,0},{31,23,34,32,1,0},{27,15,37,13,0,0},{37,34,8,12,2,0},{52,34,8,12,2,0},{39,36,3,4,1,0},{54,36,3,4,1,0},{45,48,6,3,2,0}},
+  {{28,16,40,34,0,0},{33,73,11,16,2,1},{53,73,11,16,2,-1},{30,48,36,32,3,0},{22,51,10,22,1,-1},{64,51,10,22,1,1},{25,12,46,43,0,0},{32,3,9,24,0,0},{45,0,9,24,0,0},{58,5,9,24,0,0},{31,23,34,32,1,0},{27,15,37,13,0,0},{37,34,8,12,2,0},{52,34,8,12,2,0},{39,36,3,4,1,0},{54,36,3,4,1,0},{45,48,6,3,2,0}},
+  {{28,16,40,60,0,0},{33,73,11,16,2,1},{53,73,11,16,2,-1},{30,48,36,32,3,0},{22,51,10,22,1,-1},{64,51,10,22,1,1},{25,12,46,43,0,0},{31,23,34,32,1,0},{27,15,37,13,0,0},{37,34,8,12,2,0},{52,34,8,12,2,0},{39,36,3,4,1,0},{54,36,3,4,1,0},{45,48,6,3,2,0}},
+  {{28,16,40,34,0,0},{33,73,11,16,2,1},{53,73,11,16,2,-1},{30,48,36,32,3,0},{22,51,10,22,1,-1},{64,51,10,22,1,1},{25,12,46,43,0,0},{31,23,34,32,1,0},{27,15,37,13,0,0},{37,34,8,12,2,0},{52,34,8,12,2,0},{39,36,3,4,1,0},{54,36,3,4,1,0},{45,48,6,3,2,0}},
+  {{28,16,40,34,0,0},{33,73,11,16,2,1},{53,73,11,16,2,-1},{30,48,36,32,3,0},{22,51,10,22,1,-1},{64,51,10,22,1,1},{25,12,46,43,0,0},{31,23,34,32,1,0},{27,15,37,13,0,0},{37,34,8,12,2,0},{52,34,8,12,2,0},{39,36,3,4,1,0},{54,36,3,4,1,0},{45,48,6,3,2,0},{73,35,5,43,2,0},{69,69,13,4,3,0}}
 };
 inline HWND overlay = nullptr;
 inline bool paused = false;
@@ -72,6 +85,7 @@ inline int footOffset(){return custom?90:87;}
 inline COLORREF skin{},hair{},outfit{};
 inline unsigned style=0;
 inline int faceWidth=16,eyeSpacing=9,hairLength=0,kind=0;
+inline bool VocalAnimal(){switch(kind){case 1:case 3:case 4:case 5:case 10:case 12:case 14:case 15:case 16:case 21:case 22:return true;default:return false;}}
 inline std::array<uint32_t,144> portrait{};
 inline bool hasPortrait=false;
 inline bool EffectsEnabled(){
@@ -129,7 +143,7 @@ inline void ReadAvatar(){
   auto rgb=[](uint32_t v){return RGB((v>>16)&255,(v>>8)&255,v&255);};
   skin=rgb(a);hair=rgb(b);outfit=rgb(c);style=d;custom=true;
   int fw=16,es=9,hl=0;if(input>>fw>>es>>hl){faceWidth=std::clamp(fw,13,20);eyeSpacing=std::clamp(es,7,12);hairLength=std::clamp(hl,0,2);}else{faceWidth=16;eyeSpacing=9;hairLength=0;}
-  int k=0;kind=(input>>k)?std::clamp(k,0,16):0;
+  int k=0;kind=(input>>k)?std::clamp(k,0,29):0;
   if(kind==0){hasPortrait=true;for(auto& v:portrait){if(!(input>>v)||v>0xffffff){hasPortrait=false;break;}}}
 }
 inline void Draw(HWND h) {
@@ -151,9 +165,11 @@ inline void Draw(HWND h) {
     Ellipse(dc,a,b,c,d);SelectObject(dc,pen);SelectObject(dc,prev);DeleteObject(brush);
   };
   if(custom&&kind>=3){
+    const bool acting=restTicks&&routine>=20;
+    if(acting){switch(kind){case 3:ellipse(14,10,32,28,RGB(240,189,72));break;case 4:case 22:ellipse(76,73,90,87,RGB(240,189,72));break;case 5:case 21:ellipse(73,69,91,87,RGB(240,189,72));break;case 10:ellipse(5,77,94,90,RGB(82,170,215));break;case 12:ellipse(83,30,93,40,RGB(240,189,72));break;case 14:ellipse(9,80,90,89,RGB(160,218,240));break;case 15:case 16:ellipse(79,65,91,74,RGB(240,189,72));break;}}
     const COLORREF colors[]={hair,RGB(255,236,213),RGB(53,43,53),outfit};
     for(const auto& part:animalShapes[kind-3]){
-      int dy=restTicks&&routine==0?0:int(std::sin(phase)*part[5]*2);
+      int dy=restTicks&&routine==0?0:int(std::sin(phase)*part[5]*2);if(acting&&routine==22)dy+=int(std::abs(std::sin(restTicks*.18))*5);
       ellipse(part[0],part[1]+dy,part[0]+part[2],part[1]+part[3]+dy,colors[part[4]]);
     }
   }else if(custom&&kind==1){
@@ -256,11 +272,11 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(splash)--splash;
       if(landingTicks)--landingTicks;
       if(propTicks&&!--propTicks)ClearProp();
-      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=unsigned(rng()%(custom?5:11));restTicks=routine==0?100:routine==3?90:routine==8?90:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
+      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=custom?(VocalAnimal()?20+unsigned(rng()%3):0):unsigned(rng()%11);restTicks=routine==0?100:routine==3?90:routine==8?90:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
       if(restTicks){
         --restTicks;
         if(routine==1&&restTicks%9==0)dir=-dir;
-        if(restTicks==0&&(routine==1||routine==2||routine==4)){SpawnProp(work);jumping=true;vy=routine==4?-8:-16;}
+        if(!custom&&restTicks==0&&(routine==1||routine==2||routine==4)){SpawnProp(work);jumping=true;vy=routine==4?-8:-16;}
       }else{x+=dir*(jumping&&prop?6:routine%3==2?4:2);}
       if(x>=work.right-size){x=work.right-size;dir=-1;}if(x<=work.left){x=work.left;dir=1;}
       // Refresh surface candidates at 10 Hz rather than enumerating every frame.
@@ -270,12 +286,12 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       }
       if(jumping){vy+=2;y+=vy;if(y<work.top){y=work.top;vy=0;}if(vy>=0&&y>=ground){y=ground;jumping=false;vy=0;if(dropped){dropped=false;if(!custom){landingTicks=25;restTicks=25;routine=7;}}if(!custom&&prop&&x+75>=obstacleX&&x+20<=obstacleX+48){if(propPuddle){wet=true;splash=32;restTicks=55;routine=3;}else{landingTicks=25;restTicks=25;routine=3;}}}}
       else if(y<ground)y=(std::min)(y+7,ground);else if(y>ground)y=ground;
-      if(!restTicks||routine%3==1||splash)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
+      if(!restTicks||routine%3==1||splash||routine>=20)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
     case WM_SETCURSOR:if(LOWORD(lp)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_HAND));return TRUE;}break;
     case WM_LBUTTONDOWN:ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;SetCapture(h);return 0;
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}return 0;
-    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){jumping=true;dropped=moved;vy=moved?0:-17;if(!moved)PlayPetEffect();}return 0;
+    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=20;restTicks=65;}}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
     case WM_PAINT:{PAINTSTRUCT ps{};BeginPaint(h,&ps);EndPaint(h,&ps);Draw(h);return 0;}
     case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");AppendMenuW(menu,MF_STRING,3,L"Talk");SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused)Silence();}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk(); }return 0;

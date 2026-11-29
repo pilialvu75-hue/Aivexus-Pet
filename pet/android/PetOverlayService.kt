@@ -29,7 +29,20 @@ class PetOverlayService : Service() {
         arrayOf(intArrayOf(4,44,30,30,0,0),intArrayOf(9,49,18,18,1,0),intArrayOf(13,53,10,10,0,0),intArrayOf(32,70,8,17,2,-1),intArrayOf(45,70,8,17,2,1),intArrayOf(59,70,8,17,2,-1),intArrayOf(70,70,8,17,2,1),intArrayOf(27,43,46,30,0,0),intArrayOf(61,30,27,31,0,0),intArrayOf(72,34,13,13,1,0),intArrayOf(77,37,5,6,2,0),intArrayOf(78,38,1,1,1,0)),
         arrayOf(intArrayOf(29,30,40,54,0,0),intArrayOf(36,45,27,36,1,0),intArrayOf(30,14,38,35,0,0),intArrayOf(38,23,22,20,1,0),intArrayOf(52,27,5,6,2,0),intArrayOf(53,28,1,1,1,0),intArrayOf(60,33,15,8,3,0),intArrayOf(20,46,13,31,0,1),intArrayOf(65,46,13,31,0,-1),intArrayOf(31,80,15,8,3,0),intArrayOf(51,80,15,8,3,0)),
         arrayOf(intArrayOf(4,14,31,59,0,1),intArrayOf(15,22,17,36,3,0),intArrayOf(30,45,42,39,0,0),intArrayOf(52,25,30,35,0,0),intArrayOf(51,15,12,21,0,0),intArrayOf(70,14,10,21,0,0),intArrayOf(57,44,20,12,1,0),intArrayOf(72,34,5,6,2,0),intArrayOf(73,35,1,1,1,0),intArrayOf(38,77,18,10,2,0),intArrayOf(61,77,18,10,2,0)),
-        arrayOf(intArrayOf(24,43,53,40,0,0),intArrayOf(30,22,45,37,0,0),intArrayOf(28,14,15,18,0,0),intArrayOf(62,14,15,18,0,0),intArrayOf(37,44,30,26,1,0),intArrayOf(45,34,5,6,2,0),intArrayOf(46,35,1,1,1,0),intArrayOf(62,34,5,6,2,0),intArrayOf(63,35,1,1,1,0),intArrayOf(53,45,5,4,2,0),intArrayOf(32,77,15,10,1,1),intArrayOf(59,77,15,10,1,-1))
+        arrayOf(intArrayOf(24,43,53,40,0,0),intArrayOf(30,22,45,37,0,0),intArrayOf(28,14,15,18,0,0),intArrayOf(62,14,15,18,0,0),intArrayOf(37,44,30,26,1,0),intArrayOf(45,34,5,6,2,0),intArrayOf(46,35,1,1,1,0),intArrayOf(62,34,5,6,2,0),intArrayOf(63,35,1,1,1,0),intArrayOf(53,45,5,4,2,0),intArrayOf(32,77,15,10,1,1),intArrayOf(59,77,15,10,1,-1)),
+        arrayOf(intArrayOf(28,16,40,60,0,0),intArrayOf(33,73,11,16,2,1),intArrayOf(53,73,11,16,2,-1),intArrayOf(30,48,36,32,3,0),intArrayOf(22,51,10,22,1,-1),intArrayOf(64,51,10,22,1,1),intArrayOf(17,29,18,8,1,0),intArrayOf(61,29,18,8,1,0),intArrayOf(25,12,46,43,0,0),intArrayOf(31,23,34,32,1,0),intArrayOf(27,15,37,13,0,0),intArrayOf(37,34,8,12,2,0),intArrayOf(52,34,8,12,2,0),intArrayOf(39,36,3,4,1,0),intArrayOf(54,36,3,4,1,0),intArrayOf(45,48,6,3,2,0),intArrayOf(9,15,4,12,3,1),intArrayOf(5,19,12,4,3,1)),
+        arrayOf(intArrayOf(28,16,40,34,0,0),intArrayOf(33,73,11,16,2,1),intArrayOf(53,73,11,16,2,-1),intArrayOf(30,48,36,32,3,0),intArrayOf(22,51,10,22,1,-1),intArrayOf(64,51,10,22,1,1),intArrayOf(17,29,18,8,1,0),intArrayOf(61,29,18,8,1,0),intArrayOf(25,12,46,43,0,0),intArrayOf(31,23,34,32,1,0),intArrayOf(27,15,37,13,0,0),intArrayOf(37,34,8,12,2,0),intArrayOf(52,34,8,12,2,0),intArrayOf(39,36,3,4,1,0),intArrayOf(54,36,3,4,1,0),intArrayOf(45,48,6,3,2,0),intArrayOf(9,15,4,12,3,1),intArrayOf(5,19,12,4,3,1)),
+        arrayOf(intArrayOf(28,16,40,60,0,0),intArrayOf(33,73,11,16,2,1),intArrayOf(53,73,11,16,2,-1),intArrayOf(30,48,36,32,3,0),intArrayOf(22,51,10,22,1,-1),intArrayOf(64,51,10,22,1,1),intArrayOf(25,12,46,43,0,0),intArrayOf(31,23,34,32,1,0),intArrayOf(27,15,37,13,0,0),intArrayOf(37,34,8,12,2,0),intArrayOf(52,34,8,12,2,0),intArrayOf(39,36,3,4,1,0),intArrayOf(54,36,3,4,1,0),intArrayOf(45,48,6,3,2,0),intArrayOf(9,15,4,12,3,1),intArrayOf(5,19,12,4,3,1)),
+        arrayOf(intArrayOf(28,16,40,34,0,0),intArrayOf(33,73,11,16,2,1),intArrayOf(53,73,11,16,2,-1),intArrayOf(30,48,36,32,3,0),intArrayOf(22,51,10,22,1,-1),intArrayOf(64,51,10,22,1,1),intArrayOf(25,12,46,43,0,0),intArrayOf(31,23,34,32,1,0),intArrayOf(27,15,37,13,0,0),intArrayOf(37,34,8,12,2,0),intArrayOf(52,34,8,12,2,0),intArrayOf(39,36,3,4,1,0),intArrayOf(54,36,3,4,1,0),intArrayOf(45,48,6,3,2,0),intArrayOf(9,15,4,12,3,1),intArrayOf(5,19,12,4,3,1)),
+        arrayOf(intArrayOf(2,40,26,12,0,1),intArrayOf(25,70,8,17,2,-1),intArrayOf(40,70,8,17,2,1),intArrayOf(59,70,8,17,2,-1),intArrayOf(71,70,8,17,2,1),intArrayOf(21,46,54,32,0,0),intArrayOf(57,24,30,37,0,0),intArrayOf(52,25,13,28,2,0),intArrayOf(76,41,20,16,1,0),intArrayOf(89,42,6,7,2,0),intArrayOf(74,34,5,6,2,0),intArrayOf(75,35,1,1,1,0),intArrayOf(9,15,4,12,3,1),intArrayOf(5,19,12,4,3,1)),
+        arrayOf(intArrayOf(3,30,12,40,0,1),intArrayOf(28,70,8,17,2,-1),intArrayOf(42,70,8,17,2,1),intArrayOf(58,70,8,17,2,-1),intArrayOf(70,70,8,17,2,1),intArrayOf(22,46,55,31,0,0),intArrayOf(57,24,33,35,0,0),intArrayOf(57,15,12,23,0,0),intArrayOf(77,14,12,22,0,0),intArrayOf(69,43,17,12,1,0),intArrayOf(76,34,5,6,2,0),intArrayOf(77,35,1,1,1,0),intArrayOf(84,43,4,4,2,0),intArrayOf(9,15,4,12,3,1),intArrayOf(5,19,12,4,3,1)),
+        arrayOf(intArrayOf(12,65,21,17,1,0),intArrayOf(29,48,43,35,0,0),intArrayOf(56,24,33,36,0,0),intArrayOf(59,4,12,34,0,0),intArrayOf(75,2,12,34,0,0),intArrayOf(66,8,4,20,3,0),intArrayOf(79,7,4,20,3,0),intArrayOf(70,36,6,8,2,0),intArrayOf(84,44,5,5,2,0),intArrayOf(34,75,17,12,1,0),intArrayOf(63,73,18,14,1,0),intArrayOf(9,15,4,12,3,1),intArrayOf(5,19,12,4,3,1)),
+        arrayOf(intArrayOf(28,16,40,60,0,0),intArrayOf(33,73,11,16,2,1),intArrayOf(53,73,11,16,2,-1),intArrayOf(30,48,36,32,3,0),intArrayOf(22,51,10,22,1,-1),intArrayOf(64,51,10,22,1,1),intArrayOf(25,12,46,43,0,0),intArrayOf(31,23,34,32,1,0),intArrayOf(27,15,37,13,0,0),intArrayOf(37,34,8,12,2,0),intArrayOf(52,34,8,12,2,0),intArrayOf(39,36,3,4,1,0),intArrayOf(54,36,3,4,1,0),intArrayOf(45,48,6,3,2,0)),
+        arrayOf(intArrayOf(28,16,40,34,0,0),intArrayOf(33,73,11,16,2,1),intArrayOf(53,73,11,16,2,-1),intArrayOf(30,48,36,32,3,0),intArrayOf(22,51,10,22,1,-1),intArrayOf(64,51,10,22,1,1),intArrayOf(25,12,46,43,0,0),intArrayOf(32,3,9,24,0,0),intArrayOf(45,0,9,24,0,0),intArrayOf(58,5,9,24,0,0),intArrayOf(31,23,34,32,1,0),intArrayOf(27,15,37,13,0,0),intArrayOf(37,34,8,12,2,0),intArrayOf(52,34,8,12,2,0),intArrayOf(39,36,3,4,1,0),intArrayOf(54,36,3,4,1,0),intArrayOf(45,48,6,3,2,0)),
+        arrayOf(intArrayOf(28,16,40,34,0,0),intArrayOf(33,73,11,16,2,1),intArrayOf(53,73,11,16,2,-1),intArrayOf(30,48,36,32,3,0),intArrayOf(22,51,10,22,1,-1),intArrayOf(64,51,10,22,1,1),intArrayOf(25,12,46,43,0,0),intArrayOf(32,3,9,24,0,0),intArrayOf(45,0,9,24,0,0),intArrayOf(58,5,9,24,0,0),intArrayOf(31,23,34,32,1,0),intArrayOf(27,15,37,13,0,0),intArrayOf(37,34,8,12,2,0),intArrayOf(52,34,8,12,2,0),intArrayOf(39,36,3,4,1,0),intArrayOf(54,36,3,4,1,0),intArrayOf(45,48,6,3,2,0)),
+        arrayOf(intArrayOf(28,16,40,60,0,0),intArrayOf(33,73,11,16,2,1),intArrayOf(53,73,11,16,2,-1),intArrayOf(30,48,36,32,3,0),intArrayOf(22,51,10,22,1,-1),intArrayOf(64,51,10,22,1,1),intArrayOf(25,12,46,43,0,0),intArrayOf(31,23,34,32,1,0),intArrayOf(27,15,37,13,0,0),intArrayOf(37,34,8,12,2,0),intArrayOf(52,34,8,12,2,0),intArrayOf(39,36,3,4,1,0),intArrayOf(54,36,3,4,1,0),intArrayOf(45,48,6,3,2,0)),
+        arrayOf(intArrayOf(28,16,40,34,0,0),intArrayOf(33,73,11,16,2,1),intArrayOf(53,73,11,16,2,-1),intArrayOf(30,48,36,32,3,0),intArrayOf(22,51,10,22,1,-1),intArrayOf(64,51,10,22,1,1),intArrayOf(25,12,46,43,0,0),intArrayOf(31,23,34,32,1,0),intArrayOf(27,15,37,13,0,0),intArrayOf(37,34,8,12,2,0),intArrayOf(52,34,8,12,2,0),intArrayOf(39,36,3,4,1,0),intArrayOf(54,36,3,4,1,0),intArrayOf(45,48,6,3,2,0)),
+        arrayOf(intArrayOf(28,16,40,34,0,0),intArrayOf(33,73,11,16,2,1),intArrayOf(53,73,11,16,2,-1),intArrayOf(30,48,36,32,3,0),intArrayOf(22,51,10,22,1,-1),intArrayOf(64,51,10,22,1,1),intArrayOf(25,12,46,43,0,0),intArrayOf(31,23,34,32,1,0),intArrayOf(27,15,37,13,0,0),intArrayOf(37,34,8,12,2,0),intArrayOf(52,34,8,12,2,0),intArrayOf(39,36,3,4,1,0),intArrayOf(54,36,3,4,1,0),intArrayOf(45,48,6,3,2,0),intArrayOf(73,35,5,43,2,0),intArrayOf(69,69,13,4,3,0))
     )
     private val handler = Handler(Looper.getMainLooper())
     private var window: WindowManager? = null
@@ -106,6 +119,9 @@ class PetOverlayService : Service() {
     private var walkTicks=0
     private var restTicks=0
     private var routine=0
+    private fun vocalAnimal()=kind in intArrayOf(1,3,4,5,10,12,14,15,16,21,22)
+    private fun silentAnimal()=kind in intArrayOf(6,7,8,9,11,13)
+    private fun chooseRoutine():Int=if(!custom)kotlin.random.Random.nextInt(11) else if(vocalAnimal()) 20+kotlin.random.Random.nextInt(3) else 0
     private var nextWalk=150
     private var wet=false
     private var splash=0
@@ -225,11 +241,11 @@ class PetOverlayService : Service() {
                 if(obstacleTicks>0&&--obstacleTicks==0)clearObstacle()
                 if(splash>0)splash--
                 if(landingTicks>0)landingTicks--
-                if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=kotlin.random.Random.nextInt(if(custom)5 else 11);restTicks=if(routine==0)100 else if(routine==3)90 else if(routine==8)90 else if(routine>=5)65 else 45;wet=false;if(!custom&&routine==3)playJumpEffect(true)}
+                if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=chooseRoutine();restTicks=if(routine==0)100 else if(routine==3)90 else if(routine==8)90 else if(routine>=5)65 else 45;wet=false;if(!custom&&routine==3)playJumpEffect(true)}
                 if(restTicks>0){
                     restTicks--
                     if(routine==1&&restTicks%9==0)direction=-direction
-                    if(restTicks==0&&(routine==1||routine==2||routine==4)){createObstacle();jumping=true;verticalSpeed=if(routine==4)-size*.08f else -size*.15f}
+                    if(!custom&&restTicks==0&&(routine==1||routine==2||routine==4)){createObstacle();jumping=true;verticalSpeed=if(routine==4)-size*.08f else -size*.15f}
                 }else p.x = (p.x + direction * max(1, size / (if(jumping&&obstacle!=null)16 else if(routine%3==2)20 else 40))).coerceIn(0, limit)
                 if (p.x == limit) direction = -1
                 if (p.x == 0) direction = 1
@@ -238,7 +254,7 @@ class PetOverlayService : Service() {
                     p.y = (p.y + verticalSpeed.toInt()).coerceAtLeast(0)
                     if (p.y >= floorY && verticalSpeed >= 0) { p.y = floorY; jumping = false; verticalSpeed = 0f;if(dropped){dropped=false;if(!custom){landingTicks=25;restTicks=25;routine=7}};if(!custom&&obstacle!=null&&p.x+size*75/96>=obstacleX&&p.x+size*20/96<=obstacleX+obstacleWidth){if(puddle){wet=true;splash=32;restTicks=55;routine=3}else{landingTicks=25;restTicks=25;routine=3}} }
                 }
-                if(restTicks==0||routine%3==1||splash>0)phase += .3f
+                if(restTicks==0||routine%3==1||splash>0||routine>=20)phase += .3f
                 try { if(oldX!=p.x||oldY!=p.y)w.updateViewLayout(v,p); v.invalidate() } catch (_: IllegalArgumentException) { stopSelf(); return }
             }
             handler.postDelayed(this, if (awake && !paused && !dragging) 40 else 250)
@@ -267,7 +283,7 @@ class PetOverlayService : Service() {
         faceWidth=(intent?.getIntExtra("faceWidth",16) ?: 16).coerceIn(13,20)
         eyeSpacing=(intent?.getIntExtra("eyeSpacing",9) ?: 9).coerceIn(7,12)
         hairLength=(intent?.getIntExtra("hairLength",0) ?: 0).coerceIn(0,2)
-        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,16)
+        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,29)
         portrait?.recycle();portrait=null
         val pixels=intent?.getIntArrayExtra("portrait")
         if(pixels!=null && pixels.size==144 && pixels.all{it in 0..0xffffff}){
@@ -299,6 +315,10 @@ class PetOverlayService : Service() {
                         paint.color=color;canvas.drawRoundRect(-4f,0f,4f,length,4f,4f,paint);canvas.restore()
                     }
                     if(kind>=3){
+                        val acting=restTicks>0&&routine>=20
+                        if(acting&&routine==21)canvas.rotate(sin(restTicks*.15f)*7f,48f,78f)
+                        if(acting&&routine==22)canvas.translate(0f,abs(sin(restTicks*.18f))*5f)
+                        if(acting){paint.color=Color.rgb(240,189,72);when(kind){3->canvas.drawCircle(23f,19f,9f,paint);4,22->canvas.drawCircle(83f,80f,7f,paint);5,21->canvas.drawCircle(82f,78f,9f,paint);10-> {paint.color=Color.rgb(82,170,215);canvas.drawOval(5f,77f,94f,90f,paint)};12->canvas.drawCircle(88f,35f,5f,paint);14-> {paint.color=Color.rgb(160,218,240);canvas.drawOval(9f,80f,90f,89f,paint)};15,16->canvas.drawOval(79f,65f,91f,74f,paint)}}
                         val colors=intArrayOf(hair,Color.rgb(255,236,213),Color.rgb(53,43,53),outfit)
                         for(part in animalShapes[kind-3]){
                             val dy=if(restTicks>0&&routine==0)0f else sin(phase)*part[5]*2f
@@ -391,7 +411,7 @@ class PetOverlayService : Service() {
                     p.y=(p.y+(e.rawY-lastY).toInt()).coerceIn(0,(screenArea().height()-size).coerceAtLeast(0))
                     lastX=e.rawX;lastY=e.rawY;window?.updateViewLayout(v,p);true
                 }
-                MotionEvent.ACTION_UP -> {dragging=false;if(moved&&!paused){jumping=true;dropped=true;verticalSpeed=0f};if(!moved&&!paused){jumping=true;verticalSpeed=-size*.16f;playJumpEffect()};true}
+                MotionEvent.ACTION_UP -> {dragging=false;if(moved&&!paused){jumping=true;dropped=true;verticalSpeed=0f};if(!moved&&!paused){if(!custom){jumping=true;verticalSpeed=-size*.16f;playJumpEffect()}else if(vocalAnimal()){routine=20;restTicks=65}};true}
                 MotionEvent.ACTION_CANCEL -> {dragging=false;jumping=true;verticalSpeed=0f;true}
                 else -> false
             }

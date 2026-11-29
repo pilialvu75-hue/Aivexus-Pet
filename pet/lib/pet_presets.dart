@@ -14,6 +14,19 @@ class PetPreset {
   }
 }
 const petPresets=[
+  PetPreset('elfWoman',["Elfa","Elfe","Elf woman","Elfa"],PhotoAvatar(Color(0xffffecd5),Color(0xffa8c88c),Color(0xff4f875b),kind:AvatarKind.elfWoman)),
+  PetPreset('elfMan',["Elfo","Elfe homme","Elf man","Elfo"],PhotoAvatar(Color(0xffffecd5),Color(0xffb7c9a1),Color(0xff3e785e),kind:AvatarKind.elfMan)),
+  PetPreset('fantasyWoman',["Maga","Magicienne","Sorceress","Maga"],PhotoAvatar(Color(0xffffecd5),Color(0xff9769b7),Color(0xff7952ac),kind:AvatarKind.fantasyWoman)),
+  PetPreset('fantasyMan',["Mago","Magicien","Wizard","Mago"],PhotoAvatar(Color(0xffffecd5),Color(0xff7d83b6),Color(0xff445a87),kind:AvatarKind.fantasyMan)),
+  PetPreset('fantasyDog',["Cane magico","Chien magique","Magic dog","Perro mágico"],PhotoAvatar(Color(0xffffecd5),Color(0xffa87955),Color(0xffd6b466),kind:AvatarKind.fantasyDog)),
+  PetPreset('fantasyCat',["Gatto magico","Chat magique","Magic cat","Gato mágico"],PhotoAvatar(Color(0xffffecd5),Color(0xffa7a5d6),Color(0xffb57edc),kind:AvatarKind.fantasyCat)),
+  PetPreset('fantasyRabbit',["Coniglio magico","Lapin magique","Magic rabbit","Conejo mágico"],PhotoAvatar(Color(0xffffecd5),Color(0xffe6d5bd),Color(0xffb7a3dc),kind:AvatarKind.fantasyRabbit)),
+  PetPreset('animeGirl',["Ragazza castana","Fille brune","Brown-haired girl","Chica castaña"],PhotoAvatar(Color(0xffffecd5),Color(0xff75472f),Color(0xff526c98),kind:AvatarKind.animeGirl)),
+  PetPreset('animeWarrior',["Guerriero Chibi","Guerrier Chibi","Chibi warrior","Guerrero Chibi"],PhotoAvatar(Color(0xffffecd5),Color(0xff28232a),Color(0xffda802c),kind:AvatarKind.animeWarrior)),
+  PetPreset('animeRival',["Rivale Chibi","Rival Chibi","Chibi rival","Rival Chibi"],PhotoAvatar(Color(0xffffecd5),Color(0xff363149),Color(0xff4969aa),kind:AvatarKind.animeRival)),
+  PetPreset('animeIdol',["Idol Chibi","Idole Chibi","Chibi idol","Idol Chibi"],PhotoAvatar(Color(0xffffecd5),Color(0xffc078b8),Color(0xffe474a5),kind:AvatarKind.animeIdol)),
+  PetPreset('animeDetective',["Detective Chibi","Détective Chibi","Chibi detective","Detective Chibi"],PhotoAvatar(Color(0xffffecd5),Color(0xff262831),Color(0xff353b4d),kind:AvatarKind.animeDetective)),
+  PetPreset('animeSwordsman',["Spadaccino Chibi","Épéiste Chibi","Chibi swordsman","Espadachín Chibi"],PhotoAvatar(Color(0xffffecd5),Color(0xff8a9eae),Color(0xff3c746e),kind:AvatarKind.animeSwordsman)),
   PetPreset('wolf',["Lupo","Loup","Wolf","Lobo"],PhotoAvatar(Color(0xffffecd5),Color(0xff687384),Color(0xffa7c7a2),kind:AvatarKind.wolf)),
   PetPreset('cat',["Gatto","Chat","Cat","Gato"],PhotoAvatar(Color(0xffffecd5),Color(0xffdf9147),Color(0xffa7c7a2),kind:AvatarKind.cat)),
   PetPreset('dog',["Cane","Chien","Dog","Perro"],PhotoAvatar(Color(0xffffecd5),Color(0xffa87852),Color(0xffa7c7a2),kind:AvatarKind.dog)),
