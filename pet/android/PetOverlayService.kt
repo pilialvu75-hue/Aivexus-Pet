@@ -83,6 +83,7 @@ class PetOverlayService : Service() {
     private var sheepHardLanding=false
     private var dropped=false
     private var sheepThrowX=0f
+    private val sheepTufts=floatArrayOf(22f,48f,39f,36f,58f,38f,66f,51f,40f,56f,23f,58f)
     private var sheepFrame=0
     private var sheepFacing=1f
     private var sheepLastRoutine=-1
@@ -477,11 +478,18 @@ class PetOverlayService : Service() {
                 if(sleeping) {val duration=if(routine==18)150 else 100;val crouch=minOf(1f,restTicks/15f,(duration-restTicks).coerceAtLeast(0)/15f);val breath=sin(restTicks*.12f)*.018f*crouch;canvas.translate(0f,20f*crouch);canvas.scale(1f,1f-.23f*crouch+breath)}
                 if(splash>0||bathing){val shake=if(!bathing||restTicks<20)3f else 1f;canvas.translate(sin((if(bathing)restTicks else splash)*1.5f)*shake,0f)}
                 paint.color=Color.rgb(69,60,72)
-                paint.color=Color.rgb(245,234,213);val tail=sin(phase)*2;canvas.drawOval(1f,43f+tail,20f,58f+tail,paint)
+                val blackWool=restTicks>0&&routine==29&&restTicks in 35..115
+                val fleece=if(blackWool)Color.rgb(73,74,85) else if(style=="cartoon")Color.rgb(255,248,238) else Color.rgb(245,234,213)
+                val fleeceShadow=if(blackWool)Color.rgb(49,50,62) else Color.rgb(205,186,159)
+                val fleeceLight=if(blackWool)Color.rgb(98,99,112) else Color.rgb(255,249,235)
+                paint.color=fleeceShadow;val tail=sin(phase)*2;canvas.drawOval(1f,43f+tail,20f,58f+tail,paint);paint.color=fleece;canvas.drawOval(3f,43f+tail,18f,55f+tail,paint)
                 paint.color=Color.rgb(69,60,72)
                 for(i in 0..3){val x=22f+i*13;canvas.drawRoundRect(x,60f,x+8,87f-(if(dragging)abs(sin(i*1.6f)*5) else if(jumping)8f else if(sleeping||restTicks>0&&routine!=11&&routine!=12&&routine!=15)0f else abs(sin(phase+i)*5)),4f,4f,paint)}
-                paint.color=if(restTicks>0&&routine==29&&restTicks in 35..115)Color.rgb(73,74,85) else if(style=="cartoon")Color.rgb(255,248,238) else Color.rgb(245,234,213)
-                for(c in arrayOf(22f to 48f,39f to 36f,58f to 38f,66f to 51f,40f to 56f,23f to 58f)) canvas.drawCircle(c.first,c.second,19f,paint)
+                paint.color=fleeceShadow
+                for(i in 0..5){val x=sheepTufts[i*2];val y=sheepTufts[i*2+1];canvas.drawCircle(x,y,19f,paint)}
+                paint.color=fleece
+                for(i in 0..5){val x=sheepTufts[i*2];val y=sheepTufts[i*2+1];canvas.drawOval(x-18f,y-19f,x+18f,y+16f,paint)}
+                if(style!="amigurumi"){paint.color=fleeceLight;canvas.drawOval(25f,21f,39f,27f,paint);canvas.drawOval(44f,23f,59f,29f,paint);canvas.drawOval(10f,36f,23f,42f,paint)}
                 if(style=="amigurumi"){
                     paint.color=Color.rgb(182,164,138);paint.style=Paint.Style.STROKE;paint.strokeWidth=1.3f
                     for(y in 28..71 step 5)for(x in 14..69 step 6)if((x-42)*(x-42)+(y-49)*(y-49)<576)canvas.drawArc(x.toFloat(),y.toFloat(),x+5f,y+4f,0f,180f,false,paint)
@@ -496,8 +504,11 @@ class PetOverlayService : Service() {
                 if(restTicks>0&&routine==7){paint.color=Color.rgb(230,172,46);for(i in 0..2)canvas.drawCircle(18f+i*8,18f+abs(sin(restTicks*.15f+i))*8f,3f,paint)}
                 canvas.save();canvas.translate(0f,headDip)
                 paint.color=Color.rgb(69,60,72);canvas.drawOval(55f,36f,74f,45f,paint);canvas.drawOval(60f,40f,90f,74f,paint);canvas.drawOval(64f,40f,81f,if(sleeping)47f else 50f,paint)
+                paint.color=Color.rgb(128,101,119);canvas.drawOval(57f,38f,70f,42f,paint);canvas.drawOval(66f,42f,77f,46f,paint)
+                paint.color=fleece;canvas.drawOval(59f,29f,78f,43f,paint)
+                paint.color=Color.rgb(35,29,39);canvas.drawOval(83f,61f,88f,65f,paint)
                 paint.color=Color.WHITE
-                if(landingTicks>0||dragging||jumping&&dropped){canvas.drawOval(73f,48f,85f,58f,paint);paint.color=Color.BLACK;canvas.drawCircle(79f,53f,2f,paint);canvas.drawOval(77f,63f,84f,70f,paint)}else if((sleeping&&!waking)||blinking){canvas.drawRect(74f,52f,84f,54f,paint)}else{canvas.drawCircle(79f,53f,5f,paint);paint.color=Color.BLACK;canvas.drawCircle(81f,53f,2f,paint)}
+                if(landingTicks>0||dragging||jumping&&dropped){canvas.drawOval(73f,48f,85f,58f,paint);paint.color=Color.BLACK;canvas.drawCircle(79f,53f,2f,paint);canvas.drawOval(77f,63f,84f,70f,paint)}else if((sleeping&&!waking)||blinking){canvas.drawRect(74f,52f,84f,54f,paint)}else{canvas.drawCircle(79f,53f,5f,paint);paint.color=Color.BLACK;canvas.drawCircle(81f,53f,2f,paint);paint.color=Color.WHITE;canvas.drawCircle(80f,52f,.8f,paint)}
                 if(restTicks>0&&(routine==17||routine==16&&restTicks in 55..75)){paint.color=Color.rgb(35,29,39);canvas.drawOval(76f,62f,85f,70f,paint)}
                 if(restTicks>0&&routine in 26..28){paint.color=Color.rgb(35,29,39);if(routine==26)canvas.drawOval(76f,63f,84f,66f,paint) else if(routine==27)canvas.drawOval(76f,61f,86f,70f,paint)}
                 canvas.restore();canvas.restore()

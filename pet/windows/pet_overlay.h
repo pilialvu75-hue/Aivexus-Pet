@@ -113,7 +113,7 @@ inline BOOL CALLBACK FindSheepDescent(HWND h,LPARAM data){
   int target=(std::min)(int(work->bottom)-87,(std::min)(y+180,int(r.bottom)-87));
   if(target-y<24)return TRUE;
   sheepDescending=true;sheepEdgeRect=r;sheepClimbWindow=h;sheepClimbY=target;
-  sheepClimbX=std::clamp(dir>0?r.right+2:r.left-size-2,int(work->left),(std::max)(int(work->left),int(work->right)-size));
+  sheepClimbX=std::clamp(int(dir>0?r.right+2:r.left-size-2),int(work->left),(std::max)(int(work->left),int(work->right)-size));
   return FALSE;
 }
 // A purely visual pass-through gag; never changes the target application's window.
@@ -308,11 +308,15 @@ inline void Draw(HWND h) {
   }else{
   if(restTicks&&(routine==8||(routine==25&&restTicks<85)))ellipse(5,76,94,91,RGB(100,185,221));
   sheepPose=true;
-  int tail=int(std::sin(phase)*2);ellipse(1,43+tail,20,58+tail,RGB(245,234,213));
-  for(int i=0;i<4;i++){int a=22+i*13;int step=jumping?8:dragging?int(std::sin(i*1.6)*5):restTicks&&routine!=11&&routine!=12&&routine!=15?0:int(std::sin(phase+i)*5);ellipse(a,60,a+9,87-(std::abs)(step),RGB(69,60,72));}
-  ellipse(5,29,43,68,(restTicks&&routine==29&&restTicks>=35&&restTicks<=115?RGB(73,74,85):style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(20,17,58,56,(restTicks&&routine==29&&restTicks>=35&&restTicks<=115?RGB(73,74,85):style==1?RGB(255,248,238):RGB(245,234,213)));
-  ellipse(39,19,77,58,(restTicks&&routine==29&&restTicks>=35&&restTicks<=115?RGB(73,74,85):style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(47,32,85,71,(restTicks&&routine==29&&restTicks>=35&&restTicks<=115?RGB(73,74,85):style==1?RGB(255,248,238):RGB(245,234,213)));
-  ellipse(21,37,59,76,(restTicks&&routine==29&&restTicks>=35&&restTicks<=115?RGB(73,74,85):style==1?RGB(255,248,238):RGB(245,234,213)));ellipse(4,39,42,77,(restTicks&&routine==29&&restTicks>=35&&restTicks<=115?RGB(73,74,85):style==1?RGB(255,248,238):RGB(245,234,213)));
+  const bool blackWool=restTicks&&routine==29&&restTicks>=35&&restTicks<=115;
+  const COLORREF fleece=blackWool?RGB(73,74,85):style==1?RGB(255,248,238):RGB(245,234,213);
+  const COLORREF fleeceShadow=blackWool?RGB(49,50,62):RGB(205,186,159),fleeceLight=blackWool?RGB(98,99,112):RGB(255,249,235);
+  int tail=int(std::sin(phase)*2);ellipse(1,43+tail,20,58+tail,fleeceShadow);ellipse(3,43+tail,18,55+tail,fleece);
+  for(int i=0;i<4;i++){int a=22+i*13;int step=jumping?8:dragging?int(std::sin(i*1.6)*5):restTicks&&routine!=11&&routine!=12&&routine!=15?0:int(std::sin(phase+i)*5);ellipse(a,60,a+9,87-(std::abs)(step),RGB(69,60,72));ellipse(a+1,62,a+4,78-(std::abs)(step),RGB(102,90,104));ellipse(a,82-(std::abs)(step),a+9,87-(std::abs)(step),RGB(40,34,45));}
+  const int tufts[][4]={{5,29,43,68},{20,17,58,56},{39,19,77,58},{47,32,85,71},{21,37,59,76},{4,39,42,77}};
+  for(const auto& tuft:tufts)ellipse(tuft[0],tuft[1],tuft[2],tuft[3],fleeceShadow);
+  for(const auto& tuft:tufts)ellipse(tuft[0]+1,tuft[1],tuft[2]-1,tuft[3]-3,fleece);
+  if(style!=2){ellipse(25,21,39,27,fleeceLight);ellipse(44,23,59,29,fleeceLight);ellipse(10,36,23,42,fleeceLight);}
   if(style==2){for(int j=28;j<72;j+=5)for(int i=14;i<70;i+=6)if((i-42)*(i-42)+(j-49)*(j-49)<576)ellipse(i,j,i+4,j+2,RGB(182,164,138));}
   if(wet||(restTicks&&routine==25&&restTicks>=85)){for(int i=0;i<5;i++)ellipse(15+i*11,47+i%2*10,22+i*11,53+i%2*10,RGB(136,110,87));}
   if(splash){for(int i=0;i<6;i++){int dx=9+i*14;int dy=75-int((32-splash)*(i%3+1)/2);ellipse(dx,dy,dx+4,dy+7,RGB(79,170,215));}}
@@ -321,7 +325,7 @@ inline void Draw(HWND h) {
   if(restTicks&&routine==6){ellipse(79,75,82,87,RGB(79,150,68));for(int i=0;i<5;i++){int fx=80+int(std::cos(i*1.2566)*5),fy=73+int(std::sin(i*1.2566)*5);ellipse(fx-4,fy-4,fx+4,fy+4,RGB(234,133,173));}ellipse(78,71,83,76,RGB(255,215,45));}
   if(restTicks&&routine==7)for(int i=0;i<3;i++){int fy=18+int(std::abs(std::sin(restTicks*.15+i))*8);ellipse(15+i*8,fy-3,21+i*8,fy+3,RGB(230,172,46));}
   int dip=restTicks&&routine==10?9:restTicks&&(routine==3||routine==5||routine==6)?int(std::abs(std::sin(restTicks*.22))*12):0;
-  ellipse(55,36+dip,74,45+dip,RGB(69,60,72));ellipse(60,40+dip,90,74+dip,RGB(69,60,72));ellipse(64,40+dip,81,50+dip,RGB(69,60,72));if(landingTicks||dragging||(jumping&&dropped)){ellipse(73,48,85,58,RGB(255,255,255));ellipse(77,51,81,55,RGB(0,0,0));ellipse(77,63,84,70,RGB(20,18,24));}else if((restTicks>=15&&(routine==0||routine==18))||(!jumping&&!dragging&&sheepFrame%97<3)){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48+dip,84,58+dip,RGB(255,255,255));ellipse(79,50+dip,83,56+dip,RGB(0,0,0));}
+  ellipse(55,36+dip,74,45+dip,RGB(69,60,72));ellipse(60,40+dip,90,74+dip,RGB(69,60,72));ellipse(64,40+dip,81,50+dip,RGB(69,60,72));ellipse(57,38+dip,70,42+dip,RGB(128,101,119));ellipse(66,42+dip,77,46+dip,RGB(128,101,119));ellipse(59,29+dip,78,43+dip,fleece);ellipse(83,61+dip,88,65+dip,RGB(35,29,39));if(landingTicks||dragging||(jumping&&dropped)){ellipse(73,48,85,58,RGB(255,255,255));ellipse(77,51,81,55,RGB(0,0,0));ellipse(77,63,84,70,RGB(20,18,24));}else if((restTicks>=15&&(routine==0||routine==18))||(!jumping&&!dragging&&sheepFrame%97<3)){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48+dip,84,58+dip,RGB(255,255,255));ellipse(79,50+dip,83,56+dip,RGB(0,0,0));ellipse(79,50+dip,81,52+dip,RGB(255,255,255));}
   if(restTicks&&(routine==17||(routine==16&&restTicks>=55&&restTicks<=75)))ellipse(76,62,85,70,RGB(35,29,39));
   if(restTicks&&(routine==26||routine==27))ellipse(76,62,85,routine==26?66:70,RGB(35,29,39));
   sheepPose=false;

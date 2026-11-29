@@ -18,3 +18,6 @@ All 26 sheep scene choices now play a time-limited original 2D preview on Androi
 
 ## eSheep sequence audit and additional scenes
 Compared all 57 upstream sequence labels at pinned commit b97589d30667ef50b23ab0e1f3d7d704a5c082df. They are animation phases, not 57 distinct stories. Added five selectable original routines: black sheep color transition (29), toilet break (30), bounce/flip (31), edge-jump visual (32), meeting another sheep (33). All appear in native and Flutter scene catalogs. Edge-jump here is a visual pose, not a new geometric traversal. Other sheep interaction is a temporary drawn partner. No upstream images/audio copied. See the coverage matrix for remaining phases.
+
+## Original sheep visual refinement and CI fix
+Beta 92 Android build succeeded; Windows failed C2672 due to mixed LONG/int std::clamp arguments in descent target. Cast target to int. Added layered fleece shading, highlights, ear interiors, wool forelock, nose and eye highlights on all three renderers; Windows also adds hoof shading. Preserves 31 scene IDs and no additional dependencies. This is procedural art refinement, not final sprite artwork. Verify new CI and real-device visual quality.

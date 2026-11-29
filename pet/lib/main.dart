@@ -370,14 +370,22 @@ class SheepPainter extends CustomPainter {
     if(sleeping){canvas.translate(0,20);canvas.scale(1,.77);}
 
     if(scene==29&&t>.23&&t<.77)wool.color=const Color(0xff494a55);
-    canvas.drawOval(Rect.fromLTWH(1,43+sin(phase/125)*2,19,15),wool);
+    final blackWool=scene==29&&t>.23&&t<.77;
+    final shadow=Paint()..color=blackWool?const Color(0xff31323e):const Color(0xffcdba9f);
+    final shine=Paint()..color=blackWool?const Color(0xff626370):const Color(0xfffff9eb);
+    canvas.drawOval(Rect.fromLTWH(1,43+sin(phase/125)*2,19,15),shadow);
+    canvas.drawOval(Rect.fromLTWH(3,43+sin(phase/125)*2,15,12),wool);
     for (var i=0;i<4;i++) {
       final x=22.0+i*13;
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x,60,8,22+(i.isEven?step:-step)),const Radius.circular(4)),dark);
     }
     for(final p in const [Offset(22,48),Offset(39,36),Offset(58,38),Offset(66,51),Offset(40,56),Offset(23,58)]) {
-      canvas.drawCircle(p,19,wool);
+      canvas.drawCircle(p,19,shadow);
     }
+    for(final p in const [Offset(22,48),Offset(39,36),Offset(58,38),Offset(66,51),Offset(40,56),Offset(23,58)]) {
+      canvas.drawOval(Rect.fromLTRB(p.dx-18,p.dy-19,p.dx+18,p.dy+16),wool);
+    }
+    if(style!=AvatarStyle.amigurumi){oval(25,21,14,6,shine);oval(44,23,15,6,shine);oval(10,36,13,6,shine);}
     if(style==AvatarStyle.amigurumi){
       final stitch=Paint()..color=const Color(0xffb6a48a)..strokeWidth=1.3..style=PaintingStyle.stroke;
       for(var y=28.0;y<72;y+=5){for(var x=14.0;x<70;x+=6){if((Offset(x,y)-const Offset(42,49)).distance<24)canvas.drawArc(Rect.fromLTWH(x,y,5,4),0,pi,false,stitch);}}
@@ -388,11 +396,14 @@ class SheepPainter extends CustomPainter {
     canvas.drawOval(const Rect.fromLTWH(60,40,30,34),dark);
     canvas.drawOval(const Rect.fromLTWH(55,36,19,9),dark);
     canvas.drawOval(Rect.fromLTWH(64,40,17,sleeping?7:10),dark);
+    final ear=Paint()..color=const Color(0xff806577);
+    oval(57,38,13,4,ear);oval(66,42,11,4,ear);oval(59,29,19,14,wool);oval(83,61,5,4,Paint()..color=const Color(0xff231d27));
     if(sleeping) {
       canvas.drawLine(const Offset(75,53),const Offset(83,53),Paint()..color=Colors.white..strokeWidth=2);
     } else {
       canvas.drawCircle(const Offset(79,53),5,Paint()..color=Colors.white);
       canvas.drawCircle(const Offset(81,53),2,dark);
+      canvas.drawCircle(const Offset(80,52),.8,Paint()..color=Colors.white);
     }
     if(scene==7||scene==16||scene==17||scene==27)oval(76,62,9,7,dark);
     canvas.restore();canvas.restore();
