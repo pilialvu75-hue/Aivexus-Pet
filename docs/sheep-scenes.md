@@ -24,3 +24,6 @@ Beta 92 Android build succeeded; Windows failed C2672 due to mixed LONG/int std:
 
 ## Gait and head-motion continuity
 Sheep only: interpolated gait strength and head dip in native renderers, staggered four-leg phases, faster run cadence, bounded animation phase; Flutter preview uses a fade-in/out gait envelope and head-dip envelope. Preserves scene IDs and no dependencies. Beta 93 was still running at the initial check; compilation and device tests for this change are pending.
+
+## Automated preview regression coverage
+Extracted the existing stable 31-ID multilingual catalog into sheep_scenes.dart and added tests for IDs, language completeness, reserved-ID exclusion and painting every scene at five sampled phases in every avatar style. Tests exercise Flutter drawing without native overlays; they cannot establish visual quality, collision accuracy or physical-device performance. CI 93/94 was not yet complete when checked. No other character changed.
