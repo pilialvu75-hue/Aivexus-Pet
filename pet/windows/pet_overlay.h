@@ -61,9 +61,10 @@ inline unsigned splash=0;
 inline unsigned landingTicks=0;
 inline bool sheepHardLanding=false;
 inline int obstacleX=0, obstacleY=0;
-inline HWND skyActor=nullptr;
+inline HWND skyActor=nullptr,beamActor=nullptr;
+inline void ClearBeam(){if(beamActor){DestroyWindow(beamActor);beamActor=nullptr;}}
 inline int skyMode=0,skyOriginY=-1;
-inline void ClearSky(){if(skyActor){DestroyWindow(skyActor);skyActor=nullptr;}skyMode=0;}
+inline void ClearSky(){ClearBeam();if(skyActor){DestroyWindow(skyActor);skyActor=nullptr;}skyMode=0;}
 inline HWND prop=nullptr;
 inline bool propPuddle=false;
 inline unsigned propTicks=0;
@@ -373,6 +374,14 @@ inline void ReadAvatar(){
   int k=0;kind=(input>>k)?std::clamp(k,0,29):0;
   if(kind==0){hasPortrait=true;for(auto& v:portrait){if(!(input>>v)||v>0xffffff){hasPortrait=false;break;}}}
 }
+inline LRESULT CALLBACK BeamProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
+  if(msg==WM_NCHITTEST)return HTTRANSPARENT;if(msg==WM_MOUSEACTIVATE)return MA_NOACTIVATE;
+  if(msg==WM_PAINT){PAINTSTRUCT ps{};HDC dc=BeginPaint(h,&ps);RECT r{};GetClientRect(h,&r);HBRUSH bg=CreateSolidBrush(RGB(255,0,255));FillRect(dc,&r,bg);DeleteObject(bg);POINT pts[]={{r.right*44/100,0},{r.right*56/100,0},{r.right,r.bottom},{0,r.bottom}};HBRUSH ink=CreateSolidBrush(RGB(218,248,158));auto old=SelectObject(dc,ink);auto pen=SelectObject(dc,GetStockObject(NULL_PEN));Polygon(dc,pts,4);SelectObject(dc,pen);SelectObject(dc,old);DeleteObject(ink);EndPaint(h,&ps);return 0;}return DefWindowProcW(h,msg,wp,lp);
+}
+inline void UpdateBeam(int bx,int by,int bw,int bh){
+  if(bh<8){ClearBeam();return;}if(!beamActor){WNDCLASSW wc{};wc.lpfnWndProc=BeamProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"AivexusPetBeam";RegisterClassW(&wc);beamActor=CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TOPMOST,wc.lpszClassName,L"",WS_POPUP,bx,by,bw,bh,overlay,nullptr,wc.hInstance,nullptr);if(beamActor)SetLayeredWindowAttributes(beamActor,RGB(255,0,255),36,LWA_COLORKEY|LWA_ALPHA);}
+  if(beamActor){SetWindowPos(beamActor,HWND_TOPMOST,bx,by,bw,bh,SWP_NOACTIVATE|SWP_SHOWWINDOW);InvalidateRect(beamActor,nullptr,FALSE);}
+}
 inline LRESULT CALLBACK SkyProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
   if(msg==WM_NCHITTEST)return HTTRANSPARENT;
   if(msg==WM_MOUSEACTIVATE)return MA_NOACTIVATE;
@@ -398,13 +407,14 @@ inline void UpdateSky(const RECT& work){
   const int target=std::clamp(x+size/2-sw/2,int(work.left),(std::max)(int(work.left),int(work.right)-sw)),center=int(work.left)+(width-sw)/2;
   auto mix=[](int a,int b,double f){return int(a+(b-a)*std::clamp(f,0.0,1.0));};
   const int xx=mode==1?std::clamp(int(work.left)+width*3/4-sw/2,int(work.left),(std::max)(int(work.left),int(work.right)-sw)):t<40?mix(int(work.left)-sw,center,t/40.0):t<65?center:t<90?mix(center,target,(t-65)/25.0):t<135?target:t<165?mix(target,int(work.right),(t-135)/30.0):t<200?mix(int(work.right),target,(t-180)/20.0):t<220?target:mix(target,int(work.left)-sw,(t-220)/20.0);
-  const int yy=mode==1?int(work.top)+height/10:(std::min)(int(work.top)+height*3/10,(std::max)(int(work.top),y-sh-size/2));
+  if(mode==2&&skyOriginY<0)skyOriginY=y;
+  const int yy=mode==1?int(work.top)+height/10:(std::min)(int(work.top)+height*3/10,(std::max)(int(work.top),skyOriginY-sh-size/2));
   if(!skyActor||skyMode!=mode){ClearSky();skyMode=mode;WNDCLASSW wc{};wc.lpfnWndProc=SkyProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"AivexusPetSkyActor";RegisterClassW(&wc);
     skyActor=CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TOPMOST,wc.lpszClassName,L"",WS_POPUP,xx,yy,sw,sh,overlay,nullptr,wc.hInstance,nullptr);
     if(skyActor)SetLayeredWindowAttributes(skyActor,RGB(255,0,255),210,LWA_COLORKEY|LWA_ALPHA);
   }
   if(skyActor)SetWindowPos(skyActor,HWND_TOPMOST,xx,yy,sw,sh,SWP_NOACTIVATE|SWP_SHOWWINDOW);
-  if(mode==2){if(skyOriginY<0)skyOriginY=y;const int liftY=(std::max)(int(work.top),yy+sh-size/3);y=t>=90&&t<125?mix(skyOriginY,liftY,(t-90)/34.0):t>=125&&t<200?liftY:t>=200&&t<=216?mix(liftY,skyOriginY,(t-200)/16.0):skyOriginY;ShowWindow(overlay,t>=125&&t<200?SW_HIDE:SW_SHOWNOACTIVATE);}
+  if(mode==2&&skyActor){if(skyOriginY<0)skyOriginY=y;const int liftY=(std::max)(int(work.top),yy+sh-size/3);y=t>=90&&t<125?mix(skyOriginY,liftY,(t-90)/34.0):t>=125&&t<200?liftY:t>=200&&t<=216?mix(liftY,skyOriginY,(t-200)/16.0):skyOriginY;ShowWindow(overlay,t>=125&&t<200?SW_HIDE:SW_SHOWNOACTIVATE);if((t>=90&&t<125)||(t>=200&&t<=216)){const int by=yy+sh*74/100;UpdateBeam(x,by,size,(std::max)(0,y+size/2-by));}else ClearBeam();}
 }
 inline void Draw(HWND h) {
   HDC screen=GetDC(nullptr), dc=CreateCompatibleDC(screen);
@@ -598,7 +608,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       bool full=fg && fg!=GetShellWindow() && GetWindowRect(fg,&fr) &&
         fr.left<=mi.rcMonitor.left && fr.top<=mi.rcMonitor.top &&
         fr.right>=mi.rcMonitor.right && fr.bottom>=mi.rcMonitor.bottom;
-      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen){ResetSheepCross();Silence();}wasFullscreen=full;if(full||paused){ClearSky();return 0;}
+      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen){ResetSheepCross();Silence();}wasFullscreen=full;if(full||paused){if(!custom&&routine==34){if(skyOriginY>=0)y=skyOriginY;restTicks=0;skyOriginY=-1;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}ClearSky();return 0;}
       if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;const bool moving=!jumping&&(!restTicks||routine==11||routine==12||routine==15||sheepClimbTicks);sheepGait+=((moving?1.0:0.0)-sheepGait)*.22;double target=restTicks&&routine==10?9.0:restTicks&&(routine==3||routine==5||routine==6)?std::abs(std::sin(restTicks*.22))*12:0.0;sheepHeadDip+=(target-sheepHeadDip)*.28;}
       if(custom){sheepClimbTicks=0;sheepClimbWindow=nullptr;sheepDescending=false;if(sheepCrossTicks)ResetSheepCross();}
       if(!custom&&sheepCrossTicks){RECT r{};if(!IsWindow(sheepCrossWindow)||!IsWindowVisible(sheepCrossWindow)||IsIconic(sheepCrossWindow)||!GetWindowRect(sheepCrossWindow,&r)||!EqualRect(&r,&sheepCrossRect)){ResetSheepCross();}else{const unsigned elapsed=28-sheepCrossTicks;const int alpha=elapsed<14?255-int(elapsed)*17:17+int(elapsed-14)*17;x=std::clamp(x+sheepCrossDirection*2,int(work.left),(std::max)(int(work.left),int(work.right)-size));phase+=.3;SetLayeredWindowAttributes(h,RGB(255,0,255),BYTE(std::clamp(alpha,17,255)),LWA_COLORKEY|LWA_ALPHA);if(!--sheepCrossTicks)ResetSheepCross();SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;}}
@@ -666,7 +676,7 @@ AppendMenuW(scenes,MF_STRING,131,lang==LANG_ITALIAN?L"Rimbalzo e capriola":lang=
 AppendMenuW(scenes,MF_STRING,132,lang==LANG_ITALIAN?L"Salto dal bordo":lang==LANG_FRENCH?L"Saut du bord":lang==LANG_SPANISH?L"Salto del borde":L"Edge jump");
 AppendMenuW(scenes,MF_STRING,133,lang==LANG_ITALIAN?L"Incontro con un'altra pecora":lang==LANG_FRENCH?L"Rencontre d'un mouton":lang==LANG_SPANISH?L"Encuentro con otra oveja":L"Meet another sheep");
 AppendMenuW(scenes,MF_STRING,134,lang==LANG_ITALIAN?L"Rapimento UFO":lang==LANG_FRENCH?L"Enlèvement OVNI":lang==LANG_SPANISH?L"Abducción OVNI":L"UFO abduction");
-AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(scenes),lang==LANG_ITALIAN?L"Teatrini":lang==LANG_FRENCH?L"Scènes":lang==LANG_SPANISH?L"Escenas":L"Scenes");}SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused){ResetSheepCross();Silence();}}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk();if(cmd>=100&&cmd<=134)StartSheepScene(unsigned(cmd-100)); }return 0;
+AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(scenes),lang==LANG_ITALIAN?L"Teatrini":lang==LANG_FRENCH?L"Scènes":lang==LANG_SPANISH?L"Escenas":L"Scenes");}SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused){if(!custom&&routine==34){if(skyOriginY>=0)y=skyOriginY;restTicks=0;skyOriginY=-1;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);ShowWindow(h,SW_SHOWNOACTIVATE);}ResetSheepCross();Silence();}}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk();if(cmd>=100&&cmd<=134)StartSheepScene(unsigned(cmd-100)); }return 0;
     case WM_DESTROY:ClearSky();ResetSheepCross();Silence();if(speech){speech->Release();speech=nullptr;}KillTimer(h,1);Shell_NotifyIconW(NIM_DELETE,&tray);overlay=nullptr;return 0;
   }
   return DefWindowProcW(h,msg,wp,lp);

@@ -78,16 +78,29 @@ class PetOverlayService : Service() {
     private var skyLayout: WindowManager.LayoutParams?=null
     private var skyKind=0
     private var skyOriginY=-1
+    private var beamActor:View?=null
+    private var beamLayout:WindowManager.LayoutParams?=null
+    private fun clearBeam(){beamActor?.let{try{window?.removeView(it)}catch(_:Exception){}};beamActor=null;beamLayout=null}
+    private fun updateBeam(x:Int,y:Int,width:Int,height:Int){
+        if(height<8){clearBeam();return};val wm=window?:return
+        val old=beamLayout
+        if(old!=null){if(old.x!=x||old.y!=y||old.width!=width||old.height!=height){old.x=x;old.y=y;old.width=width;old.height=height;try{wm.updateViewLayout(beamActor,old)}catch(_:Exception){clearBeam()}};return}
+        val actor=object:View(this){private val ink=Paint(Paint.ANTI_ALIAS_FLAG);private val shape=Path();override fun onDraw(canvas:Canvas){val w=width.toFloat();val h=height.toFloat();shape.reset();shape.moveTo(w*.44f,0f);shape.lineTo(w*.56f,0f);shape.lineTo(w,h);shape.lineTo(0f,h);shape.close();ink.color=Color.argb(65,218,248,158);canvas.drawPath(shape,ink)}}
+        val lp=WindowManager.LayoutParams(width,height,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,PixelFormat.TRANSLUCENT)
+        lp.gravity=Gravity.TOP or Gravity.LEFT;lp.alpha=.22f;lp.x=x;lp.y=y
+        try{wm.addView(actor,lp);beamActor=actor;beamLayout=lp}catch(_:Exception){clearBeam()}
+    }
     private fun clearSky(){
+        clearBeam()
         skyActor?.let{try{window?.removeView(it)}catch(_:Exception){}}
         skyActor=null;skyLayout=null;skyKind=0
     }
     private fun updateSky(area:Rect,p:WindowManager.LayoutParams){
         val wm=window?:return
         val mode=if(restTicks>0&&!custom&&routine==34)2 else if(restTicks>0&&(!custom&&routine==28||custom&&kind==3&&routine in 20..21))1 else 0
-        if(mode==0){clearSky();skyOriginY=-1;return}
+        if(mode==0){clearSky();skyOriginY=-1;pet?.visibility=View.VISIBLE;return}
         val t=(240-restTicks).coerceIn(0,239)
-        if(mode==2&&t in 165..179){clearSky();return}
+        if(mode==2&&t in 165..179){clearSky();pet?.visibility=View.INVISIBLE;return}
         val sw=if(mode==1)minOf(size*3/2,area.width()/3,area.height()/3) else minOf(size*3,area.width()/2,area.height()/2)
         val sh=if(mode==1)sw else sw*45/100
         if(sw<24||sh<12)return
@@ -105,7 +118,8 @@ class PetOverlayService : Service() {
             t<220->target
             else->mix(target,-sw,(t-220)/20f)
         }
-        val yy=if(mode==1)top else minOf((area.height()*3/10), (p.y-sh-size/2).coerceAtLeast(0))
+        if(mode==2&&skyOriginY<0)skyOriginY=p.y
+        val yy=if(mode==1)top else minOf(area.height()*3/10,(skyOriginY-sh-size/2).coerceAtLeast(0))
         if(skyKind!=mode||skyLayout?.width!=sw||skyLayout?.height!=sh){
             clearSky()
             val actor=object:View(this){
@@ -123,11 +137,12 @@ class PetOverlayService : Service() {
             try{wm.addView(actor,lp);skyActor=actor;skyLayout=lp;skyKind=mode}catch(_:Exception){clearSky()}
         }else{val lp=skyLayout?:return;if(lp.x!=xx||lp.y!=yy){lp.x=xx;lp.y=yy;try{wm.updateViewLayout(skyActor,lp)}catch(_:Exception){clearSky()}}}
         // Lift the real mascot, not a desktop-sized image. No full-screen beam surface.
-        if(mode==2){
+        if(mode==2&&skyKind==2){
             if(skyOriginY<0)skyOriginY=p.y
             val liftY=(yy+sh-size/3).coerceAtLeast(0)
             p.y=when{t in 90..124->mix(skyOriginY,liftY,(t-90)/34f);t in 125..199->liftY;t in 200..216->mix(liftY,skyOriginY,(t-200)/16f);else->skyOriginY}
             pet?.visibility=if(t in 125..199)View.INVISIBLE else View.VISIBLE
+            if(t in 90..124||t in 200..216){val bw=minOf(size,area.width());val by=yy+sh*74/100;val bx=(p.x+size/2-bw/2).coerceIn(0,(area.width()-bw).coerceAtLeast(0));updateBeam(bx,by,bw,(p.y+size/2-by).coerceAtLeast(0))}else clearBeam()
         }
     }
     private var obstacle: View?=null
@@ -504,7 +519,7 @@ class PetOverlayService : Service() {
             if (!Settings.canDrawOverlays(this@PetOverlayService)) { stopSelf(); return }
             val awake = (getSystemService(POWER_SERVICE) as PowerManager).isInteractive
             v.visibility = if (awake) View.VISIBLE else View.INVISIBLE
-            if(!awake&&wasAwake){clearSky();silence();clearObstacle();sheepThrowX=0f}
+            if(!awake&&wasAwake){clearSky();if(!custom&&routine==34){restTicks=0;skyOriginY=-1};silence();clearObstacle();sheepThrowX=0f}
             wasAwake=awake
             if (awake && !paused && !dragging) {
                 if(!custom)sheepFrame=(sheepFrame+1)%10000
@@ -548,7 +563,7 @@ class PetOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == "STOP") { stopSelf(); return START_NOT_STICKY }
-        if (intent?.action == "PAUSE") { paused = !paused; if(paused){clearSky();silence();clearObstacle()}; return START_NOT_STICKY }
+        if (intent?.action == "PAUSE") { paused = !paused; if(paused){clearSky();if(!custom&&routine==34){restTicks=0;skyOriginY=-1;params?.let{it.y=floorY;pet?.let{v->try{window?.updateViewLayout(v,it)}catch(_:Exception){}}};pet?.visibility=View.VISIBLE};silence();clearObstacle()}; return START_NOT_STICKY }
         if (intent?.action == "SHEEP_SCENE") {
             val id=intent.getIntExtra("scene",-1)
             if(pet!=null&&!custom&&(id in 0..19||id in 23..34)){
