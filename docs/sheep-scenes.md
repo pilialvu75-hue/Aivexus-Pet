@@ -42,3 +42,6 @@ Beta 98 CI passed. Introduced separate small native non-focusable/non-touchable 
 
 ## UFO beam and fixed altitude
 Beta 99 CI successful. Added a narrow, temporary low-opacity beam as a separate noninteractive overlay on Android and Windows, with no background dimming. UFO height now derives from the original sheep ground anchor rather than the rising sheep's current y. Capture absence remains hidden during offscreen departure. Pause and screen-off/fullscreen cancel the capture and remove scenery; Android uses existing floor position and Windows restores original y. New CI and actual device input testing pending. Space/fire/bath scene still not implemented.
+
+## Space reentry, first draft (scene 35)
+Beta 100 CI passed. New selectable 8-second scene on Android/Windows and compact Flutter preview: quadratic fall from above, orange/yellow flames, separate translucent noninteractive bathtub, splash, temporary soot palette, foam and jump out. Existing sky overlay lifecycle is reused. New scene is independent of UFO and added to randomized catalog (33 scenes). Visuals are original procedural 2D shapes; device testing and fine artwork remain outstanding. No added dependencies. CI pending.

@@ -330,7 +330,7 @@ class SheepPainter extends CustomPainter {
   SheepPainter(this.phase,this.action,{this.style=AvatarStyle.chibi,this.scene,this.elapsed=0});
   final int? scene;
   final double elapsed;
-  static double sceneDuration(int id)=>id==34?9600:id>=13?6000:id==0?4000:id==3||id==8?3600:2800;
+  static double sceneDuration(int id)=>id==35?8000:id==34?9600:id>=13?6000:id==0?4000:id==3||id==8?3600:2800;
   final AvatarStyle style;
   final double phase;
   final PetAction action;
@@ -372,7 +372,24 @@ class SheepPainter extends CustomPainter {
     if(scene==3)oval(73,77,22,8,green);
     if(scene==6){canvas.drawRect(const Rect.fromLTWH(85,67,2,18),green);for(var i=0;i<5;i++){final q=i*2*pi/5;canvas.drawCircle(Offset(86+cos(q)*5,64+sin(q)*5),4,Paint()..color=const Color(0xffeb9bbd));}canvas.drawCircle(const Offset(86,64),3,gold);}
     if(scene==13||scene==14){final grey=Paint()..color=const Color(0xff687384);final wx=scene==13?5+beat*6:6.0;oval(wx,63,29,17,grey);oval(wx+20,51,14,20,grey);oval(wx+27,62,12,7,dark);oval(wx+20,44,5,12,grey);oval(wx+28,44,5,12,grey);for(var i=0;i<3;i++){oval(wx+6+i*8,77,4,9,dark);}}
+    if(scene==35){
+      final tub=Paint()..color=const Color(0xffc7dce5);
+      oval(5,76,86,20,tub);
+      oval(8,74,80,9,water);
+    }
     canvas.save();
+    if(scene==35){
+      final q=(t/.35).clamp(0.0,1.0);
+      canvas.translate(0,t<.35?-100+100*q*q:t<.725?8.0:t<.825?-12.0:0.0);
+      if(t>.075&&t<.35){
+        for(var i=0;i<5;i++){
+          final x=20.0+i*10+sin(t*120+i)*5;
+          oval(x,8.0+i*8,18,22,Paint()..color=const Color(0xffee5e22));
+          oval(x+5,15.0+i*8,8,15,gold);
+        }
+      }
+      if(t>.35&&t<.58){wool.color=const Color(0xff464142);}
+    }
     if(scene==13||scene==14){canvas.translate(42,36);canvas.scale(.55,.55);}
     if(scene==1||scene==2||scene==12)canvas.translate(0,-beat.abs()*15);
     if(scene==4)canvas.translate(0,-sin(t*pi).abs()*8);
@@ -385,7 +402,7 @@ class SheepPainter extends CustomPainter {
     if(sleeping){canvas.translate(0,20);canvas.scale(1,.77);}
 
     if(scene==29&&t>.23&&t<.77)wool.color=const Color(0xff494a55);
-    final blackWool=scene==29&&t>.23&&t<.77;
+    final blackWool=scene==29&&t>.23&&t<.77||scene==35&&t>.35&&t<.58;
     final shadow=Paint()..color=blackWool?const Color(0xff31323e):const Color(0xffcdba9f);
     final shine=Paint()..color=blackWool?const Color(0xff626370):const Color(0xfffff9eb);
     canvas.drawOval(Rect.fromLTWH(1,43+sin(phase/125)*2,19,15),shadow);

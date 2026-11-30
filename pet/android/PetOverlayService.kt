@@ -95,7 +95,35 @@ class PetOverlayService : Service() {
         skyActor?.let{try{window?.removeView(it)}catch(_:Exception){}}
         skyActor=null;skyLayout=null;skyKind=0
     }
+    private fun updateReentry(area:Rect,p:WindowManager.LayoutParams){
+        val wm=window?:return
+        val t=(200-restTicks).coerceIn(0,200)
+        val tw=minOf(size*3/2,area.width());val th=size*45/100
+        val tx=(p.x+size/2-tw/2).coerceIn(0,(area.width()-tw).coerceAtLeast(0))
+        val ty=(floorY+size-th).coerceAtLeast(0)
+        if(t<180&&skyKind!=3){
+            clearSky()
+            val tub=object:View(this){private val ink=Paint(Paint.ANTI_ALIAS_FLAG);override fun onDraw(canvas:Canvas){
+                canvas.save();canvas.scale(width/100f,height/100f)
+                fun o(x:Float,y:Float,r:Float,b:Float,c:Int){ink.color=c;canvas.drawOval(x,y,r,b,ink)}
+                o(10f,67f,24f,98f,Color.rgb(115,132,147));o(76f,67f,90f,98f,Color.rgb(115,132,147))
+                o(2f,14f,98f,88f,Color.rgb(224,234,240));o(2f,5f,98f,37f,Color.rgb(166,195,211));o(8f,10f,92f,32f,Color.rgb(87,182,221))
+                ink.color=Color.rgb(186,221,238);canvas.drawRoundRect(7f,30f,93f,70f,12f,12f,ink)
+                canvas.restore()
+            }}
+            val lp=WindowManager.LayoutParams(tw,th,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,PixelFormat.TRANSLUCENT)
+            lp.gravity=Gravity.TOP or Gravity.LEFT;lp.alpha=.70f;lp.x=tx;lp.y=ty
+            try{wm.addView(tub,lp);skyActor=tub;skyLayout=lp;skyKind=3}catch(_:Exception){clearSky();restTicks=0;return}
+        }
+        val landing=(floorY-size/6).coerceAtLeast(0)
+        val q=(t/70f).coerceIn(0f,1f)
+        p.y=when{t<70->(-size+(landing+size)*q*q).toInt();t<145->landing+size/4;t<165->landing-size/3;t<180->landing;else->floorY}
+        pet?.visibility=View.VISIBLE
+        if(t==70)playJumpEffect()
+        if(t>=180)clearSky()
+    }
     private fun updateSky(area:Rect,p:WindowManager.LayoutParams){
+        if(!custom&&routine==35&&restTicks>0){updateReentry(area,p);return}
         val wm=window?:return
         val mode=if(restTicks>0&&!custom&&routine==34)2 else if(restTicks>0&&(!custom&&routine==28||custom&&kind==3&&routine in 20..21))1 else 0
         if(mode==0){clearSky();skyOriginY=-1;pet?.visibility=View.VISIBLE;return}
@@ -411,7 +439,7 @@ class PetOverlayService : Service() {
     private var routine=0
     private fun vocalAnimal()=kind in intArrayOf(1,3,4,5,10,12,14,15,16,21,22)
     private fun silentAnimal()=kind in intArrayOf(6,7,8,9,11,13)
-    private fun chooseRoutine():Int=if(!custom){var n=kotlin.random.Random.nextInt(32);var candidate=if(n>=20)n+3 else n;if(candidate==sheepLastRoutine){n=(n+1)%32;candidate=if(n>=20)n+3 else n};sheepLastRoutine=candidate;candidate} else if(vocalAnimal()) 20+kotlin.random.Random.nextInt(3) else 0
+    private fun chooseRoutine():Int=if(!custom){var n=kotlin.random.Random.nextInt(33);var candidate=if(n>=20)n+3 else n;if(candidate==sheepLastRoutine){n=(n+1)%33;candidate=if(n>=20)n+3 else n};sheepLastRoutine=candidate;candidate} else if(vocalAnimal()) 20+kotlin.random.Random.nextInt(3) else 0
     private var nextWalk=150
     private var wet=false
     private var splash=0
@@ -519,7 +547,7 @@ class PetOverlayService : Service() {
             if (!Settings.canDrawOverlays(this@PetOverlayService)) { stopSelf(); return }
             val awake = (getSystemService(POWER_SERVICE) as PowerManager).isInteractive
             v.visibility = if (awake) View.VISIBLE else View.INVISIBLE
-            if(!awake&&wasAwake){clearSky();if(!custom&&routine==34){restTicks=0;skyOriginY=-1};silence();clearObstacle();sheepThrowX=0f}
+            if(!awake&&wasAwake){clearSky();if(!custom&&routine in 34..35){restTicks=0;skyOriginY=-1};silence();clearObstacle();sheepThrowX=0f}
             wasAwake=awake
             if (awake && !paused && !dragging) {
                 if(!custom)sheepFrame=(sheepFrame+1)%10000
@@ -532,7 +560,7 @@ class PetOverlayService : Service() {
                 if(obstacleTicks>0&&--obstacleTicks==0)clearObstacle()
                 if(splash>0)splash--
                 if(landingTicks>0)landingTicks--
-                if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=chooseRoutine();restTicks=if(custom&&kind==3&&routine>=20)150 else if(routine==0)100 else if(routine==3)90 else if(routine==8)90 else if(!custom&&routine==34)240 else if(!custom&&routine>=13)150 else if(routine>=5)65 else 45;wet=false;if(!custom&&routine==3)playJumpEffect(true)}
+                if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=chooseRoutine();restTicks=if(custom&&kind==3&&routine>=20)150 else if(routine==0)100 else if(routine==3)90 else if(routine==8)90 else if(!custom&&routine==35)200 else if(!custom&&routine==34)240 else if(!custom&&routine>=13)150 else if(routine>=5)65 else 45;wet=false;if(!custom&&routine==3)playJumpEffect(true)}
                 if(restTicks>0){
                     restTicks--
                     if(!custom&&routine==34&&restTicks==165)playJumpEffect()
@@ -563,12 +591,12 @@ class PetOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == "STOP") { stopSelf(); return START_NOT_STICKY }
-        if (intent?.action == "PAUSE") { paused = !paused; if(paused){clearSky();if(!custom&&routine==34){restTicks=0;skyOriginY=-1;params?.let{it.y=floorY;pet?.let{v->try{window?.updateViewLayout(v,it)}catch(_:Exception){}}};pet?.visibility=View.VISIBLE};silence();clearObstacle()}; return START_NOT_STICKY }
+        if (intent?.action == "PAUSE") { paused = !paused; if(paused){clearSky();if(!custom&&routine in 34..35){restTicks=0;skyOriginY=-1;params?.let{it.y=floorY;pet?.let{v->try{window?.updateViewLayout(v,it)}catch(_:Exception){}}};pet?.visibility=View.VISIBLE};silence();clearObstacle()}; return START_NOT_STICKY }
         if (intent?.action == "SHEEP_SCENE") {
             val id=intent.getIntExtra("scene",-1)
-            if(pet!=null&&!custom&&(id in 0..19||id in 23..34)){
+            if(pet!=null&&!custom&&(id in 0..19||id in 23..35)){
                 clearObstacle();dragging=false;jumping=false;dropped=false;verticalSpeed=0f;sheepThrowX=0f;wet=false;splash=0;landingTicks=0
-                routine=id;restTicks=when(id){0->100;3,8->90;34->240;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
+                routine=id;restTicks=when(id){0->100;3,8->90;34->240;35->200;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
                 if(id==3)playJumpEffect(true)
                 pet?.invalidate()
             }
@@ -604,9 +632,9 @@ class PetOverlayService : Service() {
             portrait=Bitmap.createBitmap(IntArray(144){blend(pixels[it])},12,12,Bitmap.Config.ARGB_8888)
         }
         val initialScene=intent?.getIntExtra("initialSheepScene",-1) ?: -1
-        if(!custom&&(initialScene in 0..19||initialScene in 23..34)){
+        if(!custom&&(initialScene in 0..19||initialScene in 23..35)){
             clearObstacle();jumping=false;dropped=false;verticalSpeed=0f;sheepThrowX=0f;wet=false;splash=0;landingTicks=0;routine=initialScene
-            restTicks=when(initialScene){0->100;3,8->90;34->240;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
+            restTicks=when(initialScene){0->100;3,8->90;34->240;35->200;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
             if(initialScene==3)playJumpEffect(true)
         }
         if (pet != null) { paused=false;dragging=false;handler.removeCallbacks(frame);handler.post(frame);pet?.invalidate(); return START_NOT_STICKY }
@@ -715,6 +743,18 @@ class PetOverlayService : Service() {
                     val data=sheepUfoFrames[sheepUfoIndex[(240-restTicks).coerceIn(0,239)]]
                     var i=0
                     while(i<data.size){paint.color=sheepUfoPalette[data[i+4]];val x=data[i].toFloat();val y=data[i+1].toFloat();canvas.drawOval(x,y,x+data[i+2],y+data[i+3],paint);i+=5}
+                    canvas.restore();return
+                }
+                if(restTicks>0&&routine==35){
+                    val t=200-restTicks
+                    fun o(x:Float,y:Float,r:Float,b:Float,c:Int){paint.color=c;canvas.drawOval(x,y,r,b,paint)}
+                    val soot=t in 70..115
+                    val wool=if(soot)Color.rgb(70,65,66) else Color.rgb(247,235,215)
+                    if(t in 15..69){for(i in 0..4){val yy=8f+i*8;val xx=20f+i*10+sin(t*.6f+i)*5;o(xx,yy,xx+18,yy+22,Color.rgb(238,94,34));o(xx+5,yy+7,xx+13,yy+22,Color.rgb(255,209,71))}}
+                    for(i in 0..3)o(20f+i*12,72f,26f+i*12,86f,Color.rgb(65,49,44))
+                    o(10f,40f,72f,76f,wool);for(i in 0..4)o(10f+i*11,35f,29f+i*11,60f,wool)
+                    o(59f,45f,84f,75f,Color.rgb(149,111,89));o(62f,44f,72f,50f,Color.rgb(105,78,67));o(69f,50f,81f,62f,Color.WHITE);o(75f,53f,80f,59f,Color.BLACK);o(78f,68f,85f,73f,Color.rgb(66,46,38))
+                    if(t in 70..94||t in 112..145||t in 165..179){for(i in 0..6){val yy=78f-((t*3+i*11)%42);val xx=8f+i*12;o(xx,yy,xx+8,yy+8,if(t<95)Color.rgb(114,204,241) else Color.rgb(240,251,255))}}
                     canvas.restore();return
                 }
                 if(restTicks>0&&routine==33){

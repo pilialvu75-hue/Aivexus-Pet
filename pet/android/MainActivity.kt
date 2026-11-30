@@ -69,12 +69,12 @@ class MainActivity : FlutterActivity() {
                 }
                 "startSheepScene" -> {
                     val id=call.argument<Int>("scene") ?: -1
-                    if(!Settings.canDrawOverlays(this)||!(id in 0..19||id in 23..34)){result.success(false)}
+                    if(!Settings.canDrawOverlays(this)||!(id in 0..19||id in 23..35)){result.success(false)}
                     else {startForegroundService(Intent(this,PetOverlayService::class.java).putExtra("style",call.argument<String>("style") ?: "chibi").putExtra("initialSheepScene",id));result.success(true)}
                 }
                 "sheepScene" -> {
                     val id=call.argument<Int>("scene") ?: -1
-                    if(id in 0..19||id in 23..34){
+                    if(id in 0..19||id in 23..35){
                         startService(Intent(this,PetOverlayService::class.java).setAction("SHEEP_SCENE").putExtra("scene",id))
                         result.success(true)
                     }else result.success(false)
