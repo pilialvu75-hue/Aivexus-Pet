@@ -63,3 +63,6 @@ Beta 105 passed Android and Windows CI. Added seven derived transparent pixel po
 
 ## Retro expressions and small daily actions
 Beta 106 Android and Windows CI passed. Seven hand-edited derivatives of existing indexed sprites add front blink, smile, happy, yawn, sniff and two grazing/chewing poses (36 total). Chibi routines grazing, flower, yawning, affection and celebration now use retro sprites in native and Flutter renderers. Flowers and grass are small drawn props, not extracted atlas art. Blink is used in affection/celebration sequences, not yet normal walking. Visual and new CI verification pending.
+
+## Retro bath and shake
+Beta 107 CI passed. Three derived indexed poses (39 total) reuse the front sprite, with wet wool recoloring and alternating head displacement. Bath and wash routines use existing timings, limited water and foam particles, then a short drying shake. Native and Flutter preview updated. Visual and CI verification pending.
