@@ -48,3 +48,6 @@ Beta 100 CI passed. New selectable 8-second scene on Android/Windows and compact
 
 ## Reentry refinement
 Beta 101 CI passed. Continuous eased immersion/reemergence and exit arc replace abrupt vertical offsets; added animated smoke, a panic mouth, gradual soot removal, water and foam particles, final damped shake. Tub layout follows geometry changes and is invalidated during its scene. Shared timing across native and compact preview; procedural art still needs visual device review. No added dependencies. CI for this change pending.
+
+## Dynamic desktop window interaction
+Beta 102 CI passed. Windows: native window geometry target search, bounded parabolic jumps between distinct window tops, occasional scripted miss, cancellation when target moves/closes/minimizes, short edge hesitation, fearful leg motion, startup fall from top. Existing climb/descent and gravity are retained. Android: startup drop only, no inspection of other app windows or Accessibility permission. All target-window access is read-only. New CI pending; actual collision/occlusion and device behavior need testing. Art remains procedural; approved sprite atlas migration is separate.

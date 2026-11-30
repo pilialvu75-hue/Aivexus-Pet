@@ -657,6 +657,7 @@ class PetOverlayService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT)
         p.gravity = Gravity.TOP or Gravity.LEFT
         p.x = 0; p.y = (screenArea().height()-size).coerceAtLeast(0)
+        if(!custom&&initialScene !in 0..19&&initialScene !in 23..35){p.y=0;jumping=true;dropped=true;verticalSpeed=0f}
         floorY = p.y
         params = p
         val v = object : View(this) {

@@ -258,6 +258,13 @@ inline RECT sheepCrossRect{};
 inline int sheepCrossDirection=1;
 inline RECT sheepEdgeRect{};
 inline HWND sheepClimbWindow=nullptr;
+inline HWND sheepJumpTarget=nullptr;
+inline RECT sheepJumpRect{};
+inline int sheepJumpX=0,sheepJumpY=0,sheepJumpStartX=0,sheepJumpStartY=0;
+inline unsigned sheepJumpTick=0,sheepJumpDuration=0,sheepJumpCooldown=0,sheepEdgeHold=0;
+inline bool sheepJumpMiss=false;
+inline void ResetWindowJump(){sheepJumpTarget=nullptr;sheepJumpTick=0;sheepJumpDuration=0;sheepEdgeHold=0;}
+
 inline ULONGLONG sheepDragTime=0;
 inline POINT down{};
 inline POINT last{};
@@ -307,6 +314,28 @@ inline BOOL CALLBACK FindSheepCross(HWND h,LPARAM data){
   if(x+dir*56<work->left||x+dir*56+size>work->right)return TRUE;
   sheepCrossWindow=h;sheepCrossRect=r;sheepCrossDirection=dir;return FALSE;
 }
+struct SheepJumpSearch {RECT work; HWND target=nullptr; RECT rect{}; int tx=0,ty=0,score=100000;};
+inline BOOL CALLBACK FindSheepJumpTarget(HWND h,LPARAM data){
+  auto& s=*reinterpret_cast<SheepJumpSearch*>(data);
+  if(h==overlay||!IsWindowVisible(h)||IsIconic(h)||GetWindow(h,GW_OWNER)||(GetWindowLongPtr(h,GWL_EXSTYLE)&WS_EX_TOOLWINDOW))return TRUE;
+  RECT r{};if(!GetWindowRect(h,&r)||r.right-r.left<150||r.bottom-r.top<100)return TRUE;
+  const int ty=int(r.top)-87,tx=dir>0?int(r.left)+8:int(r.right)-size-8;
+  const int dx=(tx-x)*dir,dy=ty-y;
+  if(dx<35||dx>260||dy< -115||dy>160||tx<s.work.left||tx+size>s.work.right||ty<s.work.top||ty+87>s.work.bottom)return TRUE;
+  // Do not jump to the same supporting window.
+  if(std::abs(y-ty)<=8&&x+48>=r.left&&x+48<r.right)return TRUE;
+  const int score=dx+std::abs(dy)*2;
+  if(score<s.score){s.target=h;s.rect=r;s.tx=tx;s.ty=ty;s.score=score;}
+  return TRUE;
+}
+inline bool BeginWindowJump(const RECT& work){
+  if(sheepJumpCooldown||y>=work.bottom-87-12)return false;
+  SheepJumpSearch s{work};EnumWindows(FindSheepJumpTarget,reinterpret_cast<LPARAM>(&s));
+  if(!s.target)return false;
+  sheepJumpTarget=s.target;sheepJumpRect=s.rect;sheepJumpX=s.tx;sheepJumpY=s.ty;sheepJumpStartX=x;sheepJumpStartY=y;sheepJumpTick=0;
+  sheepJumpDuration=std::clamp(unsigned(std::abs(s.tx-x)/6),22u,46u);
+  sheepJumpCooldown=180;sheepJumpMiss=(rng()%9==0);sheepEdgeHold=0;jumping=true;dropped=false;vy=-17;return true;
+}
 inline int footOffset(){return custom?90:87;}
 inline void ResetSheepCross(){sheepCrossTicks=0;sheepCrossWindow=nullptr;if(overlay)SetLayeredWindowAttributes(overlay,RGB(255,0,255),255,LWA_COLORKEY|LWA_ALPHA);}
 inline COLORREF skin{},hair{},outfit{};
@@ -324,7 +353,7 @@ inline bool EffectsEnabled(){
 }
 inline void PlayPetEffect(bool ambient=false){if(!EffectsEnabled())return;if(custom)MessageBeep(MB_OK);else PlaySoundW(MAKEINTRESOURCEW(ambient?702:701),GetModuleHandleW(nullptr),SND_RESOURCE|SND_ASYNC|SND_NODEFAULT);}
 inline void ClearProp(){ClearSky();skyOriginY=-1;if(prop){DestroyWindow(prop);prop=nullptr;}propTicks=0;}
-inline void StartSheepScene(unsigned id){if(custom||!(id<=19||(id>=23&&id<=35)))return;ResetSheepCross();ClearProp();sheepClimbTicks=0;sheepClimbWindow=nullptr;dragging=false;jumping=false;dropped=false;vy=0;sheepThrowX=0;wet=false;splash=0;landingTicks=0;routine=id;restTicks=id==0?100:id==3||id==8?90:id==35?200:id==34?240:id>=13?150:id>=5?65:45;walkTicks=0;paused=false;if(id==3)PlayPetEffect(true);}
+inline void StartSheepScene(unsigned id){if(custom||!(id<=19||(id>=23&&id<=35)))return;ResetWindowJump();ResetSheepCross();ClearProp();sheepClimbTicks=0;sheepClimbWindow=nullptr;dragging=false;jumping=false;dropped=false;vy=0;sheepThrowX=0;wet=false;splash=0;landingTicks=0;routine=id;restTicks=id==0?100:id==3||id==8?90:id==35?200:id==34?240:id>=13?150:id>=5?65:45;walkTicks=0;paused=false;if(id==3)PlayPetEffect(true);}
 inline void Silence(){
   PlaySoundW(nullptr,nullptr,0);
   ClearProp();
@@ -561,7 +590,7 @@ inline void Draw(HWND h) {
   const COLORREF fleece=blackWool?RGB(73,74,85):style==1?RGB(255,248,238):RGB(245,234,213);
   const COLORREF fleeceShadow=blackWool?RGB(49,50,62):RGB(205,186,159),fleeceLight=blackWool?RGB(98,99,112):RGB(255,249,235);
   int tail=int(std::sin(phase)*2);ellipse(1,43+tail,20,58+tail,fleeceShadow);ellipse(3,43+tail,18,55+tail,fleece);
-  for(int i=0;i<4;i++){int a=22+i*13;int step=jumping?8:dragging?int(std::sin(i*1.6)*5):int(std::sin(phase+i*1.5708)*5*sheepGait);ellipse(a,60,a+9,87-(std::abs)(step),RGB(69,60,72));ellipse(a+1,62,a+4,78-(std::abs)(step),RGB(102,90,104));ellipse(a,82-(std::abs)(step),a+9,87-(std::abs)(step),RGB(40,34,45));}
+  for(int i=0;i<4;i++){int a=22+i*13;int step=jumping?(dropped?int(std::abs(std::sin(phase*3+i*1.6))*17):8):dragging?int(std::sin(i*1.6)*5):int(std::sin(phase+i*1.5708)*5*sheepGait);ellipse(a,60,a+9,87-(std::abs)(step),RGB(69,60,72));ellipse(a+1,62,a+4,78-(std::abs)(step),RGB(102,90,104));ellipse(a,82-(std::abs)(step),a+9,87-(std::abs)(step),RGB(40,34,45));}
   const int tufts[][4]={{5,29,43,68},{20,17,58,56},{39,19,77,58},{47,32,85,71},{21,37,59,76},{4,39,42,77}};
   for(const auto& tuft:tufts)ellipse(tuft[0],tuft[1],tuft[2],tuft[3],fleeceShadow);
   for(const auto& tuft:tufts)ellipse(tuft[0]+1,tuft[1],tuft[2]-1,tuft[3]-3,fleece);
@@ -574,7 +603,7 @@ inline void Draw(HWND h) {
   if(restTicks&&routine==6){ellipse(79,75,82,87,RGB(79,150,68));for(int i=0;i<5;i++){int fx=80+int(std::cos(i*1.2566)*5),fy=73+int(std::sin(i*1.2566)*5);ellipse(fx-4,fy-4,fx+4,fy+4,RGB(234,133,173));}ellipse(78,71,83,76,RGB(255,215,45));}
   if(restTicks&&routine==7)for(int i=0;i<3;i++){int fy=18+int(std::abs(std::sin(restTicks*.15+i))*8);ellipse(15+i*8,fy-3,21+i*8,fy+3,RGB(230,172,46));}
   int dip=int(sheepHeadDip);
-  ellipse(55,36+dip,74,45+dip,RGB(69,60,72));ellipse(60,40+dip,90,74+dip,RGB(69,60,72));ellipse(64,40+dip,81,50+dip,RGB(69,60,72));ellipse(57,38+dip,70,42+dip,RGB(128,101,119));ellipse(66,42+dip,77,46+dip,RGB(128,101,119));ellipse(59,29+dip,78,43+dip,fleece);ellipse(83,61+dip,88,65+dip,RGB(35,29,39));if(landingTicks||dragging||(jumping&&dropped)){ellipse(73,48,85,58,RGB(255,255,255));ellipse(77,51,81,55,RGB(0,0,0));ellipse(77,63,84,70,RGB(20,18,24));}else if((restTicks>=15&&(routine==0||routine==18))||(!jumping&&!dragging&&sheepFrame%97<3)){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48+dip,84,58+dip,RGB(255,255,255));ellipse(79,50+dip,83,56+dip,RGB(0,0,0));ellipse(79,50+dip,81,52+dip,RGB(255,255,255));}
+  ellipse(55,36+dip,74,45+dip,RGB(69,60,72));ellipse(60,40+dip,90,74+dip,RGB(69,60,72));ellipse(64,40+dip,81,50+dip,RGB(69,60,72));ellipse(57,38+dip,70,42+dip,RGB(128,101,119));ellipse(66,42+dip,77,46+dip,RGB(128,101,119));ellipse(59,29+dip,78,43+dip,fleece);ellipse(83,61+dip,88,65+dip,RGB(35,29,39));if(landingTicks||dragging||(jumping&&(dropped||sheepJumpMiss))){ellipse(73,48,85,58,RGB(255,255,255));ellipse(77,51,81,55,RGB(0,0,0));ellipse(77,63,84,70,RGB(20,18,24));}else if((restTicks>=15&&(routine==0||routine==18))||(!jumping&&!dragging&&sheepFrame%97<3)){ellipse(74,52,84,54,RGB(255,255,255));}else{ellipse(74,48+dip,84,58+dip,RGB(255,255,255));ellipse(79,50+dip,83,56+dip,RGB(0,0,0));ellipse(79,50+dip,81,52+dip,RGB(255,255,255));}
   if(restTicks&&(routine==17||(routine==16&&restTicks>=55&&restTicks<=75)))ellipse(76,62,85,70,RGB(35,29,39));
   if(restTicks&&(routine==26||routine==27))ellipse(76,62,85,routine==26?66:70,RGB(35,29,39));
   sheepPose=false;
@@ -630,15 +659,35 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       bool full=fg && fg!=GetShellWindow() && GetWindowRect(fg,&fr) &&
         fr.left<=mi.rcMonitor.left && fr.top<=mi.rcMonitor.top &&
         fr.right>=mi.rcMonitor.right && fr.bottom>=mi.rcMonitor.bottom;
-      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen){ResetSheepCross();Silence();}wasFullscreen=full;if(full||paused){if(!custom&&(routine==34||routine==35)){if(skyOriginY>=0)y=skyOriginY;else y=ground;restTicks=0;skyOriginY=-1;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}ClearSky();return 0;}
+      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen){ResetSheepCross();Silence();}wasFullscreen=full;if(full||paused){if(sheepJumpTarget){ResetWindowJump();jumping=true;dropped=true;vy=0;}if(!custom&&(routine==34||routine==35)){if(skyOriginY>=0)y=skyOriginY;else y=ground;restTicks=0;skyOriginY=-1;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}ClearSky();return 0;}
       if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;const bool moving=!jumping&&(!restTicks||routine==11||routine==12||routine==15||sheepClimbTicks);sheepGait+=((moving?1.0:0.0)-sheepGait)*.22;double target=restTicks&&routine==10?9.0:restTicks&&(routine==3||routine==5||routine==6)?std::abs(std::sin(restTicks*.22))*12:0.0;sheepHeadDip+=(target-sheepHeadDip)*.28;}
-      if(custom){sheepClimbTicks=0;sheepClimbWindow=nullptr;sheepDescending=false;if(sheepCrossTicks)ResetSheepCross();}
+      if(sheepJumpCooldown)--sheepJumpCooldown;
+      if(custom){ResetWindowJump();sheepClimbTicks=0;sheepClimbWindow=nullptr;sheepDescending=false;if(sheepCrossTicks)ResetSheepCross();}
+      if(!custom&&sheepJumpTarget){
+        RECT target{};const bool valid=IsWindow(sheepJumpTarget)&&IsWindowVisible(sheepJumpTarget)&&!IsIconic(sheepJumpTarget)&&GetWindowRect(sheepJumpTarget,&target)&&EqualRect(&target,&sheepJumpRect);
+        if(!valid){ResetWindowJump();jumping=true;dropped=true;vy=2;sheepThrowX=dir*3;}
+        else{
+          const double t=double(++sheepJumpTick)/sheepJumpDuration;
+          const double q=std::clamp(t,0.0,1.0);
+          const int lift=54+std::max(0,sheepJumpStartY-sheepJumpY)/3;
+          x=sheepJumpStartX+int((sheepJumpX-sheepJumpStartX)*q);
+          y=std::max(int(work.top),sheepJumpStartY+int((sheepJumpY-sheepJumpStartY)*q-4*lift*q*(1-q)));
+          phase+=.48;
+          if(sheepJumpMiss&&q>=.78){ResetWindowJump();jumping=true;dropped=true;vy=4;sheepThrowX=dir*3;PlayPetEffect();}
+          else if(q>=1){x=sheepJumpX;y=sheepJumpY;ground=y;ResetWindowJump();jumping=false;dropped=false;vy=0;landingTicks=12;sheepHardLanding=false;restTicks=12;routine=7;}
+          SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
+        }
+      }
       if(!custom&&sheepCrossTicks){RECT r{};if(!IsWindow(sheepCrossWindow)||!IsWindowVisible(sheepCrossWindow)||IsIconic(sheepCrossWindow)||!GetWindowRect(sheepCrossWindow,&r)||!EqualRect(&r,&sheepCrossRect)){ResetSheepCross();}else{const unsigned elapsed=28-sheepCrossTicks;const int alpha=elapsed<14?255-int(elapsed)*17:17+int(elapsed-14)*17;x=std::clamp(x+sheepCrossDirection*2,int(work.left),(std::max)(int(work.left),int(work.right)-size));phase+=.3;SetLayeredWindowAttributes(h,RGB(255,0,255),BYTE(std::clamp(alpha,17,255)),LWA_COLORKEY|LWA_ALPHA);if(!--sheepCrossTicks)ResetSheepCross();SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;}}
       if(!custom&&sheepClimbTicks){RECT r{};if(!IsWindow(sheepClimbWindow)||!IsWindowVisible(sheepClimbWindow)||IsIconic(sheepClimbWindow)||!GetWindowRect(sheepClimbWindow,&r)||!EqualRect(&r,&sheepEdgeRect)){sheepClimbTicks=0;sheepClimbWindow=nullptr;jumping=true;dropped=true;vy=0;}else{if(sheepDescending){y=(std::min)(sheepClimbY,y+4);x=sheepClimbX;}else y=(std::max)(sheepClimbY,y-4);phase+=.5;if(y==sheepClimbY){x=std::clamp(sheepClimbX,int(work.left),(std::max)(int(work.left),int(work.right)-size));ground=y;sheepClimbTicks=0;sheepClimbWindow=nullptr;if(sheepDescending){sheepDescending=false;jumping=true;dropped=true;vy=0;}else{restTicks=20;routine=27;}}else if(!--sheepClimbTicks){sheepClimbWindow=nullptr;jumping=true;dropped=true;vy=0;}SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;}}
       if(splash)--splash;
       if(landingTicks)--landingTicks;
       if(propTicks&&!--propTicks)ClearProp();
       if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=custom?(VocalAnimal()?20+unsigned(rng()%3):0):([](){unsigned n=unsigned(rng()%33),v=n>=20?n+3:n;if(int(v)==sheepLastRoutine){n=(n+1)%33;v=n>=20?n+3:n;}sheepLastRoutine=int(v);return v;})();restTicks=custom&&kind==3&&routine>=20?150:routine==0?100:routine==3?90:routine==8?90:!custom&&routine==35?200:!custom&&routine==34?240:!custom&&routine>=13?150:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
+      // Inspect a real supporting window only at a reduced cadence.
+      if(!custom&&!jumping&&!restTicks&&!prop&&ticks%3==0&&y<work.bottom-87-12){
+        if(BeginWindowJump(work)){SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;}
+      }
       if(restTicks){
         --restTicks;
         if(!custom&&routine==34&&restTicks==165)PlayPetEffect();
@@ -654,6 +703,10 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(ticks%3==0||jumping||y!=ground||ground<work.top||ground>work.bottom-footOffset()){
         ground=work.bottom-footOffset();EnumWindows(FindSurface,reinterpret_cast<LPARAM>(&ground));
       }
+      if(!custom&&!jumping&&!restTicks&&y<ground-12&&!sheepEdgeHold){
+        sheepEdgeHold=10;restTicks=10;routine=10;sheepHeadDip=9;return 0;
+      }
+      if(sheepEdgeHold){if(restTicks){SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;}sheepEdgeHold=0;if(y<ground-12){jumping=true;dropped=true;vy=0;sheepThrowX=dir*2;PlayPetEffect();}}
       if(jumping){const int oldY=y;vy+=2;y+=vy;if(y<work.top){y=work.top;vy=0;}
         if(!custom&&prop&&!propPuddle&&vy>=0&&oldY+87<=obstacleY&&y+87>=obstacleY&&x+70>obstacleX&&x+28<obstacleX+48){vy=-10;landingTicks=18;ClearProp();}if(vy>=0&&y>=ground){y=ground;jumping=false;sheepHardLanding=!custom&&vy>21;vy=0;if(dropped){dropped=false;sheepThrowX=0;if(!custom){landingTicks=sheepHardLanding?40:16;restTicks=landingTicks;routine=7;}}if(!custom&&prop&&x+75>=obstacleX&&x+20<=obstacleX+48){if(propPuddle){wet=true;splash=32;restTicks=55;routine=3;}else{landingTicks=25;restTicks=25;routine=7;}ClearProp();}}}
       else if(y<ground){if(!custom&&ground-y>12){jumping=true;vy=0;dropped=true;sheepThrowX=0;}else y=(std::min)(y+7,ground);}else if(y>ground)y=ground;
@@ -661,7 +714,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(!custom)phase=std::fmod(phase+(jumping?.12:routine==11&&restTicks?.48:.3*sheepGait),6283.185);else if(!restTicks||routine%3==1||splash||routine>=11)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
     case WM_SETCURSOR:if(LOWORD(lp)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_HAND));return TRUE;}break;
-    case WM_LBUTTONDOWN:ResetSheepCross();sheepDescending=false;sheepClimbTicks=0;sheepClimbWindow=nullptr;ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;sheepThrowX=0;sheepDragX=0;sheepDragY=0;sheepDragTime=GetTickCount64();SetCapture(h);Draw(h);return 0;
+    case WM_LBUTTONDOWN:ResetWindowJump();ResetSheepCross();sheepDescending=false;sheepClimbTicks=0;sheepClimbWindow=nullptr;ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;sheepThrowX=0;sheepDragX=0;sheepDragY=0;sheepDragTime=GetTickCount64();SetCapture(h);Draw(h);return 0;
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;if(!custom){auto now=GetTickCount64();int dt=int((std::max)(8ULL,(std::min)(120ULL,now-sheepDragTime)));sheepDragX=(p.x-last.x)*40/dt;sheepDragY=(p.y-last.y)*40/dt;sheepDragTime=now;}x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);if(!custom)Draw(h);}return 0;
     case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(moved&&!custom&&GetTickCount64()-sheepDragTime<120){sheepThrowX=std::clamp(sheepDragX,-23,23);vy=std::clamp(sheepDragY,-21,19);}if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=kind==3?20+unsigned(rng()%3):20;restTicks=kind==3?150:65;}}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
@@ -700,7 +753,7 @@ AppendMenuW(scenes,MF_STRING,133,lang==LANG_ITALIAN?L"Incontro con un'altra peco
 AppendMenuW(scenes,MF_STRING,135,lang==LANG_ITALIAN?L"Ritorno dallo spazio":lang==LANG_FRENCH?L"Retour de l'espace":lang==LANG_SPANISH?L"Regreso del espacio":L"Space reentry");
 AppendMenuW(scenes,MF_STRING,134,lang==LANG_ITALIAN?L"Rapimento UFO":lang==LANG_FRENCH?L"Enlèvement OVNI":lang==LANG_SPANISH?L"Abducción OVNI":L"UFO abduction");
 AppendMenuW(menu,MF_POPUP,reinterpret_cast<UINT_PTR>(scenes),lang==LANG_ITALIAN?L"Teatrini":lang==LANG_FRENCH?L"Scènes":lang==LANG_SPANISH?L"Escenas":L"Scenes");}SetForegroundWindow(h);int cmd=TrackPopupMenu(menu,TPM_RETURNCMD|TPM_NONOTIFY,p.x,p.y,0,h,nullptr);DestroyMenu(menu);if(cmd==1){paused=!paused;if(paused){if(!custom&&(routine==34||routine==35)){if(skyOriginY>=0)y=skyOriginY;else y=ground;restTicks=0;skyOriginY=-1;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);ShowWindow(h,SW_SHOWNOACTIVATE);}ResetSheepCross();Silence();}}if(cmd==2)DestroyWindow(h);if(cmd==3)Talk();if(cmd>=100&&cmd<=135)StartSheepScene(unsigned(cmd-100)); }return 0;
-    case WM_DESTROY:ClearSky();ResetSheepCross();Silence();if(speech){speech->Release();speech=nullptr;}KillTimer(h,1);Shell_NotifyIconW(NIM_DELETE,&tray);overlay=nullptr;return 0;
+    case WM_DESTROY:ResetWindowJump();ClearSky();ResetSheepCross();Silence();if(speech){speech->Release();speech=nullptr;}KillTimer(h,1);Shell_NotifyIconW(NIM_DELETE,&tray);overlay=nullptr;return 0;
   }
   return DefWindowProcW(h,msg,wp,lp);
 }
@@ -712,6 +765,7 @@ inline void Start(){
   if(!overlay)return;
   SetLayeredWindowAttributes(overlay,RGB(255,0,255),0,LWA_COLORKEY);
   tray={};tray.cbSize=sizeof(tray);tray.hWnd=overlay;tray.uID=1;tray.uFlags=NIF_MESSAGE|NIF_ICON|NIF_TIP;tray.uCallbackMessage=kTray;tray.hIcon=LoadIconW(nullptr,IDI_APPLICATION);lstrcpynW(tray.szTip,L"AIVEXUS Pet",128);Shell_NotifyIconW(NIM_ADD,&tray);
+  if(!custom){ResetWindowJump();sheepJumpCooldown=100;y=int(work.top);jumping=true;dropped=true;vy=0;ground=int(work.bottom)-footOffset();SetWindowPos(overlay,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}
   ShowWindow(overlay,SW_SHOWNOACTIVATE);SetTimer(overlay,1,40,nullptr);
 }
 inline void Stop(){if(overlay)DestroyWindow(overlay);}
