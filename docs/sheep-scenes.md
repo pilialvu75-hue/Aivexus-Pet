@@ -68,3 +68,6 @@ Beta 106 Android and Windows CI passed. Seven hand-edited derivatives of existin
 Beta 107 CI passed. Three derived indexed poses (39 total) reuse the front sprite, with wet wool recoloring and alternating head displacement. Bath and wash routines use existing timings, limited water and foam particles, then a short drying shake. Native and Flutter preview updated. Visual and CI verification pending.
 
 Beta 108 CI passed. The indexed archive now includes all 39 renderer frames; original atlas image is still unavailable in the repository. The three bath poses are derived, not original atlas crops.
+
+## Turquoise master migration
+Eleven direct crops from the approved turquoise master replace walking and selected frontal poses. Six right-facing walking frames are mirrored by native movement rendering. Palette index 5 is turquoise #20B9BE. Archive and three renderers contain 42 indexed frames; remaining poses are legacy and require migration. Original full-resolution board is not included in this commit. CI and device visual tests pending.
