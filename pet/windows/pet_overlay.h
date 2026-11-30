@@ -389,7 +389,7 @@ inline LRESULT CALLBACK SkyProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
     PAINTSTRUCT ps{};HDC dc=BeginPaint(h,&ps);RECT r{};GetClientRect(h,&r);
     HBRUSH bg=CreateSolidBrush(RGB(255,0,255));FillRect(dc,&r,bg);DeleteObject(bg);
     auto o=[&](int a,int b,int c,int d,COLORREF color){HBRUSH brush=CreateSolidBrush(color);auto old=SelectObject(dc,brush);auto pen=SelectObject(dc,GetStockObject(NULL_PEN));Ellipse(dc,a*r.right/100,b*r.bottom/100,c*r.right/100,d*r.bottom/100);SelectObject(dc,pen);SelectObject(dc,old);DeleteObject(brush);};
-    if(skyMode==3){o(10,67,24,98,RGB(115,132,147));o(76,67,90,98,RGB(115,132,147));o(2,14,98,88,RGB(224,234,240));o(2,5,98,37,RGB(166,195,211));o(8,10,92,32,RGB(87,182,221));o(7,28,93,76,RGB(186,221,238));}
+    if(skyMode==3){o(10,67,24,98,RGB(115,132,147));o(76,67,90,98,RGB(115,132,147));o(2,14,98,88,RGB(224,234,240));o(2,5,98,37,RGB(166,195,211));o(8,10,92,32,RGB(87,182,221));o(7,28,93,76,RGB(186,221,238));const int t=200-int(restTicks);if(t>=70&&t<=94)for(int i=0;i<7;i++){double u=(t-70)/24.0;int xx=50+int((i-3)*14*u),yy=12+int(u*50-std::sin(u*3.141592653589793)*27);o(xx,yy,xx+5,yy+9,RGB(105,201,240));}if(t>=110&&t<=145)for(int i=0;i<6;i++){int xx=12+i*14,yy=13-int(std::abs(std::sin(t*.2+i))*8);o(xx,yy,xx+13,yy+14,RGB(245,253,255));}}
     else if(skyMode==1){o(2,2,98,98,RGB(247,237,196));o(20,23,40,43,RGB(216,204,165));o(53,54,76,77,RGB(221,209,176));o(64,17,77,30,RGB(225,213,181));}
     else{o(2,43,98,87,RGB(78,100,124));o(28,4,72,64,RGB(183,225,237));o(40,13,60,51,RGB(132,188,109));o(44,24,48,34,RGB(0,0,0));o(52,24,56,34,RGB(0,0,0));o(0,48,100,74,RGB(160,182,202));for(int i=0;i<7;i++)o(9+i*13,58,14+i*13,67,RGB(255,217,99));}
     EndPaint(h,&ps);return 0;
@@ -402,7 +402,9 @@ inline void UpdateReentry(const RECT& work){
   const int tx=std::clamp(x+size/2-tw/2,int(work.left),(std::max)(int(work.left),int(work.right)-tw)),ty=(std::max)(int(work.top),int(work.bottom)-th);
   if(t<180&&(!skyActor||skyMode!=3)){ClearSky();skyMode=3;WNDCLASSW wc{};wc.lpfnWndProc=SkyProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"AivexusPetSkyActor";RegisterClassW(&wc);skyActor=CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TOPMOST,wc.lpszClassName,L"",WS_POPUP,tx,ty,tw,th,overlay,nullptr,wc.hInstance,nullptr);if(!skyActor){restTicks=0;return;}SetLayeredWindowAttributes(skyActor,RGB(255,0,255),210,LWA_COLORKEY|LWA_ALPHA);ShowWindow(skyActor,SW_SHOWNOACTIVATE);}
   const int floor=int(work.bottom)-footOffset(),landing=floor-size/6;const double q=std::clamp(t/70.0,0.0,1.0);
-  y=t<70?int(work.top)-size+int((landing-int(work.top)+size)*q*q):t<145?landing+size/4:t<165?landing-size/3:t<180?landing:floor;
+  auto ease=[](double v){double u=std::clamp(v,0.0,1.0);return u*u*(3-2*u);};
+  y=t<70?int(work.top)-size+int((landing-int(work.top)+size)*q*q):t<78?landing+int(size/4*ease((t-70)/8.0)):t<94?landing+int(size/4*(1-ease((t-78)/16.0))):t<145?landing+int(std::sin((t-94)*.19)*size*.025):t<180?landing+int((floor-landing)*ease((t-145)/35.0)-std::sin((t-145)*3.141592653589793/35)*size*.55):floor;
+  if(skyActor){SetWindowPos(skyActor,HWND_TOPMOST,tx,ty,tw,th,SWP_NOACTIVATE);InvalidateRect(skyActor,nullptr,FALSE);}
   if(t==70)PlayPetEffect();if(t>=180)ClearSky();
 }
 inline void UpdateSky(const RECT& work){
@@ -452,6 +454,7 @@ inline void Draw(HWND h) {
     }
     HBRUSH brush=CreateSolidBrush(color); HGDIOBJ prev=SelectObject(dc,brush);
     HGDIOBJ pen=SelectObject(dc,GetStockObject(NULL_PEN));
+    if(!custom&&routine==35&&restTicks&&restTicks<=20&&restTicks>=5){int dy=int(std::sin((200-int(restTicks))*1.4)*(int(restTicks)-4)*.009*((a+c)*.5-48));b+=dy;d+=dy;}
     if(dir<0){int t=a;a=size-c;c=size-t;}
     Ellipse(dc,a,b,c,d);SelectObject(dc,pen);SelectObject(dc,prev);DeleteObject(brush);
   };
@@ -460,12 +463,13 @@ inline void Draw(HWND h) {
     const auto& frame=sheepUfoFrames[sheepUfoIndex[std::clamp(240-int(restTicks),0,239)]];
     for(size_t i=0;i<frame.size();i+=5)ellipse(frame[i],frame[i+1],frame[i]+frame[i+2],frame[i+1]+frame[i+3],palette[frame[i+4]]);
   }else if(!custom&&restTicks&&routine==35){
-    const int t=200-int(restTicks);const COLORREF wool=t>=70&&t<=115?RGB(70,65,66):RGB(247,235,215);
+    const int t=200-int(restTicks);const double dirt=t<70?0:1-std::clamp((t-105)/40.0,0.0,1.0);const COLORREF wool=RGB(int(247-177*dirt),int(235-170*dirt),int(215-149*dirt));
+    if(t>=15&&t<70)for(int i=0;i<4;i++){int xx=25+i*12+int(std::sin(t*.19+i)*5),yy=3+i*5;ellipse(xx,yy,xx+15,yy+13,RGB(112,113,120));}
     if(t>=15&&t<70)for(int i=0;i<5;i++){int xx=20+i*10+int(std::sin(t*.6+i)*5),yy=8+i*8;ellipse(xx,yy,xx+18,yy+22,RGB(238,94,34));ellipse(xx+5,yy+7,xx+13,yy+22,RGB(255,209,71));}
     for(int i=0;i<4;i++)ellipse(20+i*12,72,26+i*12,86,RGB(65,49,44));
     ellipse(10,40,72,76,wool);for(int i=0;i<5;i++)ellipse(10+i*11,35,29+i*11,60,wool);
-    ellipse(59,45,84,75,RGB(149,111,89));ellipse(62,44,72,50,RGB(105,78,67));ellipse(69,50,81,62,RGB(255,255,255));ellipse(75,53,80,59,RGB(0,0,0));ellipse(78,68,85,73,RGB(66,46,38));
-    if((t>=70&&t<=94)||(t>=112&&t<=145)||(t>=165&&t<=179))for(int i=0;i<7;i++){int yy=78-(t*3+i*11)%42,xx=8+i*12;ellipse(xx,yy,xx+8,yy+8,t<95?RGB(114,204,241):RGB(240,251,255));}
+    ellipse(59,45,84,75,RGB(149,111,89));ellipse(62,44,72,50,RGB(105,78,67));ellipse(69,50,81,62,RGB(255,255,255));ellipse(75,53,80,59,RGB(0,0,0));ellipse(78,68,85,t>=15&&t<=80?79:73,RGB(66,46,38));
+    if((t>=70&&t<=94)||(t>=112&&t<=145)||(t>=165&&t<=195))for(int i=0;i<7;i++){int yy=78-(t*3+i*11)%42,xx=8+i*12;ellipse(xx,yy,xx+8,yy+8,t<95?RGB(114,204,241):RGB(240,251,255));}
   }else if(!custom&&restTicks&&routine==33){
     const COLORREF dark=RGB(69,60,72);int offset=int(std::sin(restTicks*.1)*5);
     for(int j=0;j<2;j++){int xx=j==0?5+offset:48-offset;for(int i=0;i<3;i++)ellipse(xx+6+i*7,77,xx+10+i*7,87,dark);COLORREF wool=j==0?RGB(245,234,213):RGB(72,73,81);

@@ -380,7 +380,12 @@ class SheepPainter extends CustomPainter {
     canvas.save();
     if(scene==35){
       final q=(t/.35).clamp(0.0,1.0);
-      canvas.translate(0,t<.35?-100+100*q*q:t<.725?8.0:t<.825?-12.0:0.0);
+      double ease(double v){final u=v.clamp(0.0,1.0);return u*u*(3-2*u);}
+      final tick=t*200;
+      final dy=tick<70?-100+100*q*q:tick<78?12*ease((tick-70)/8):tick<94?12*(1-ease((tick-78)/16)):tick<145?sin((tick-94)*.19)*2:tick<180?-sin((tick-145)*pi/35)*25:0.0;
+      canvas.translate(0,dy);
+      if(tick>=180&&tick<=195){canvas.translate(48,58);canvas.rotate(sin(tick*1.4)*.16*(196-tick)/16);canvas.translate(-48,-58);}
+      if(tick>=15&&tick<70){for(var i=0;i<4;i++){oval(25.0+i*12+sin(tick*.19+i)*5,3.0+i*5,15,13,Paint()..color=const Color(0x69606067));}}
       if(t>.075&&t<.35){
         for(var i=0;i<5;i++){
           final x=20.0+i*10+sin(t*120+i)*5;
@@ -388,7 +393,7 @@ class SheepPainter extends CustomPainter {
           oval(x+5,15.0+i*8,8,15,gold);
         }
       }
-      if(t>.35&&t<.58){wool.color=const Color(0xff464142);}
+      if(tick>=70){wool.color=Color.lerp(const Color(0xff464142),wool.color,((tick-105)/40).clamp(0.0,1.0))!;}
     }
     if(scene==13||scene==14){canvas.translate(42,36);canvas.scale(.55,.55);}
     if(scene==1||scene==2||scene==12)canvas.translate(0,-beat.abs()*15);
@@ -440,6 +445,7 @@ class SheepPainter extends CustomPainter {
     }
     if(scene==7||scene==16||scene==17||scene==27)oval(76,62,9,7,dark);
     canvas.restore();canvas.restore();
+    if(scene==35&&t>=.35&&t<.98){final tick=t*200;if(tick<94||tick>=110&&tick<=145||tick>=165){for(var i=0;i<7;i++){final yy=78-((tick*3+i*11)%42);oval(8.0+i*12,yy,8,8,Paint()..color=tick<95?const Color(0xff72ccf1):const Color(0xfff0fbff));}}}
     if(scene==8||scene==25&&t>.45){for(var i=0;i<6;i++){canvas.drawCircle(Offset(12+i*13.0,76-((t*70+i*11)%45)),3,water);}}
     if(scene==7||scene==15||scene==27){for(var i=0;i<3;i++){canvas.drawCircle(Offset(18+i*9.0,18+sin(t*12+i)*6),3,gold);}}
     if(scene==18){final p=Paint()..color=const Color(0xff8eafd0)..strokeWidth=2;for(var i=0;i<3;i++){final x=65+i*8.0,y=28-((t*40+i*10)%24);canvas.drawLine(Offset(x,y),Offset(x+5,y),p);canvas.drawLine(Offset(x+5,y),Offset(x,y+5),p);canvas.drawLine(Offset(x,y+5),Offset(x+5,y+5),p);}}

@@ -45,3 +45,6 @@ Beta 99 CI successful. Added a narrow, temporary low-opacity beam as a separate 
 
 ## Space reentry, first draft (scene 35)
 Beta 100 CI passed. New selectable 8-second scene on Android/Windows and compact Flutter preview: quadratic fall from above, orange/yellow flames, separate translucent noninteractive bathtub, splash, temporary soot palette, foam and jump out. Existing sky overlay lifecycle is reused. New scene is independent of UFO and added to randomized catalog (33 scenes). Visuals are original procedural 2D shapes; device testing and fine artwork remain outstanding. No added dependencies. CI pending.
+
+## Reentry refinement
+Beta 101 CI passed. Continuous eased immersion/reemergence and exit arc replace abrupt vertical offsets; added animated smoke, a panic mouth, gradual soot removal, water and foam particles, final damped shake. Tub layout follows geometry changes and is invalidated during its scene. Shared timing across native and compact preview; procedural art still needs visual device review. No added dependencies. CI for this change pending.

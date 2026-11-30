@@ -109,6 +109,9 @@ class PetOverlayService : Service() {
                 o(10f,67f,24f,98f,Color.rgb(115,132,147));o(76f,67f,90f,98f,Color.rgb(115,132,147))
                 o(2f,14f,98f,88f,Color.rgb(224,234,240));o(2f,5f,98f,37f,Color.rgb(166,195,211));o(8f,10f,92f,32f,Color.rgb(87,182,221))
                 ink.color=Color.rgb(186,221,238);canvas.drawRoundRect(7f,30f,93f,70f,12f,12f,ink)
+                val tick=200-restTicks
+                if(tick in 70..94){for(i in 0..6){val u=(tick-70)/24f;val xx=50f+(i-3)*14f*u;val yy=12f+u*50f-sin(u*Math.PI).toFloat()*27f;o(xx,yy,xx+5,yy+9,Color.rgb(105,201,240))}}
+                if(tick in 110..145){for(i in 0..5){val xx=12f+i*14;val yy=13f-abs(sin(tick*.2f+i))*8;o(xx,yy,xx+13,yy+14,Color.rgb(245,253,255))}}
                 canvas.restore()
             }}
             val lp=WindowManager.LayoutParams(tw,th,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,PixelFormat.TRANSLUCENT)
@@ -117,7 +120,18 @@ class PetOverlayService : Service() {
         }
         val landing=(floorY-size/6).coerceAtLeast(0)
         val q=(t/70f).coerceIn(0f,1f)
-        p.y=when{t<70->(-size+(landing+size)*q*q).toInt();t<145->landing+size/4;t<165->landing-size/3;t<180->landing;else->floorY}
+        val dip=size/4
+        fun ease(v:Float):Float{val u=v.coerceIn(0f,1f);return u*u*(3f-2f*u)}
+        p.y=when{
+            t<70->(-size+(landing+size)*q*q).toInt()
+            t<78->landing+(dip*ease((t-70)/8f)).toInt()
+            t<94->landing+(dip*(1f-ease((t-78)/16f))).toInt()
+            t<145->landing+(sin((t-94)*.19f)*size*.025f).toInt()
+            t<180->(landing+(floorY-landing)*ease((t-145)/35f)-sin((t-145)*Math.PI/35)*size*.55).toInt()
+            else->floorY
+        }
+        skyLayout?.let{lp->if(lp.x!=tx||lp.y!=ty||lp.width!=tw||lp.height!=th){lp.x=tx;lp.y=ty;lp.width=tw;lp.height=th;try{wm.updateViewLayout(skyActor,lp)}catch(_:Exception){clearSky()}}}
+        skyActor?.invalidate()
         pet?.visibility=View.VISIBLE
         if(t==70)playJumpEffect()
         if(t>=180)clearSky()
@@ -748,13 +762,16 @@ class PetOverlayService : Service() {
                 if(restTicks>0&&routine==35){
                     val t=200-restTicks
                     fun o(x:Float,y:Float,r:Float,b:Float,c:Int){paint.color=c;canvas.drawOval(x,y,r,b,paint)}
-                    val soot=t in 70..115
-                    val wool=if(soot)Color.rgb(70,65,66) else Color.rgb(247,235,215)
+                    val clean=((t-105)/40f).coerceIn(0f,1f)
+                    val dirt=if(t<70)0f else 1f-clean
+                    val wool=Color.rgb((247-177*dirt).toInt(),(235-170*dirt).toInt(),(215-149*dirt).toInt())
+                    if(t in 15..69){for(i in 0..3){val xx=25f+i*12+sin(t*.19f+i)*5;val yy=3f+i*5;o(xx,yy,xx+15,yy+13,Color.argb(105,95,96,103))}}
+                    if(t in 180..195){canvas.translate(48f,58f);canvas.rotate(sin(t*1.4f)*9f*(196-t)/16f);canvas.translate(-48f,-58f)}
                     if(t in 15..69){for(i in 0..4){val yy=8f+i*8;val xx=20f+i*10+sin(t*.6f+i)*5;o(xx,yy,xx+18,yy+22,Color.rgb(238,94,34));o(xx+5,yy+7,xx+13,yy+22,Color.rgb(255,209,71))}}
                     for(i in 0..3)o(20f+i*12,72f,26f+i*12,86f,Color.rgb(65,49,44))
                     o(10f,40f,72f,76f,wool);for(i in 0..4)o(10f+i*11,35f,29f+i*11,60f,wool)
-                    o(59f,45f,84f,75f,Color.rgb(149,111,89));o(62f,44f,72f,50f,Color.rgb(105,78,67));o(69f,50f,81f,62f,Color.WHITE);o(75f,53f,80f,59f,Color.BLACK);o(78f,68f,85f,73f,Color.rgb(66,46,38))
-                    if(t in 70..94||t in 112..145||t in 165..179){for(i in 0..6){val yy=78f-((t*3+i*11)%42);val xx=8f+i*12;o(xx,yy,xx+8,yy+8,if(t<95)Color.rgb(114,204,241) else Color.rgb(240,251,255))}}
+                    o(59f,45f,84f,75f,Color.rgb(149,111,89));o(62f,44f,72f,50f,Color.rgb(105,78,67));o(69f,50f,81f,62f,Color.WHITE);o(75f,53f,80f,59f,Color.BLACK);o(78f,68f,85f,if(t in 15..80)79f else 73f,Color.rgb(66,46,38))
+                    if(t in 70..94||t in 112..145||t in 165..195){for(i in 0..6){val yy=78f-((t*3+i*11)%42);val xx=8f+i*12;o(xx,yy,xx+8,yy+8,if(t<95)Color.rgb(114,204,241) else Color.rgb(240,251,255))}}
                     canvas.restore();return
                 }
                 if(restTicks>0&&routine==33){
