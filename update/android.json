@@ -1,13 +1,13 @@
 {
-  "version": "0.1.105",
-  "versionCode": 105,
+  "version": "0.1.106",
+  "versionCode": 106,
   "channel": "stable",
   "min_supported": "0.0.0",
   "changelog": "AIVEXUS Pet preview; physical validation pending",
   "critical": false,
-  "apk_url": "https://github.com/pilialvu75-hue/Aivexus-Pet/releases/download/v0.1.0-preview.105/AIVEXUS-Pet-Android.apk",
+  "apk_url": "https://github.com/pilialvu75-hue/Aivexus-Pet/releases/download/v0.1.0-preview.106/AIVEXUS-Pet-Android.apk",
   "apk_file_name": "AIVEXUS-Pet-Android.apk",
   "apk_size_bytes": 54084047,
-  "apk_sha256": "4beea176e700b5b9230cb9e7b4604117013eeed2c82ba72ec0f92cf6a933ecce",
+  "apk_sha256": "b15acb4b0ad2ce315eefdd03d19282d5b873d30f166bf98505b9521d9e2f8121",
   "certificate_sha256": "bd855938220f74abd1762e940f2b78341515f21a437c2c64aa451daff82e128f"
 }
