@@ -54,3 +54,6 @@ Beta 102 CI passed. Windows: native window geometry target search, bounded parab
 
 ## Approved retro sprite migration, first tranche
 Beta 103 CI passed. Five actual frames cropped from the approved original generated atlas `atlante_pixel_art_delle_animazioni_della_pecora.png` (three walk, startled, front idle); background removed using connected silhouette and quantized to transparent 16-color 32x32 indexed art. Exact source pixel checksums verified during import. Identical hex-indexed frame data in Dart/Kotlin/C++; nearest-neighbor pixel runs rendered by existing Canvas/GDI, no decoding per tick, no engine dependencies. Chibi default walking/running/airborne fear/surprise use the new frames; remaining special routines and other styles keep existing drawing until migrated. Real sprite files/atlas metadata and remaining scenes still outstanding. CI and device visual tests pending.
+
+## Retro sprite migration tranche 2
+Beta 104 Android and Windows CI passed. Imported 17 additional original atlas crops (4 run, 5 jump, 5 roll, 3 sleep), transparent 32x32 indexed palette, verified decoded dimensions. 22 frames total in shared art manifest and three renderers. Selected Chibi routines now use dedicated sprites. Sleep entry/wake still simplified; some motion phases and all remaining theatrical props require further work and physical visual testing. CI pending.
