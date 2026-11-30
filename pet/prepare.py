@@ -32,6 +32,8 @@ doc.write(manifest, encoding="utf-8", xml_declaration=True)
 
 runner = out / "windows/runner"
 shutil.copyfile(root / "windows/pet_overlay.h", runner / "pet_overlay.h")
+from sheep_master import generate_master
+generate_master(root, out)
 main = runner / "main.cpp"
 source = main.read_text(encoding="utf-8")
 source = '#include "pet_overlay.h"\n' + source

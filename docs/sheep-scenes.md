@@ -71,3 +71,6 @@ Beta 108 CI passed. The indexed archive now includes all 39 renderer frames; ori
 
 ## Turquoise master migration
 Eleven direct crops from the approved turquoise master replace walking and selected frontal poses. Six right-facing walking frames are mirrored by native movement rendering. Palette index 5 is turquoise #20B9BE. Archive and three renderers contain 42 indexed frames; remaining poses are legacy and require migration. Original full-resolution board is not included in this commit. CI and device visual tests pending.
+
+## 64 px master walk and run
+Six walk and four run poses are directly cropped from the turquoise approved master and encoded as 64x64 indexed frames. The existing scaffold preparation checks the exact raw SHA-256 and generates identical tables for all three renderers. Old sheep style preferences are migrated once via a new key/file; custom avatars are unaffected. Android disables sprite edge smoothing and horizontal squash for Chibi. Other sequences remain on the legacy atlas until migrated. Physical device validation pending.
