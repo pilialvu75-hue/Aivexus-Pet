@@ -57,3 +57,6 @@ Beta 103 CI passed. Five actual frames cropped from the approved original genera
 
 ## Retro sprite migration tranche 2
 Beta 104 Android and Windows CI passed. Imported 17 additional original atlas crops (4 run, 5 jump, 5 roll, 3 sleep), transparent 32x32 indexed palette, verified decoded dimensions. 22 frames total in shared art manifest and three renderers. Selected Chibi routines now use dedicated sprites. Sleep entry/wake still simplified; some motion phases and all remaining theatrical props require further work and physical visual testing. CI pending.
+
+## Window interaction sprite poses
+Beta 105 passed Android and Windows CI. Added seven derived transparent pixel poses using nearest-neighbor rotations of previously imported atlas sprites (not new atlas crops): three climbing, one edge look, three fearful falling poses. Windows selects climbing poses during real window-edge traversal and jump stages according to normalized trajectory progress; vertical velocity follows the arc derivative. Edge hesitation renders immediately. Android uses fearful falling poses and edge-look scene, without inspecting other applications. Total 29 indexed sprites. Remaining scenery and theatrical graphics still pending. Device tests and this commit's CI are outstanding.
