@@ -54,6 +54,11 @@ def generate_master(root, out):
         raise RuntimeError("Invalid flower, grazing and climbing master")
     frames += [clean_frame(outdoors[i:i+2048].hex(), strip_shadow=False) for i in range(0, len(outdoors), 2048)]
     ids += [43,44,45,46,47,48,22,23,24]
+    bath = zlib.decompress(base64.b64decode((root / "art/sheep-bath-shake-64.b64").read_text().strip(), validate=True))
+    if len(bath) != 6 * 2048 or hashlib.sha256(bath).hexdigest() != "a8c3bb2fe8f02e64d7c395eccff8118d7205c438c058465698ba9aedf467413b":
+        raise RuntimeError("Invalid bath and shake master")
+    frames += [bath[i:i+2048].hex() for i in range(0, len(bath), 2048)]
+    ids += [36,37,38,49,50,51]
     if any(len(frame) != 4096 or sum(c != "0" for c in frame) < 300 for frame in frames):
         raise RuntimeError("Invalid visible sheep frame")
     if len(frames) != len(ids) or len(set(ids)) != len(ids):
