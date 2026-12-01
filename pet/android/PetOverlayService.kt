@@ -773,14 +773,14 @@ class PetOverlayService : Service() {
                         jumping&&dropped->26+(sheepFrame/4)%3
                         restTicks>0&&routine==10->25
                         restTicks>0&&routine==7||routine==34&&restTicks>0->3
-                        jumping->if(verticalSpeed<0)10 else 12
+                        jumping->when { verticalSpeed < -size*.12f -> 10; verticalSpeed < 0f -> 11; verticalSpeed < size*.10f -> 12; else -> 13 }
                         restTicks>0&&(routine==8||routine==25)->if(restTicks<20)37+(restTicks/2)%2 else if(routine==25&&restTicks>=85)4 else 36
                         restTicks>0&&routine==3->34+(restTicks/7)%2
                         restTicks>0&&routine==6->33
                         restTicks>0&&routine==17->if(restTicks>15)32 else 30
                         restTicks>0&&routine in 26..27->if(restTicks%32<4)29 else if(routine==27)31 else 30
                         restTicks>0&&routine==11->5+(sheepFrame/3)%4
-                        restTicks>0&&routine in intArrayOf(9,31)->14+(sheepFrame/4)%5
+                        restTicks>0&&routine in intArrayOf(9,31)->14+((sheepFrame/4)%6)%5
                         restTicks>0&&routine in intArrayOf(0,18)->if(restTicks<12)19 else if(restTicks>(if(routine==0)88 else 138))19 else 21
                         restTicks>0&&routine in intArrayOf(1,12,32)->9+(sheepFrame/5)%5
                         else->{val step=(sheepFrame/5)%6;if(step<3)step else 39+step-3}

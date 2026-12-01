@@ -74,3 +74,6 @@ Eleven direct crops from the approved turquoise master replace walking and selec
 
 ## 64 px master walk and run
 Six walk and four run poses are directly cropped from the turquoise approved master and encoded as 64x64 indexed frames. The existing scaffold preparation checks the exact raw SHA-256 and generates identical tables for all three renderers. Old sheep style preferences are migrated once via a new key/file; custom avatars are unaffected. Android disables sprite edge smoothing and horizontal squash for Chibi. Other sequences remain on the legacy atlas until migrated. Physical device validation pending.
+
+## Jump and roll master migration
+Ten additional 64x64 frames are extracted from the approved turquoise board (five jump, five roll). Build-time cleanup removes disconnected pixels and lower lavender shadow pixels from the indexed master frames. Windows lookup uses generated array length, and native jumps distinguish ascent, apex and descent. Roll returns to the standing pose. All three renderers share the same 20-frame master. Legacy scenes and physical visual testing remain pending.
