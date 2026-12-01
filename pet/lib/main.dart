@@ -366,14 +366,15 @@ class SheepPainter extends CustomPainter {
     canvas.scale(bounds.width/96,bounds.height/96);
     if(style==AvatarStyle.chibi&&(scene==null||const [0,1,3,6,7,8,9,10,11,12,17,18,25,26,27,31,32].contains(scene))){
       final remaining=scene==null?0:((sceneDuration(scene!)-elapsed)/40).ceil().clamp(0,150).toInt();
-      final id=scene==8||scene==25?(remaining<20?37+remaining~/2%2:scene==25&&remaining>=85?4:36):scene==3?34+(elapsed/280).floor()%2:scene==6?33:scene==17?(remaining>40?32:remaining>15?31:4):scene==26||scene==27?(remaining%32<4?29:remaining%32<9?4:scene==27?31:30):scene==10?25:scene==7||action==PetAction.stumble?3:scene==11?5+(elapsed/120).floor()%4:scene==9||scene==31?(remaining<12?42:14+((elapsed/160).floor()%6)%5):scene==0||scene==18?(remaining<7||remaining>(scene==0?92:142)?19:remaining<15||remaining>(scene==0?78:128)?20:21):action==PetAction.sleep?21:scene==1||scene==12||scene==32?9+(elapsed/200).floor()%5:action==PetAction.jump?9+(phase/120).floor()%5:((phase/200).floor()%6<3?(phase/200).floor()%6:39+(phase/200).floor()%6-3);
+      final id=scene==8||scene==25?(remaining<20?37+remaining~/2%2:scene==25&&remaining>=85?4:36):scene==3?(elapsed<1200?46:elapsed<2600?47:48):scene==6?(elapsed<840?43:elapsed<2120?44:45):scene==17?(remaining>40?32:remaining>15?31:4):scene==26||scene==27?(remaining%32<4?29:remaining%32<9?4:scene==27?31:30):scene==10?25:scene==7||action==PetAction.stumble?3:scene==11?5+(elapsed/120).floor()%4:scene==9||scene==31?(remaining<12?42:14+((elapsed/160).floor()%6)%5):scene==0||scene==18?(remaining<7||remaining>(scene==0?92:142)?19:remaining<15||remaining>(scene==0?78:128)?20:21):action==PetAction.sleep?21:scene==1||scene==12||scene==32?9+(elapsed/200).floor()%5:action==PetAction.jump?9+(phase/120).floor()%5:((phase/200).floor()%6<3?(phase/200).floor()%6:39+(phase/200).floor()%6-3);
       final prop=Paint();
       final bath=(scene==8||scene==25)&&id>=36;
       if(bath&&remaining>=20){prop.color=const Color(0xff64b9dd);canvas.drawOval(const Rect.fromLTRB(5,76,94,91),prop);}
-      _drawRetroSheep(canvas,id);
+      canvas.save();if(id>=43&&id<=48)canvas.translate(-7,0);
+      _drawRetroSheep(canvas,id);canvas.restore();
       if(bath){prop.color=const Color(0xffdcf5ff);for(var i=0;i<6;i++){final y=remaining<20?35.0+(remaining*3+i*11)%40:76.0-(remaining+i*11)%35;final x=12.0+i*13;canvas.drawRect(Rect.fromLTWH(x,y,3,3),prop);if(remaining>=20)canvas.drawRect(Rect.fromLTWH(x-2,y+3,7,3),prop);}}
       if(scene==6){prop.color=const Color(0xff4c9245);canvas.drawRect(const Rect.fromLTWH(85,74,3,13),prop);prop.color=const Color(0xfff8f2db);for(var i=0;i<5;i++){canvas.drawCircle(Offset(86+cos(i*1.256637)*5,71+sin(i*1.256637)*5),4,prop);}prop.color=const Color(0xfff4c23d);canvas.drawCircle(const Offset(86,71),3,prop);}
-      if(scene==3){prop.color=const Color(0xff4c9245);for(var i=0;i<5;i++){canvas.drawRect(Rect.fromLTWH(73+i*4.0,84-i%2*4.0,2,5),prop);}}
+      if(scene==3){prop.color=const Color(0xff4c9245);final blades=id==46?5:id==47?3:2;for(var i=0;i<blades;i++){canvas.drawRect(Rect.fromLTWH(73+i*4.0,84-i%2*4.0,2,5),prop);}}
       canvas.restore();return;
     }
     if(scene==34){

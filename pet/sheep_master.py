@@ -2,13 +2,13 @@ import base64
 import hashlib
 import zlib
 
-def clean_frame(frame):
+def clean_frame(frame, strip_shadow=True):
     # Work in the palette-index grid at build time, never in the render loop.
     pixels = list(frame)
     for y in range(52, 64):
         for x in range(64):
             i = y * 64 + x
-            if pixels[i] in "34cf":
+            if strip_shadow and pixels[i] in "34cf":
                 pixels[i] = "0"
     remaining = {i for i, c in enumerate(pixels) if c != "0"}
     largest = set()
@@ -49,6 +49,11 @@ def generate_master(root, out):
         raise RuntimeError("Invalid sleep and expression master")
     frames += [expressions[i:i+2048].hex() for i in range(0, len(expressions), 2048)]
     ids += [4,29,30,31,3,32,19,20,21,42]
+    outdoors = zlib.decompress(base64.b64decode((root / "art/sheep-outdoors-64.b64").read_text().strip(), validate=True))
+    if len(outdoors) != 9 * 2048 or hashlib.sha256(outdoors).hexdigest() != "4ccb46c28c5351757140c9e6ef4caea5c5e715f9ea4178684742149860ca66f0":
+        raise RuntimeError("Invalid flower, grazing and climbing master")
+    frames += [clean_frame(outdoors[i:i+2048].hex(), strip_shadow=False) for i in range(0, len(outdoors), 2048)]
+    ids += [43,44,45,46,47,48,22,23,24]
     if any(len(frame) != 4096 or sum(c != "0" for c in frame) < 300 for frame in frames):
         raise RuntimeError("Invalid visible sheep frame")
     if len(frames) != len(ids) or len(set(ids)) != len(ids):
