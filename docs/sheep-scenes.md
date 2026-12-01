@@ -77,3 +77,6 @@ Six walk and four run poses are directly cropped from the turquoise approved mas
 
 ## Jump and roll master migration
 Ten additional 64x64 frames are extracted from the approved turquoise board (five jump, five roll). Build-time cleanup removes disconnected pixels and lower lavender shadow pixels from the indexed master frames. Windows lookup uses generated array length, and native jumps distinguish ascent, apex and descent. Roll returns to the standing pose. All three renderers share the same 20-frame master. Legacy scenes and physical visual testing remain pending.
+
+## 64px sleep and expressions
+Ten direct crops from the approved turquoise board replace idle, blink, smile, cheer, surprise, drowsiness, three sleep poses, and post-roll dizziness. The crops are aspect-preserving, bottom-aligned and individually shadow-masked before indexing. The build validates the packed data SHA-256, frame size, visible pixels and unique IDs. Sleep now progresses from awake to crouched to lying and reverses at the end; affect/celebration cycle through facial poses. The yawn routine reuses the drowsy and open-mouth cheer frames (not a dedicated original yawn drawing). Remaining legacy scenes are unchanged. CI and device visual tests pending.

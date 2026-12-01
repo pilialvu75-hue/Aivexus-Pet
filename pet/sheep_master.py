@@ -42,6 +42,15 @@ def generate_master(root, out):
     raw += jump_roll
     frames = [clean_frame(raw[i:i+2048].hex()) for i in range(0, len(raw), 2048)]
     ids = [0,1,2,39,40,41,5,6,7,8,9,10,11,12,13,14,15,16,17,18]
+    # These direct crops were individually shadow-masked before indexing.
+    # Do not run lower-row lavender removal on the sleeping sheep's face.
+    expressions = zlib.decompress(base64.b64decode((root / "art/sheep-sleep-expressions-64.b64").read_text().strip(), validate=True))
+    if len(expressions) != 10 * 2048 or hashlib.sha256(expressions).hexdigest() != "f9a39b439971b39ca18ca734397e442818f3f10d6b0f50b78891cf11dd4b778e":
+        raise RuntimeError("Invalid sleep and expression master")
+    frames += [expressions[i:i+2048].hex() for i in range(0, len(expressions), 2048)]
+    ids += [4,29,30,31,3,32,19,20,21,42]
+    if any(len(frame) != 4096 or sum(c != "0" for c in frame) < 300 for frame in frames):
+        raise RuntimeError("Invalid visible sheep frame")
     if len(frames) != len(ids) or len(set(ids)) != len(ids):
         raise RuntimeError("Invalid sheep master frame mapping")
     colors = [(0,0,0),(24,18,28),(62,52,66),(120,90,137),(185,154,199),(32,185,190),(220,188,128),(255,237,177),(255,250,215),(54,53,56),(246,218,153),(255,255,255),(188,170,194),(14,100,114),(233,155,183),(127,110,142)]

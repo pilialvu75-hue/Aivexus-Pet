@@ -777,11 +777,11 @@ class PetOverlayService : Service() {
                         restTicks>0&&(routine==8||routine==25)->if(restTicks<20)37+(restTicks/2)%2 else if(routine==25&&restTicks>=85)4 else 36
                         restTicks>0&&routine==3->34+(restTicks/7)%2
                         restTicks>0&&routine==6->33
-                        restTicks>0&&routine==17->if(restTicks>15)32 else 30
-                        restTicks>0&&routine in 26..27->if(restTicks%32<4)29 else if(routine==27)31 else 30
+                        restTicks>0&&routine==17->if(restTicks>40)32 else if(restTicks>15)31 else 4
+                        restTicks>0&&routine in 26..27->if(restTicks%32<4)29 else if(restTicks%32<9)4 else if(routine==27)31 else 30
                         restTicks>0&&routine==11->5+(sheepFrame/3)%4
-                        restTicks>0&&routine in intArrayOf(9,31)->14+((sheepFrame/4)%6)%5
-                        restTicks>0&&routine in intArrayOf(0,18)->if(restTicks<12)19 else if(restTicks>(if(routine==0)88 else 138))19 else 21
+                        restTicks>0&&routine in intArrayOf(9,31)->if(restTicks<12)42 else 14+((sheepFrame/4)%6)%5
+                        restTicks>0&&routine in intArrayOf(0,18)->when { restTicks<7 -> 19; restTicks<15 -> 20; restTicks>(if(routine==0)92 else 142) -> 19; restTicks>(if(routine==0)78 else 128) -> 20; else -> 21 }
                         restTicks>0&&routine in intArrayOf(1,12,32)->9+(sheepFrame/5)%5
                         else->{val step=(sheepFrame/5)%6;if(step<3)step else 39+step-3}
                     }
