@@ -157,8 +157,8 @@ class PetOverlayService : Service() {
         if(mode==0){clearSky();skyOriginY=-1;pet?.visibility=View.VISIBLE;return}
         val t=(240-restTicks).coerceIn(0,239)
         if(mode==2&&t in 165..179){clearSky();pet?.visibility=View.INVISIBLE;return}
-        val sw=if(mode==1)minOf(size*3/2,area.width()/3,area.height()/3) else minOf(size*3,area.width()/2,area.height()/2)
-        val sh=if(mode==1)sw else sw*45/100
+        val sw=if(mode==1)minOf(size*3/2,area.width()/3,area.height()/3) else minOf(size*2,area.width()/3,area.height()/3)
+        val sh=if(mode==1)sw else sw*25/40
         if(sw<24||sh<12)return
         val top=(area.height()/10).coerceAtLeast(0)
         val target=(p.x+size/2-sw/2).coerceIn(0,(area.width()-sw).coerceAtLeast(0))
@@ -183,13 +183,21 @@ class PetOverlayService : Service() {
                 override fun onDraw(canvas:Canvas){
                     canvas.save();canvas.scale(width/100f,height/100f)
                     fun o(x:Float,y:Float,r:Float,b:Float,c:Int){brush.color=c;canvas.drawOval(x,y,r,b,brush)}
-                    if(mode==1){o(2f,2f,98f,98f,Color.rgb(247,237,196));o(20f,23f,40f,43f,Color.rgb(216,204,165));o(53f,54f,76f,77f,Color.rgb(221,209,176));o(64f,17f,77f,30f,Color.rgb(225,213,181))}
-                    else{o(2f,43f,98f,87f,Color.rgb(78,100,124));o(28f,4f,72f,64f,Color.rgb(183,225,237));o(40f,13f,60f,51f,Color.rgb(132,188,109));o(44f,24f,48f,34f,Color.BLACK);o(52f,24f,56f,34f,Color.BLACK);o(0f,48f,100f,74f,Color.rgb(160,182,202));for(i in 0..6){val x=9f+i*13f;o(x,58f,x+5f,67f,Color.rgb(255,217,99))}}
+                    if(mode==1&&custom){o(2f,2f,98f,98f,Color.rgb(247,237,196));o(20f,23f,40f,43f,Color.rgb(216,204,165));o(53f,54f,76f,77f,Color.rgb(221,209,176));o(64f,17f,77f,30f,Color.rgb(225,213,181))}
+                    else {
+                        val pixels=if(mode==1)skyMoonPixels else skyUfoPixels
+                        val palette=if(mode==1)skyMoonColors else skyUfoColors
+                        val cols=if(mode==1)42 else 40
+                        val rows=if(mode==1)42 else 25
+                        brush.isAntiAlias=false
+                        for(y in 0 until rows){var x=0;while(x<cols){val c=pixels[y*cols+x];var end=x+1;while(end<cols&&pixels[y*cols+end]==c)end++
+                            if(c!='0'){brush.color=palette[c.digitToInt(16)];canvas.drawRect(x*100f/cols,y*100f/rows,end*100f/cols,(y+1)*100f/rows,brush)};x=end}}
+                    }
                     canvas.restore()
                 }
             }
             val lp=WindowManager.LayoutParams(sw,sh,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,PixelFormat.TRANSLUCENT)
-            lp.gravity=Gravity.TOP or Gravity.LEFT;lp.alpha=.70f;lp.x=xx;lp.y=yy
+            lp.gravity=Gravity.TOP or Gravity.LEFT;lp.alpha=.88f;lp.x=xx;lp.y=yy
             try{wm.addView(actor,lp);skyActor=actor;skyLayout=lp;skyKind=mode}catch(_:Exception){clearSky()}
         }else{val lp=skyLayout?:return;if(lp.x!=xx||lp.y!=yy){lp.x=xx;lp.y=yy;try{wm.updateViewLayout(skyActor,lp)}catch(_:Exception){clearSky()}}}
         // Lift the real mascot, not a desktop-sized image. No full-screen beam surface.
@@ -198,7 +206,7 @@ class PetOverlayService : Service() {
             val liftY=(yy+sh-size/3).coerceAtLeast(0)
             p.y=when{t in 90..124->mix(skyOriginY,liftY,(t-90)/34f);t in 125..199->liftY;t in 200..216->mix(liftY,skyOriginY,(t-200)/16f);else->skyOriginY}
             pet?.visibility=if(t in 125..199)View.INVISIBLE else View.VISIBLE
-            if(t in 90..124||t in 200..216){val bw=minOf(size,area.width());val by=yy+sh*74/100;val bx=(p.x+size/2-bw/2).coerceIn(0,(area.width()-bw).coerceAtLeast(0));updateBeam(bx,by,bw,(p.y+size/2-by).coerceAtLeast(0))}else clearBeam()
+            if(t in 90..124||t in 200..216){val bw=minOf(size,area.width());val by=yy+sh*88/100;val bx=(p.x+size/2-bw/2).coerceIn(0,(area.width()-bw).coerceAtLeast(0));updateBeam(bx,by,bw,(p.y+size/2-by).coerceAtLeast(0))}else clearBeam()
         }
     }
     private var obstacle: View?=null
@@ -767,12 +775,14 @@ class PetOverlayService : Service() {
                     }
                     canvas.restore();return
                 }
-                if(style=="chibi"&&(restTicks==0||routine in intArrayOf(0,1,3,6,7,8,9,10,11,12,17,18,25,26,27,31,32)||routine==34&&skyKind==2)){
+                if(style=="chibi"&&(restTicks==0||routine in intArrayOf(0,1,3,6,7,8,9,10,11,12,17,18,25,26,27,28,31,32,34))){
                     val id=when{
                         dragging->3
                         jumping&&dropped->26+(sheepFrame/4)%3
                         restTicks>0&&routine==10->25
-                        restTicks>0&&routine==7||routine==34&&restTicks>0->3
+                        restTicks>0&&routine==34->if(restTicks in 116..150||restTicks in 24..40)3 else 4
+                        restTicks>0&&routine==28->if(restTicks%40<8)29 else 4
+                        restTicks>0&&routine==7->3
                         jumping->when { verticalSpeed < -size*.12f -> 10; verticalSpeed < 0f -> 11; verticalSpeed < size*.10f -> 12; else -> 13 }
                         restTicks>0&&(routine==8||routine==25)->when { restTicks>90 -> 4; restTicks>60 -> 49; restTicks>42 -> 50; restTicks>28 -> 51; restTicks>8 -> 36+(restTicks/2)%3; else -> 31 }
                         restTicks>0&&routine==3->if(restTicks>60)46 else if(restTicks>25)47 else 48

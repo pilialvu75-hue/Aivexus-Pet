@@ -1,4 +1,5 @@
 import base64
+import json
 import hashlib
 import zlib
 
@@ -70,3 +71,23 @@ def generate_master(root, out):
     (dest / "SheepMasterFrames.kt").write_text("package com.aivexus.aivexus_pet\ninternal val masterFrames=arrayOf("+values+")\ninternal val masterIds=intArrayOf("+",".join(map(str,ids))+")\ninternal val masterColors=intArrayOf("+",".join("android.graphics.Color.rgb(%d,%d,%d)"%c for c in colors)+")\n", encoding="utf-8")
     (out / "windows/runner/sheep_master_frames.h").write_text("#pragma once\ninline constexpr const char* masterFrames[]={"+values+"};\ninline constexpr int masterIds[]={"+",".join(map(str,ids))+"};\ninline const COLORREF masterColors[]={"+",".join("RGB(%d,%d,%d)"%c for c in colors)+"};\n", encoding="utf-8")
     (out / "lib/sheep_master_frames.dart").write_text("import 'dart:ui';\nconst masterFrames=<String>["+values+"];\nconst masterIds=<int>["+",".join(map(str,ids))+"];\nconst masterColors=<Color>["+",".join("Color(0xff%02x%02x%02x)"%c for c in colors)+"];\n", encoding="utf-8")
+
+    # A single indexed source for the two non-interactive sky actors.
+    props = json.loads((root / "art/sheep-sky.json").read_text(encoding="utf-8"))
+    for name in ("Ufo", "Moon"):
+        item = props[name]
+        width, height = item["width"], item["height"]
+        rows, colors = item["rows"], item["colors"]
+        if len(rows) != height or any(len(row) != width or any(c not in "0123456789abcdef" for c in row) for row in rows) or len(colors) != 16:
+            raise RuntimeError("Invalid sky sprite: " + name)
+        pixels = "".join(rows)
+        key = "sky" + name
+        with (dest / "SheepMasterFrames.kt").open("a", encoding="utf-8") as f:
+            f.write("internal const val "+key+"Pixels="+json.dumps(pixels)+"\n")
+            f.write("internal val "+key+"Colors=intArrayOf("+",".join("android.graphics.Color.rgb(%d,%d,%d)"%tuple(c) for c in colors)+")\n")
+        with (out / "windows/runner/sheep_master_frames.h").open("a", encoding="utf-8") as f:
+            f.write("inline constexpr const char* "+key+"Pixels="+json.dumps(pixels)+";\n")
+            f.write("inline const COLORREF "+key+"Colors[]={"+",".join("RGB(%d,%d,%d)"%tuple(c) for c in colors)+"};\n")
+        with (out / "lib/sheep_master_frames.dart").open("a", encoding="utf-8") as f:
+            f.write("const "+key+"Pixels="+json.dumps(pixels)+";\n")
+            f.write("const "+key+"Colors=<Color>["+",".join("Color(0xff%02x%02x%02x)"%tuple(c) for c in colors)+"];\n")
