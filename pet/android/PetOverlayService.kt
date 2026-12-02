@@ -80,7 +80,7 @@ class PetOverlayService : Service() {
         val master=masterIds.indexOf(id)
         val n=if(master>=0)64 else 32
         val data=if(master>=0)masterFrames[master] else retroFrames[id]
-        val colors=if(master>=0)masterColors else retroColors
+        val colors=when(id){52,53->flameColors;54->sootColors;else->if(master>=0)masterColors else retroColors}
         val step=96f/n
         val aa=paint.isAntiAlias
         paint.isAntiAlias=false
@@ -115,7 +115,9 @@ class PetOverlayService : Service() {
         val tw=minOf(size*3/2,area.width());val th=size*45/100
         val tx=(p.x+size/2-tw/2).coerceIn(0,(area.width()-tw).coerceAtLeast(0))
         val ty=(floorY+size-th).coerceAtLeast(0)
-        if(t<180&&skyKind!=3){
+        val compositeBath=style=="chibi"
+        if(compositeBath&&t>=94&&skyKind!=0)clearSky()
+        if(t<(if(compositeBath)94 else 180)&&skyKind!=3){
             clearSky()
             val tub=object:View(this){private val ink=Paint(Paint.ANTI_ALIAS_FLAG);override fun onDraw(canvas:Canvas){
                 canvas.save();canvas.scale(width/100f,height/100f)
@@ -140,6 +142,8 @@ class PetOverlayService : Service() {
             t<70->(-size+(landing+size)*q*q).toInt()
             t<78->landing+(dip*ease((t-70)/8f)).toInt()
             t<94->landing+(dip*(1f-ease((t-78)/16f))).toInt()
+            compositeBath&&t<145->floorY
+            compositeBath&&t<180->(floorY-sin((t-145)*Math.PI/35)*size*.55).toInt()
             t<145->landing+(sin((t-94)*.19f)*size*.025f).toInt()
             t<180->(landing+(floorY-landing)*ease((t-145)/35f)-sin((t-145)*Math.PI/35)*size*.55).toInt()
             else->floorY
@@ -809,7 +813,10 @@ class PetOverlayService : Service() {
                     canvas.restore();return
                 }
                 if(restTicks>0&&routine==35){
-                    val t=200-restTicks
+                    val t=(200-restTicks).coerceIn(0,199)
+                    if(style=="chibi"){
+                        drawRetroSheep(canvas,paint,reentryFrames[t]);canvas.restore();return
+                    }
                     fun o(x:Float,y:Float,r:Float,b:Float,c:Int){paint.color=c;canvas.drawOval(x,y,r,b,paint)}
                     val clean=((t-105)/40f).coerceIn(0f,1f)
                     val dirt=if(t<70)0f else 1f-clean

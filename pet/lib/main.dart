@@ -342,7 +342,7 @@ void _drawRetroSheep(Canvas canvas,int id){
   final master=masterIds.indexOf(id);
   final n=master>=0?64:32;
   final data=master>=0?masterFrames[master]:_retroSheepFrames[id];
-  final colors=master>=0?masterColors:_retroSheepColors;
+  final colors=id==52||id==53?flameColors:id==54?sootColors:master>=0?masterColors:_retroSheepColors;
   final step=96.0/n;
   final ink=Paint()..isAntiAlias=false;
   for(var y=0;y<n;y++){var x=0;while(x<n){final c=data.codeUnitAt(y*n+x);var end=x+1;while(end<n&&data.codeUnitAt(y*n+end)==c){end++;}
@@ -373,6 +373,21 @@ class SheepPainter extends CustomPainter {
     canvas.save();
     canvas.translate(bounds.left,bounds.top);
     canvas.scale(bounds.width/96,bounds.height/96);
+    if(style==AvatarStyle.chibi&&scene==35){
+      final tick=(elapsed/40).floor().clamp(0,199).toInt();
+      if(tick<94){
+        canvas.drawOval(const Rect.fromLTWH(8,76,80,18),Paint()..color=const Color(0xffc7dce5));
+        canvas.drawOval(const Rect.fromLTWH(10,74,76,9),Paint()..color=const Color(0xff64b9dd));
+      }
+      final q=(tick/70).clamp(0.0,1.0).toDouble();
+      final dy=tick<70?-96.0+96*q*q:tick<94?sin((tick-70)*pi/24)*9:tick>=145&&tick<180?-sin((tick-145)*pi/35)*25:0.0;
+      canvas.save();canvas.translate(0,dy);_drawRetroSheep(canvas,reentryFrames[tick]);canvas.restore();
+      if(tick>=70&&tick<94){
+        final splash=Paint()..color=const Color(0xff69c9f0);
+        for(var i=0;i<6;i++){canvas.drawRect(Rect.fromLTWH(10+i*14.0,76-((tick*3+i*11)%25).toDouble(),3,4),splash);}
+      }
+      canvas.restore();return;
+    }
     if(style==AvatarStyle.chibi&&(scene==28||scene==34)){
       if(scene==28){
         _drawSkyMaster(canvas,true,const Rect.fromLTWH(59,2,34,34));

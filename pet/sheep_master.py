@@ -60,6 +60,12 @@ def generate_master(root, out):
         raise RuntimeError("Invalid bath and shake master")
     frames += [bath[i:i+2048].hex() for i in range(0, len(bath), 2048)]
     ids += [36,37,38,49,50,51]
+    reentry = zlib.decompress(base64.b64decode((root / "art/sheep-reentry-64.b64").read_text().strip(), validate=True))
+    if len(reentry) != 2 * 2048 or hashlib.sha256(reentry).hexdigest() != "7638896f28f3d8437a3804051ff12b2b713adb2c2df7d062a9c17a97d3b522ee":
+        raise RuntimeError("Invalid atmospheric reentry master")
+    frames += [reentry[i:i+2048].hex() for i in range(0, len(reentry), 2048)]
+    frames.append(frames[ids.index(3)])
+    ids += [52,53,54]
     if any(len(frame) != 4096 or sum(c != "0" for c in frame) < 300 for frame in frames):
         raise RuntimeError("Invalid visible sheep frame")
     if len(frames) != len(ids) or len(set(ids)) != len(ids):
@@ -91,3 +97,36 @@ def generate_master(root, out):
         with (out / "lib/sheep_master_frames.dart").open("a", encoding="utf-8") as f:
             f.write("const "+key+"Pixels="+json.dumps(pixels)+";\n")
             f.write("const "+key+"Colors=<Color>["+",".join("Color(0xff%02x%02x%02x)"%tuple(c) for c in colors)+"];\n")
+
+    # Flames require a dedicated palette; soot reuses the surprised pose.
+    flame = [(0,0,0),(24,18,28),(62,52,66),(120,90,137),(185,154,199),(32,185,190),(220,188,128),(255,237,177),(255,250,215),(54,53,56),(246,218,153),(255,255,255),(233,155,183),(224,55,22),(255,133,25),(255,204,53)]
+    soot = [(0,0,0),(24,18,28),(62,52,66),(120,90,137),(185,154,199),(32,185,190),(51,49,57),(75,72,81),(105,102,109),(54,53,56),(65,63,70),(255,255,255),(188,170,194),(14,100,114),(233,155,183),(127,110,142)]
+    for key, palette in (("flameColors", flame), ("sootColors", soot)):
+        with (dest / "SheepMasterFrames.kt").open("a", encoding="utf-8") as f:
+            f.write("internal val "+key+"=intArrayOf("+",".join("android.graphics.Color.rgb(%d,%d,%d)"%c for c in palette)+")\n")
+        with (out / "windows/runner/sheep_master_frames.h").open("a", encoding="utf-8") as f:
+            f.write("inline const COLORREF "+key+"[]={"+",".join("RGB(%d,%d,%d)"%c for c in palette)+"};\n")
+        with (out / "lib/sheep_master_frames.dart").open("a", encoding="utf-8") as f:
+            f.write("const "+key+"=<Color>["+",".join("Color(0xff%02x%02x%02x)"%c for c in palette)+"];\n")
+
+    # Generate the same timeline on all platforms from a single table.
+    def reentry_id(t):
+        if t < 15: return 3
+        if t < 70: return 52 + (t // 5) % 2
+        if t < 94: return 54
+        if t < 110: return 49
+        if t < 130: return 50
+        if t < 145: return 51
+        if t < 180: return 9 + min(4, (t - 145) * 5 // 35)
+        if t < 196: return 36 + (t - 180) // 2 % 3
+        return 31
+    timeline = [reentry_id(t) for t in range(200)]
+    if not set(timeline).issubset(ids):
+        raise RuntimeError("Reentry timeline contains unavailable frame")
+    values = ",".join(map(str, timeline))
+    with (dest / "SheepMasterFrames.kt").open("a", encoding="utf-8") as f:
+        f.write("internal val reentryFrames=intArrayOf("+values+")\n")
+    with (out / "windows/runner/sheep_master_frames.h").open("a", encoding="utf-8") as f:
+        f.write("inline constexpr int reentryFrames[]={"+values+"};\n")
+    with (out / "lib/sheep_master_frames.dart").open("a", encoding="utf-8") as f:
+        f.write("const reentryFrames=<int>["+values+"];\n")
