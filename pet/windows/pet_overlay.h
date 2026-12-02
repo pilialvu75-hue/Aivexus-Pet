@@ -739,6 +739,16 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(landingTicks)--landingTicks;
       if(propTicks&&!--propTicks)ClearProp();
       if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=custom?(VocalAnimal()?20+unsigned(rng()%3):0):([](){unsigned n=unsigned(rng()%33),v=n>=20?n+3:n;if(int(v)==sheepLastRoutine){n=(n+1)%33;v=n>=20?n+3:n;}sheepLastRoutine=int(v);return v;})();restTicks=custom&&kind==3&&routine>=20?150:routine==0?100:routine==3?90:routine==8?90:!custom&&routine==35?(style==0?240:200):!custom&&routine==34?240:!custom&&routine>=13?150:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
+      // Scene 35 owns its vertical trajectory. Ordinary window/ground physics
+      // must not set dropped or replace routine 35 with routine 7 on landing.
+      if(!custom&&routine==35&&restTicks){
+        jumping=false;dropped=false;vy=0;sheepThrowX=0;sheepEdgeHold=0;
+        x=std::clamp(x,int(work.left),(std::max)(int(work.left),int(work.right)-size));
+        --restTicks;
+        if(restTicks){UpdateReentry(work);}
+        else{ClearSky();ground=int(work.bottom)-footOffset();y=ground;routine=0;}
+        SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
+      }
       // Inspect a real supporting window only at a reduced cadence.
       if(!custom&&!jumping&&!restTicks&&!prop&&ticks%3==0&&y<work.bottom-87-12){
         if(BeginWindowJump(work)){SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;}

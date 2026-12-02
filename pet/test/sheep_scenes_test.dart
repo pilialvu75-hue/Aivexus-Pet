@@ -5,6 +5,7 @@ import 'package:aivexus_pet/main.dart';
 import 'package:aivexus_pet/pet_motion.dart';
 import 'package:aivexus_pet/photo_avatar.dart';
 import 'package:aivexus_pet/sheep_scenes.dart';
+import 'package:aivexus_pet/sheep_master_frames.dart';
 
 void main() {
   test('play-all visits all scenes exactly once and then stops', () {
@@ -26,6 +27,47 @@ void main() {
     }
     for (final id in [-1,20,21,22,36]) {
       expect(isSheepScene(id), isFalse);
+    }
+  });
+  test('Chibi reentry timeline preserves water contact, extinction and bath', () {
+    expect(SheepPainter.sceneDuration(35),9600);
+    expect(reentryFrames.length,240);
+    expect(reentryEffects.length,240);
+    expect(reentryFrames.every(masterIds.contains),isTrue);
+    expect(reentryFrames.sublist(90,96).every((id)=>id==52||id==53),isTrue);
+    expect(reentryFrames.sublist(96,128).every((id)=>id==54),isTrue);
+    expect(reentryFrames.sublist(128,178).every((id)=>[49,50,51].contains(id)),isTrue);
+    expect(reentryFrames.last,31);
+    final water=<int>{};
+    final flame=<int>{};
+    final steam=<int>{};
+    for(var tick=0;tick<240;tick++){
+      final data=reentryEffects[tick];
+      expect(data.length%10,0);
+      for(var i=0;i<data.length;i+=10){
+        int read(int j)=>int.parse(data.substring(j,j+2),radix:16);
+        final x=read(i),y=read(i+2),w=read(i+4),h=read(i+6),c=read(i+8);
+        expect(x+w,lessThanOrEqualTo(96));
+        expect(y+h,lessThanOrEqualTo(96));
+        expect(w,greaterThan(0));expect(h,greaterThan(0));
+        expect(c,inInclusiveRange(0,6));
+        if(c<=2)water.add(tick);
+        if(c==3||c==4)flame.add(tick);
+        if(c>=5)steam.add(tick);
+      }
+    }
+    expect(water,containsAll([90,96,110,115]));
+    expect(flame,contains(96));
+    expect(flame.every((tick)=>tick>=96&&tick<108),isTrue);
+    expect(steam,containsAll([101,110,120]));
+    expect(reentryEffects.skip(128).every((s)=>s.isEmpty),isTrue);
+  });
+  testWidgets('Chibi reentry paints all 240 ticks without an exception', (tester) async {
+    for(var tick=0;tick<240;tick++){
+      final recorder=ui.PictureRecorder();
+      SheepPainter(400+tick*40.0,PetAction.walk,style:AvatarStyle.chibi,scene:35,elapsed:tick*40.0)
+          .paint(Canvas(recorder),const Size(96,96));
+      recorder.endRecording().dispose();
     }
   });
   testWidgets('all sheep scenes paint at every sampled phase in every style', (tester) async {

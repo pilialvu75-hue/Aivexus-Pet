@@ -125,13 +125,13 @@ class PetOverlayService : Service() {
                 o(10f,67f,24f,98f,Color.rgb(115,132,147));o(76f,67f,90f,98f,Color.rgb(115,132,147))
                 o(2f,14f,98f,88f,Color.rgb(224,234,240));o(2f,5f,98f,37f,Color.rgb(166,195,211));o(8f,10f,92f,32f,Color.rgb(87,182,221))
                 ink.color=Color.rgb(186,221,238);canvas.drawRoundRect(7f,30f,93f,70f,12f,12f,ink)
-                val tick=if(style=="chibi")t.coerceAtLeast(0)+(240-restTicks-t)-20 else 200-restTicks
+                val tick=200-restTicks
                 if(style!="chibi"&&tick in 70..94){for(i in 0..6){val u=(tick-70)/24f;val xx=50f+(i-3)*14f*u;val yy=12f+u*50f-sin(u*Math.PI).toFloat()*27f;o(xx,yy,xx+5,yy+9,Color.rgb(105,201,240))}}
                 if(style!="chibi"&&tick in 110..145){for(i in 0..5){val xx=12f+i*14;val yy=13f-abs(sin(tick*.2f+i))*8;o(xx,yy,xx+13,yy+14,Color.rgb(245,253,255))}}
                 canvas.restore()
             }}
             val lp=WindowManager.LayoutParams(tw,th,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,PixelFormat.TRANSLUCENT)
-            lp.gravity=Gravity.TOP or Gravity.LEFT;lp.alpha=if(compositeBath).95f else .70f;lp.x=tx;lp.y=ty
+            lp.gravity=Gravity.TOP or Gravity.LEFT;lp.alpha=.70f;lp.x=tx;lp.y=ty
             try{wm.addView(tub,lp);skyActor=tub;skyLayout=lp;skyKind=3}catch(_:Exception){clearSky();restTicks=0;return}
         }
         val landing=(floorY-size/6).coerceAtLeast(0)

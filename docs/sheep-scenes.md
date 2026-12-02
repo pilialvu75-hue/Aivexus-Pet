@@ -98,3 +98,6 @@ All 33 catalog scenes now route the sheep through master sprite rendering when C
 
 ## Chibi reentry impact correction
 The shared Chibi sequence now lasts 240 ticks (9.6 seconds): contact at 90, flame sprite remains through 95, residual flame particles shrink from 96 to 107, water droplets arc through tick 119, steam rises through 127, and composite bath begins at 128. Impact effects are drawn in the mascot window above the character and generated from a single table, with bounds and timeline assertions. Native landing is aligned to the tub waterline; the separate tub remains until the composite bath begins. Non-Chibi native timing remains unchanged. Preview is a compact representation, not a physical device test. Existing 64px assets reused; no dependencies.
+
+## Reentry physics isolation and regression tests
+Windows scene 35 now runs its own tick and trajectory before ordinary window-surface physics, preventing the generic dropped/landing branch from replacing the scene with routine 7. Android restores the previous 0.70 tub overlay alpha rather than increasing touch-obscuration risk. Flutter tests check all 240 timeline entries, water/flame/steam phase boundaries, effect rectangle bounds, and paint every tick. These are automated logic/paint tests, not a physical native overlay test.
