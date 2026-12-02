@@ -338,11 +338,11 @@ void _drawSkyMaster(Canvas canvas,bool moon,Rect bounds){
   for(var y=0;y<rows;y++){var x=0;while(x<cols){final c=pixels.codeUnitAt(y*cols+x);var end=x+1;while(end<cols&&pixels.codeUnitAt(y*cols+end)==c){end++;}
     if(c!=48){ink.color=colors[c<=57?c-48:c-87];canvas.drawRect(Rect.fromLTRB(bounds.left+x*bounds.width/cols,bounds.top+y*bounds.height/rows,bounds.left+end*bounds.width/cols,bounds.top+(y+1)*bounds.height/rows),ink);}x=end;}}
 }
-void _drawRetroSheep(Canvas canvas,int id){
+void _drawRetroSheep(Canvas canvas,int id,{bool black=false}){
   final master=masterIds.indexOf(id);
   final n=master>=0?64:32;
   final data=master>=0?masterFrames[master]:_retroSheepFrames[id];
-  final colors=id==52||id==53?flameColors:id==54?sootColors:master>=0?masterColors:_retroSheepColors;
+  final colors=black?blackSheepColors:id==52||id==53?flameColors:id==54?sootColors:master>=0?masterColors:_retroSheepColors;
   final step=96.0/n;
   final ink=Paint()..isAntiAlias=false;
   for(var y=0;y<n;y++){var x=0;while(x<n){final c=data.codeUnitAt(y*n+x);var end=x+1;while(end<n&&data.codeUnitAt(y*n+end)==c){end++;}
@@ -406,12 +406,39 @@ class SheepPainter extends CustomPainter {
       }
       canvas.restore();return;
     }
-    if(style==AvatarStyle.chibi&&(scene==null||const [0,1,3,6,7,8,9,10,11,12,17,18,25,26,27,31,32].contains(scene))){
+    final special=scene==null?-1:specialSceneIds.indexOf(scene!);
+    if(style==AvatarStyle.chibi&&scene==33){
+      final shift=sin(elapsed/400)*5;
+      canvas.save();canvas.translate(shift,43);canvas.scale(.48,.48);_drawRetroSheep(canvas,4);canvas.restore();
+      canvas.save();canvas.translate(96-shift,43);canvas.scale(-.48,.48);_drawRetroSheep(canvas,30,black:true);canvas.restore();
+      canvas.restore();return;
+    }
+    if(style==AvatarStyle.chibi&&(scene==13||scene==14)){
+      final chase=scene==13&&elapsed<2200;
+      final wx=chase?3+sin(elapsed/180)*8:8.0;
+      final grey=Paint()..color=const Color(0xff687384);
+      canvas.drawOval(Rect.fromLTWH(wx,63,29,17),grey);
+      canvas.drawOval(Rect.fromLTWH(wx+20,51,14,20),grey);
+      canvas.drawOval(Rect.fromLTWH(wx+20,44,5,12),grey);
+      canvas.drawOval(Rect.fromLTWH(wx+28,44,5,12),grey);
+      canvas.save();canvas.translate(51,43);canvas.scale(.46,.46);_drawRetroSheep(canvas,chase?5+(elapsed/120).floor()%4:30);canvas.restore();
+      if(!chase){final heart=Paint()..color=const Color(0xffeb829b);canvas.drawCircle(const Offset(46,45),4,heart);}
+      canvas.restore();return;
+    }
+    if(style==AvatarStyle.chibi&&(scene==null||special>=0||const [0,1,3,6,7,8,9,10,11,12,17,18,25,26,27,31,32].contains(scene))){
       final remaining=scene==null?0:((sceneDuration(scene!)-elapsed)/40).ceil().clamp(0,150).toInt();
-      final id=scene==8||scene==25?(remaining>90?4:remaining>60?49:remaining>42?50:remaining>28?51:remaining>8?36+remaining~/2%3:31):scene==3?(elapsed<1200?46:elapsed<2600?47:48):scene==6?(elapsed<840?43:elapsed<2120?44:45):scene==17?(remaining>40?32:remaining>15?31:4):scene==26||scene==27?(remaining%32<4?29:remaining%32<9?4:scene==27?31:30):scene==10?25:scene==7||action==PetAction.stumble?3:scene==11?5+(elapsed/120).floor()%4:scene==9||scene==31?(remaining<12?42:14+((elapsed/160).floor()%6)%5):scene==0||scene==18?(remaining<7||remaining>(scene==0?92:142)?19:remaining<15||remaining>(scene==0?78:128)?20:21):action==PetAction.sleep?21:scene==1||scene==12||scene==32?9+(elapsed/200).floor()%5:action==PetAction.jump?9+(phase/120).floor()%5:((phase/200).floor()%6<3?(phase/200).floor()%6:39+(phase/200).floor()%6-3);
+      final id=scene==8||scene==25?(remaining>90?4:remaining>60?49:remaining>42?50:remaining>28?51:remaining>8?36+remaining~/2%3:31):scene==3?(elapsed<1200?46:elapsed<2600?47:48):scene==6?(elapsed<840?43:elapsed<2120?44:45):scene==17?(remaining>40?32:remaining>15?31:4):scene==26||scene==27?(remaining%32<4?29:remaining%32<9?4:scene==27?31:30):scene==10?25:scene==7||action==PetAction.stumble?3:scene==11?5+(elapsed/120).floor()%4:scene==9||scene==31?(remaining<12?42:14+((elapsed/160).floor()%6)%5):scene==0||scene==18?(remaining<7||remaining>(scene==0?92:142)?19:remaining<15||remaining>(scene==0?78:128)?20:21):action==PetAction.sleep?21:scene==1||scene==12||scene==32?9+(elapsed/200).floor()%5:action==PetAction.jump?9+(phase/120).floor()%5:special>=0?specialSceneFrames[special*151+remaining]:((phase/200).floor()%6<3?(phase/200).floor()%6:39+(phase/200).floor()%6-3);
       final prop=Paint();
       canvas.save();if(id>=43&&id<=48)canvas.translate(-7,0);
-      _drawRetroSheep(canvas,id);canvas.restore();
+      _drawRetroSheep(canvas,id,black:scene==29&&remaining>=35&&remaining<=115);canvas.restore();
+      if(scene==2){prop.color=const Color(0xffa57449);canvas.drawRect(const Rect.fromLTWH(80,60,4,26),prop);canvas.drawRect(const Rect.fromLTWH(92,60,4,26),prop);canvas.drawRect(const Rect.fromLTWH(78,66,18,4),prop);}
+      if(scene==4||scene==5){prop.color=const Color(0xff4faad7);canvas.drawOval(const Rect.fromLTWH(65,81,29,6),prop);}
+      if(scene==15){prop.color=const Color(0xffecb147);for(var i=0;i<3;i++){canvas.drawCircle(Offset(13+i*7.0,29+sin(elapsed/130+i)*5),2,prop);}}
+      if(scene==16&&remaining>=45&&remaining<=75){prop.color=const Color(0xffb9ddf5);for(var i=0;i<4;i++){canvas.drawCircle(Offset(88+i%2*4.0,48+i*5.0),2,prop);}}
+      if(scene==19){prop.color=const Color(0xffdf8fe5);final bx=72+sin(elapsed/300)*13,by=19+cos(elapsed/280)*9;canvas.drawOval(Rect.fromLTWH(bx-8,by-5,8,10),prop);canvas.drawOval(Rect.fromLTWH(bx,by-5,8,10),prop);}
+      if(scene==23){prop.color=const Color(0xffdc6c4c);canvas.drawCircle(Offset(77+sin(elapsed/260)*9,81-sin(elapsed/260).abs()*9),7,prop);}
+      if(scene==24){prop.color=const Color(0xff669c4e);for(var i=0;i<4;i++){canvas.drawOval(Rect.fromLTWH(2+i*6.0,56-i%2*8.0,17,31),prop);}}
+      if(scene==30&&remaining<95){prop.color=const Color(0xffdbc057);canvas.drawOval(const Rect.fromLTWH(5,83,19,6),prop);}
       if(scene==6){prop.color=const Color(0xff4c9245);canvas.drawRect(const Rect.fromLTWH(85,74,3,13),prop);prop.color=const Color(0xfff8f2db);for(var i=0;i<5;i++){canvas.drawCircle(Offset(86+cos(i*1.256637)*5,71+sin(i*1.256637)*5),4,prop);}prop.color=const Color(0xfff4c23d);canvas.drawCircle(const Offset(86,71),3,prop);}
       if(scene==3){prop.color=const Color(0xff4c9245);final blades=id==46?5:id==47?3:2;for(var i=0;i<blades;i++){canvas.drawRect(Rect.fromLTWH(73+i*4.0,84-i%2*4.0,2,5),prop);}}
       canvas.restore();return;

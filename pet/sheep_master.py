@@ -66,6 +66,10 @@ def generate_master(root, out):
     frames += [reentry[i:i+2048].hex() for i in range(0, len(reentry), 2048)]
     frames.append(frames[ids.index(3)])
     ids += [52,53,54]
+    # Explicit aliases to approved master poses, not new original drawings.
+    for target, source in ((25,23),(26,3),(27,11),(28,13)):
+        frames.append(frames[ids.index(source)])
+        ids.append(target)
     if any(len(frame) != 4096 or sum(c != "0" for c in frame) < 300 for frame in frames):
         raise RuntimeError("Invalid visible sheep frame")
     if len(frames) != len(ids) or len(set(ids)) != len(ids):
@@ -101,7 +105,9 @@ def generate_master(root, out):
     # Flames require a dedicated palette; soot reuses the surprised pose.
     flame = [(0,0,0),(24,18,28),(62,52,66),(120,90,137),(185,154,199),(32,185,190),(220,188,128),(255,237,177),(255,250,215),(54,53,56),(246,218,153),(255,255,255),(233,155,183),(224,55,22),(255,133,25),(255,204,53)]
     soot = [(0,0,0),(24,18,28),(62,52,66),(120,90,137),(185,154,199),(32,185,190),(51,49,57),(75,72,81),(105,102,109),(54,53,56),(65,63,70),(255,255,255),(188,170,194),(14,100,114),(233,155,183),(127,110,142)]
-    for key, palette in (("flameColors", flame), ("sootColors", soot)):
+    black = list(soot)
+    black[6], black[7], black[8], black[10] = (45,42,53),(64,61,75),(104,100,116),(80,76,92)
+    for key, palette in (("flameColors", flame), ("sootColors", soot), ("blackSheepColors", black)):
         with (dest / "SheepMasterFrames.kt").open("a", encoding="utf-8") as f:
             f.write("internal val "+key+"=intArrayOf("+",".join("android.graphics.Color.rgb(%d,%d,%d)"%c for c in palette)+")\n")
         with (out / "windows/runner/sheep_master_frames.h").open("a", encoding="utf-8") as f:
@@ -130,3 +136,28 @@ def generate_master(root, out):
         f.write("inline constexpr int reentryFrames[]={"+values+"};\n")
     with (out / "lib/sheep_master_frames.dart").open("a", encoding="utf-8") as f:
         f.write("const reentryFrames=<int>["+values+"];\n")
+
+    # Shared remaining single-sheep scene pose table. Index is remaining ticks.
+    special_ids = (2,4,5,15,16,19,23,24,29,30)
+    def special_id(scene, tick):
+        if scene in (2,4): return 9 + (tick // 8) % 5
+        if scene == 5: return 47 if tick % 24 < 12 else 48
+        if scene == 15: return 4 if tick % 20 < 10 else 30
+        if scene == 16: return 3 if tick % 40 < 10 else 29 if tick % 40 < 15 else 4
+        if scene == 19: return 4 if tick % 30 < 20 else 30
+        if scene == 23: return 5 + (tick // 5) % 4
+        if scene == 24: return (0,1,2,39,40,41)[(tick // 5) % 6]
+        if scene == 29: return (0,1,2,39,40,41)[(tick // 5) % 6] if 35 <= tick <= 115 else 4
+        return 20 if 35 <= tick <= 100 else 4
+    special = [special_id(scene, tick) for scene in special_ids for tick in range(151)]
+    if not set(special).issubset(ids):
+        raise RuntimeError("Special routine references missing master")
+    for filename, language in ((dest / "SheepMasterFrames.kt","kt"),(out / "windows/runner/sheep_master_frames.h","cpp"),(out / "lib/sheep_master_frames.dart","dart")):
+        with filename.open("a", encoding="utf-8") as f:
+            a,b = ",".join(map(str,special_ids)), ",".join(map(str,special))
+            if language == "kt":
+                f.write("internal val specialSceneIds=intArrayOf("+a+")\ninternal val specialSceneFrames=intArrayOf("+b+")\n")
+            elif language == "cpp":
+                f.write("inline constexpr int specialSceneIds[]={"+a+"};\ninline constexpr int specialSceneFrames[]={"+b+"};\n")
+            else:
+                f.write("const specialSceneIds=<int>["+a+"];\nconst specialSceneFrames=<int>["+b+"];\n")
