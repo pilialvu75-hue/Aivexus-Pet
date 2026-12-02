@@ -111,13 +111,13 @@ class PetOverlayService : Service() {
     }
     private fun updateReentry(area:Rect,p:WindowManager.LayoutParams){
         val wm=window?:return
-        val t=(200-restTicks).coerceIn(0,200)
+        val t=((if(style=="chibi")240 else 200)-restTicks).coerceIn(0,240)
         val tw=minOf(size*3/2,area.width());val th=size*45/100
         val tx=(p.x+size/2-tw/2).coerceIn(0,(area.width()-tw).coerceAtLeast(0))
         val ty=(floorY+size-th).coerceAtLeast(0)
         val compositeBath=style=="chibi"
-        if(compositeBath&&t>=94&&skyKind!=0)clearSky()
-        if(t<(if(compositeBath)94 else 180)&&skyKind!=3){
+        if(compositeBath&&t>=128&&skyKind!=0)clearSky()
+        if(t<(if(compositeBath)128 else 180)&&skyKind!=3){
             clearSky()
             val tub=object:View(this){private val ink=Paint(Paint.ANTI_ALIAS_FLAG);override fun onDraw(canvas:Canvas){
                 canvas.save();canvas.scale(width/100f,height/100f)
@@ -125,20 +125,31 @@ class PetOverlayService : Service() {
                 o(10f,67f,24f,98f,Color.rgb(115,132,147));o(76f,67f,90f,98f,Color.rgb(115,132,147))
                 o(2f,14f,98f,88f,Color.rgb(224,234,240));o(2f,5f,98f,37f,Color.rgb(166,195,211));o(8f,10f,92f,32f,Color.rgb(87,182,221))
                 ink.color=Color.rgb(186,221,238);canvas.drawRoundRect(7f,30f,93f,70f,12f,12f,ink)
-                val tick=200-restTicks
-                if(tick in 70..94){for(i in 0..6){val u=(tick-70)/24f;val xx=50f+(i-3)*14f*u;val yy=12f+u*50f-sin(u*Math.PI).toFloat()*27f;o(xx,yy,xx+5,yy+9,Color.rgb(105,201,240))}}
-                if(tick in 110..145){for(i in 0..5){val xx=12f+i*14;val yy=13f-abs(sin(tick*.2f+i))*8;o(xx,yy,xx+13,yy+14,Color.rgb(245,253,255))}}
+                val tick=if(style=="chibi")t.coerceAtLeast(0)+(240-restTicks-t)-20 else 200-restTicks
+                if(style!="chibi"&&tick in 70..94){for(i in 0..6){val u=(tick-70)/24f;val xx=50f+(i-3)*14f*u;val yy=12f+u*50f-sin(u*Math.PI).toFloat()*27f;o(xx,yy,xx+5,yy+9,Color.rgb(105,201,240))}}
+                if(style!="chibi"&&tick in 110..145){for(i in 0..5){val xx=12f+i*14;val yy=13f-abs(sin(tick*.2f+i))*8;o(xx,yy,xx+13,yy+14,Color.rgb(245,253,255))}}
                 canvas.restore()
             }}
             val lp=WindowManager.LayoutParams(tw,th,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,PixelFormat.TRANSLUCENT)
-            lp.gravity=Gravity.TOP or Gravity.LEFT;lp.alpha=.70f;lp.x=tx;lp.y=ty
+            lp.gravity=Gravity.TOP or Gravity.LEFT;lp.alpha=if(compositeBath).95f else .70f;lp.x=tx;lp.y=ty
             try{wm.addView(tub,lp);skyActor=tub;skyLayout=lp;skyKind=3}catch(_:Exception){clearSky();restTicks=0;return}
         }
         val landing=(floorY-size/6).coerceAtLeast(0)
         val q=(t/70f).coerceIn(0f,1f)
         val dip=size/4
         fun ease(v:Float):Float{val u=v.coerceIn(0f,1f);return u*u*(3f-2f*u)}
-        p.y=when{
+        p.y=if(compositeBath){
+            val impact=(ty+th*18/100-size*80/96).coerceAtLeast(0)
+            val u=(t/90f).coerceIn(0f,1f)
+            when{
+                t<90->(-size+(impact+size)*u*u).toInt()
+                t<100->impact+(size*.09f*ease((t-90)/10f)).toInt()
+                t<128->impact+(size*.09f*(1f-ease((t-100)/28f))).toInt()
+                t<178->floorY
+                t<207->(floorY-sin((t-178)*Math.PI/29)*size*.55).toInt()
+                else->floorY
+            }
+        }else when{
             t<70->(-size+(landing+size)*q*q).toInt()
             t<78->landing+(dip*ease((t-70)/8f)).toInt()
             t<94->landing+(dip*(1f-ease((t-78)/16f))).toInt()
@@ -151,8 +162,8 @@ class PetOverlayService : Service() {
         skyLayout?.let{lp->if(lp.x!=tx||lp.y!=ty||lp.width!=tw||lp.height!=th){lp.x=tx;lp.y=ty;lp.width=tw;lp.height=th;try{wm.updateViewLayout(skyActor,lp)}catch(_:Exception){clearSky()}}}
         skyActor?.invalidate()
         pet?.visibility=View.VISIBLE
-        if(t==70)playJumpEffect()
-        if(t>=180)clearSky()
+        if(t==(if(compositeBath)90 else 70))playJumpEffect()
+        if(t>=(if(compositeBath)128 else 180))clearSky()
     }
     private fun updateSky(area:Rect,p:WindowManager.LayoutParams){
         if(!custom&&routine==35&&restTicks>0){updateReentry(area,p);return}
@@ -600,7 +611,7 @@ class PetOverlayService : Service() {
                 if(obstacleTicks>0&&--obstacleTicks==0)clearObstacle()
                 if(splash>0)splash--
                 if(landingTicks>0)landingTicks--
-                if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=chooseRoutine();restTicks=if(custom&&kind==3&&routine>=20)150 else if(routine==0)100 else if(routine==3)90 else if(routine==8)90 else if(!custom&&routine==35)200 else if(!custom&&routine==34)240 else if(!custom&&routine>=13)150 else if(routine>=5)65 else 45;wet=false;if(!custom&&routine==3)playJumpEffect(true)}
+                if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=chooseRoutine();restTicks=if(custom&&kind==3&&routine>=20)150 else if(routine==0)100 else if(routine==3)90 else if(routine==8)90 else if(!custom&&routine==35)(if(style=="chibi")240 else 200) else if(!custom&&routine==34)240 else if(!custom&&routine>=13)150 else if(routine>=5)65 else 45;wet=false;if(!custom&&routine==3)playJumpEffect(true)}
                 if(restTicks>0){
                     restTicks--
                     if(!custom&&routine==34&&restTicks==165)playJumpEffect()
@@ -636,7 +647,7 @@ class PetOverlayService : Service() {
             val id=intent.getIntExtra("scene",-1)
             if(pet!=null&&!custom&&(id in 0..19||id in 23..35)){
                 clearObstacle();dragging=false;jumping=false;dropped=false;verticalSpeed=0f;sheepThrowX=0f;wet=false;splash=0;landingTicks=0
-                routine=id;restTicks=when(id){0->100;3,8->90;34->240;35->200;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
+                routine=id;restTicks=when(id){0->100;3,8->90;34->240;35->if(style=="chibi")240 else 200;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
                 if(id==3)playJumpEffect(true)
                 pet?.invalidate()
             }
@@ -674,7 +685,7 @@ class PetOverlayService : Service() {
         val initialScene=intent?.getIntExtra("initialSheepScene",-1) ?: -1
         if(!custom&&(initialScene in 0..19||initialScene in 23..35)){
             clearObstacle();jumping=false;dropped=false;verticalSpeed=0f;sheepThrowX=0f;wet=false;splash=0;landingTicks=0;routine=initialScene
-            restTicks=when(initialScene){0->100;3,8->90;34->240;35->200;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
+            restTicks=when(initialScene){0->100;3,8->90;34->240;35->if(style=="chibi")240 else 200;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
             if(initialScene==3)playJumpEffect(true)
         }
         if (pet != null) { paused=false;dragging=false;handler.removeCallbacks(frame);handler.post(frame);pet?.invalidate(); return START_NOT_STICKY }
@@ -826,9 +837,19 @@ class PetOverlayService : Service() {
                     canvas.restore();return
                 }
                 if(restTicks>0&&routine==35){
-                    val t=(200-restTicks).coerceIn(0,199)
+                    val t=((if(style=="chibi")240 else 200)-restTicks).coerceIn(0,if(style=="chibi")239 else 199)
                     if(style=="chibi"){
-                        drawRetroSheep(canvas,paint,reentryFrames[t]);canvas.restore();return
+                        drawRetroSheep(canvas,paint,reentryFrames[t])
+                        val effects=reentryEffects[t]
+                        val colors=intArrayOf(Color.rgb(65,174,232),Color.rgb(125,220,255),Color.WHITE,Color.rgb(240,83,29),Color.rgb(255,209,71),Color.rgb(205,216,226),Color.rgb(239,246,250))
+                        val aa=paint.isAntiAlias;paint.isAntiAlias=false
+                        for(i in effects.indices step 10){
+                            val x=effects.substring(i,i+2).toInt(16).toFloat();val y=effects.substring(i+2,i+4).toInt(16).toFloat()
+                            val ww=effects.substring(i+4,i+6).toInt(16);val hh=effects.substring(i+6,i+8).toInt(16)
+                            paint.color=colors[effects.substring(i+8,i+10).toInt(16)]
+                            canvas.drawRect(x,y,x+ww,y+hh,paint)
+                        }
+                        paint.isAntiAlias=aa;canvas.restore();return
                     }
                     fun o(x:Float,y:Float,r:Float,b:Float,c:Int){paint.color=c;canvas.drawOval(x,y,r,b,paint)}
                     val clean=((t-105)/40f).coerceIn(0f,1f)

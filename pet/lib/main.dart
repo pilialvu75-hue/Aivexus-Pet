@@ -352,7 +352,7 @@ class SheepPainter extends CustomPainter {
   SheepPainter(this.phase,this.action,{this.style=AvatarStyle.chibi,this.scene,this.elapsed=0});
   final int? scene;
   final double elapsed;
-  static double sceneDuration(int id)=>id==35?8000:id==34?9600:id>=13?6000:id==0?4000:id==3||id==8?3600:2800;
+  static double sceneDuration(int id)=>id==35?9600:id==34?9600:id>=13?6000:id==0?4000:id==3||id==8?3600:2800;
   final AvatarStyle style;
   final double phase;
   final PetAction action;
@@ -374,19 +374,23 @@ class SheepPainter extends CustomPainter {
     canvas.translate(bounds.left,bounds.top);
     canvas.scale(bounds.width/96,bounds.height/96);
     if(style==AvatarStyle.chibi&&scene==35){
-      final tick=(elapsed/40).floor().clamp(0,199).toInt();
-      if(tick<94){
+      final tick=(elapsed/40).floor().clamp(0,239).toInt();
+      if(tick<128){
         canvas.drawOval(const Rect.fromLTWH(8,76,80,18),Paint()..color=const Color(0xffc7dce5));
         canvas.drawOval(const Rect.fromLTWH(10,74,76,9),Paint()..color=const Color(0xff64b9dd));
       }
-      final q=(tick/70).clamp(0.0,1.0).toDouble();
-      final dy=tick<70?-96.0+96*q*q:tick<94?sin((tick-70)*pi/24)*9:tick>=145&&tick<180?-sin((tick-145)*pi/35)*25:0.0;
-      canvas.save();canvas.translate(0,dy);_drawRetroSheep(canvas,reentryFrames[tick]);canvas.restore();
-      if(tick>=70&&tick<94){
-        final splash=Paint()..color=const Color(0xff69c9f0);
-        for(var i=0;i<6;i++){canvas.drawRect(Rect.fromLTWH(10+i*14.0,76-((tick*3+i*11)%25).toDouble(),3,4),splash);}
+      final q=(tick/90).clamp(0.0,1.0).toDouble();
+      final dy=tick<90?-96.0+96*q*q:tick<128?sin((tick-90)*pi/38)*8:tick>=178&&tick<207?-sin((tick-178)*pi/29)*25:0.0;
+      canvas.save();canvas.translate(0,dy);_drawRetroSheep(canvas,reentryFrames[tick]);
+      final effects=reentryEffects[tick];
+      const colors=[Color(0xff41aee8),Color(0xff7ddcff),Color(0xffffffff),Color(0xfff0531d),Color(0xffffd147),Color(0xffcdd8e2),Color(0xffeff6fa)];
+      final ink=Paint()..isAntiAlias=false;
+      for(var i=0;i<effects.length;i+=10){
+        int read(int j)=>int.parse(effects.substring(j,j+2),radix:16);
+        ink.color=colors[read(i+8)];
+        canvas.drawRect(Rect.fromLTWH(read(i).toDouble(),read(i+2).toDouble(),read(i+4).toDouble(),read(i+6).toDouble()),ink);
       }
-      canvas.restore();return;
+      canvas.restore();canvas.restore();return;
     }
     if(style==AvatarStyle.chibi&&(scene==28||scene==34)){
       if(scene==28){

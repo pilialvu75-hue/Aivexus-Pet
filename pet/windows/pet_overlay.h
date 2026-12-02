@@ -353,7 +353,7 @@ inline bool EffectsEnabled(){
 }
 inline void PlayPetEffect(bool ambient=false){if(!EffectsEnabled())return;if(custom)MessageBeep(MB_OK);else PlaySoundW(MAKEINTRESOURCEW(ambient?702:701),GetModuleHandleW(nullptr),SND_RESOURCE|SND_ASYNC|SND_NODEFAULT);}
 inline void ClearProp(){ClearSky();skyOriginY=-1;if(prop){DestroyWindow(prop);prop=nullptr;}propTicks=0;}
-inline void StartSheepScene(unsigned id){if(custom||!(id<=19||(id>=23&&id<=35)))return;ResetWindowJump();ResetSheepCross();ClearProp();sheepClimbTicks=0;sheepClimbWindow=nullptr;dragging=false;jumping=false;dropped=false;vy=0;sheepThrowX=0;wet=false;splash=0;landingTicks=0;routine=id;restTicks=id==0?100:id==3||id==8?90:id==35?200:id==34?240:id>=13?150:id>=5?65:45;walkTicks=0;paused=false;if(id==3)PlayPetEffect(true);}
+inline void StartSheepScene(unsigned id){if(custom||!(id<=19||(id>=23&&id<=35)))return;ResetWindowJump();ResetSheepCross();ClearProp();sheepClimbTicks=0;sheepClimbWindow=nullptr;dragging=false;jumping=false;dropped=false;vy=0;sheepThrowX=0;wet=false;splash=0;landingTicks=0;routine=id;restTicks=id==0?100:id==3||id==8?90:id==35?(style==0?240:200):id==34?240:id>=13?150:id>=5?65:45;walkTicks=0;paused=false;if(id==3)PlayPetEffect(true);}
 inline void Silence(){
   PlaySoundW(nullptr,nullptr,0);
   ClearProp();
@@ -428,7 +428,7 @@ inline LRESULT CALLBACK SkyProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
     PAINTSTRUCT ps{};HDC dc=BeginPaint(h,&ps);RECT r{};GetClientRect(h,&r);
     HBRUSH bg=CreateSolidBrush(RGB(255,0,255));FillRect(dc,&r,bg);DeleteObject(bg);
     auto o=[&](int a,int b,int c,int d,COLORREF color){HBRUSH brush=CreateSolidBrush(color);auto old=SelectObject(dc,brush);auto pen=SelectObject(dc,GetStockObject(NULL_PEN));Ellipse(dc,a*r.right/100,b*r.bottom/100,c*r.right/100,d*r.bottom/100);SelectObject(dc,pen);SelectObject(dc,old);DeleteObject(brush);};
-    if(skyMode==3){o(10,67,24,98,RGB(115,132,147));o(76,67,90,98,RGB(115,132,147));o(2,14,98,88,RGB(224,234,240));o(2,5,98,37,RGB(166,195,211));o(8,10,92,32,RGB(87,182,221));o(7,28,93,76,RGB(186,221,238));const int t=200-int(restTicks);if(t>=70&&t<=94)for(int i=0;i<7;i++){double u=(t-70)/24.0;int xx=50+int((i-3)*14*u),yy=12+int(u*50-std::sin(u*3.141592653589793)*27);o(xx,yy,xx+5,yy+9,RGB(105,201,240));}if(t>=110&&t<=145)for(int i=0;i<6;i++){int xx=12+i*14,yy=13-int(std::abs(std::sin(t*.2+i))*8);o(xx,yy,xx+13,yy+14,RGB(245,253,255));}}
+    if(skyMode==3){o(10,67,24,98,RGB(115,132,147));o(76,67,90,98,RGB(115,132,147));o(2,14,98,88,RGB(224,234,240));o(2,5,98,37,RGB(166,195,211));o(8,10,92,32,RGB(87,182,221));o(7,28,93,76,RGB(186,221,238));const int t=200-int(restTicks);if(style!=0&&t>=70&&t<=94)for(int i=0;i<7;i++){double u=(t-70)/24.0;int xx=50+int((i-3)*14*u),yy=12+int(u*50-std::sin(u*3.141592653589793)*27);o(xx,yy,xx+5,yy+9,RGB(105,201,240));}if(style!=0&&t>=110&&t<=145)for(int i=0;i<6;i++){int xx=12+i*14,yy=13-int(std::abs(std::sin(t*.2+i))*8);o(xx,yy,xx+13,yy+14,RGB(245,253,255));}}
     else if(skyMode==1&&custom){o(2,2,98,98,RGB(247,237,196));o(20,23,40,43,RGB(216,204,165));o(53,54,76,77,RGB(221,209,176));o(64,17,77,30,RGB(225,213,181));}
     else DrawSkyMaster(dc,r,skyMode==1);
     EndPaint(h,&ps);return 0;
@@ -436,17 +436,21 @@ inline LRESULT CALLBACK SkyProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
   return DefWindowProcW(h,msg,wp,lp);
 }
 inline void UpdateReentry(const RECT& work){
-  const int t=std::clamp(200-int(restTicks),0,200);
+  const int t=std::clamp((style==0?240:200)-int(restTicks),0,240);
   const int tw=(std::min)(size*3/2,int(work.right-work.left)),th=size*45/100;
   const int tx=std::clamp(x+size/2-tw/2,int(work.left),(std::max)(int(work.left),int(work.right)-tw)),ty=(std::max)(int(work.top),int(work.bottom)-th);
   const bool compositeBath=style==0;
-  if(compositeBath&&t>=94&&skyActor)ClearSky();
-  if(t<(compositeBath?94:180)&&(!skyActor||skyMode!=3)){ClearSky();skyMode=3;WNDCLASSW wc{};wc.lpfnWndProc=SkyProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"AivexusPetSkyActor";RegisterClassW(&wc);skyActor=CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TOPMOST,wc.lpszClassName,L"",WS_POPUP,tx,ty,tw,th,overlay,nullptr,wc.hInstance,nullptr);if(!skyActor){restTicks=0;return;}SetLayeredWindowAttributes(skyActor,RGB(255,0,255),210,LWA_COLORKEY|LWA_ALPHA);ShowWindow(skyActor,SW_SHOWNOACTIVATE);}
+  if(compositeBath&&t>=128&&skyActor)ClearSky();
+  if(t<(compositeBath?128:180)&&(!skyActor||skyMode!=3)){ClearSky();skyMode=3;WNDCLASSW wc{};wc.lpfnWndProc=SkyProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"AivexusPetSkyActor";RegisterClassW(&wc);skyActor=CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TOPMOST,wc.lpszClassName,L"",WS_POPUP,tx,ty,tw,th,overlay,nullptr,wc.hInstance,nullptr);if(!skyActor){restTicks=0;return;}SetLayeredWindowAttributes(skyActor,RGB(255,0,255),compositeBath?242:210,LWA_COLORKEY|LWA_ALPHA);ShowWindow(skyActor,SW_SHOWNOACTIVATE);}
   const int floor=int(work.bottom)-footOffset(),landing=floor-size/6;const double q=std::clamp(t/70.0,0.0,1.0);
   auto ease=[](double v){double u=std::clamp(v,0.0,1.0);return u*u*(3-2*u);};
-  y=t<70?int(work.top)-size+int((landing-int(work.top)+size)*q*q):t<78?landing+int(size/4*ease((t-70)/8.0)):t<94?landing+int(size/4*(1-ease((t-78)/16.0))):compositeBath&&t<145?floor:compositeBath&&t<180?floor-int(std::sin((t-145)*3.141592653589793/35)*size*.55):t<145?landing+int(std::sin((t-94)*.19)*size*.025):t<180?landing+int((floor-landing)*ease((t-145)/35.0)-std::sin((t-145)*3.141592653589793/35)*size*.55):floor;
+  if(compositeBath){
+    const int impact=(std::max)(int(work.top),ty+th*18/100-size*80/96);
+    const double u=std::clamp(t/90.0,0.0,1.0);
+    y=t<90?int(work.top)-size+int((impact-int(work.top)+size)*u*u):t<100?impact+int(size*.09*ease((t-90)/10.0)):t<128?impact+int(size*.09*(1-ease((t-100)/28.0))):t<178?floor:t<207?floor-int(std::sin((t-178)*3.141592653589793/29)*size*.55):floor;
+  }else y=t<70?int(work.top)-size+int((landing-int(work.top)+size)*q*q):t<78?landing+int(size/4*ease((t-70)/8.0)):t<94?landing+int(size/4*(1-ease((t-78)/16.0))):compositeBath&&t<145?floor:compositeBath&&t<180?floor-int(std::sin((t-145)*3.141592653589793/35)*size*.55):t<145?landing+int(std::sin((t-94)*.19)*size*.025):t<180?landing+int((floor-landing)*ease((t-145)/35.0)-std::sin((t-145)*3.141592653589793/35)*size*.55):floor;
   if(skyActor){SetWindowPos(skyActor,HWND_TOPMOST,tx,ty,tw,th,SWP_NOACTIVATE);InvalidateRect(skyActor,nullptr,FALSE);}
-  if(t==70)PlayPetEffect();if(t>=180)ClearSky();
+  if(t==(compositeBath?90:70))PlayPetEffect();if(t>=(compositeBath?128:180))ClearSky();
 }
 inline void UpdateSky(const RECT& work){
   if(!custom&&routine==35&&restTicks){UpdateReentry(work);return;}
@@ -527,7 +531,12 @@ inline void Draw(HWND h) {
     const auto& frame=sheepUfoFrames[sheepUfoIndex[std::clamp(240-int(restTicks),0,239)]];
     for(size_t i=0;i<frame.size();i+=5)ellipse(frame[i],frame[i+1],frame[i]+frame[i+2],frame[i+1]+frame[i+3],palette[frame[i+4]]);
   }else if(!custom&&style==0&&restTicks&&routine==35){
-    DrawRetroSheep(dc,reentryFrames[std::clamp(200-int(restTicks),0,199)]);
+    const int t=std::clamp(240-int(restTicks),0,239);
+    DrawRetroSheep(dc,reentryFrames[t]);
+    const COLORREF fx[]={RGB(65,174,232),RGB(125,220,255),RGB(255,255,255),RGB(240,83,29),RGB(255,209,71),RGB(205,216,226),RGB(239,246,250)};
+    const char* e=reentryEffects[t];auto hex=[](char c){return c<='9'?c-'0':c-'a'+10;};
+    auto byte=[&](int i){return hex(e[i])*16+hex(e[i+1]);};
+    for(int i=0;e[i];i+=10){int a=byte(i),b=byte(i+2),ww=byte(i+4),hh=byte(i+6);RECT r{a,b,a+ww,b+hh};HBRUSH brush=CreateSolidBrush(fx[byte(i+8)]);FillRect(dc,&r,brush);DeleteObject(brush);}
   }else if(!custom&&restTicks&&routine==35){
     const int t=200-int(restTicks);const double dirt=t<70?0:1-std::clamp((t-105)/40.0,0.0,1.0);const COLORREF wool=RGB(int(247-177*dirt),int(235-170*dirt),int(215-149*dirt));
     if(t>=15&&t<70)for(int i=0;i<4;i++){int xx=25+i*12+int(std::sin(t*.19+i)*5),yy=3+i*5;ellipse(xx,yy,xx+15,yy+13,RGB(112,113,120));}
@@ -729,7 +738,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(splash)--splash;
       if(landingTicks)--landingTicks;
       if(propTicks&&!--propTicks)ClearProp();
-      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=custom?(VocalAnimal()?20+unsigned(rng()%3):0):([](){unsigned n=unsigned(rng()%33),v=n>=20?n+3:n;if(int(v)==sheepLastRoutine){n=(n+1)%33;v=n>=20?n+3:n;}sheepLastRoutine=int(v);return v;})();restTicks=custom&&kind==3&&routine>=20?150:routine==0?100:routine==3?90:routine==8?90:!custom&&routine==35?200:!custom&&routine==34?240:!custom&&routine>=13?150:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
+      if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=custom?(VocalAnimal()?20+unsigned(rng()%3):0):([](){unsigned n=unsigned(rng()%33),v=n>=20?n+3:n;if(int(v)==sheepLastRoutine){n=(n+1)%33;v=n>=20?n+3:n;}sheepLastRoutine=int(v);return v;})();restTicks=custom&&kind==3&&routine>=20?150:routine==0?100:routine==3?90:routine==8?90:!custom&&routine==35?(style==0?240:200):!custom&&routine==34?240:!custom&&routine>=13?150:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
       // Inspect a real supporting window only at a reduced cadence.
       if(!custom&&!jumping&&!restTicks&&!prop&&ticks%3==0&&y<work.bottom-87-12){
         if(BeginWindowJump(work)){SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;}

@@ -118,15 +118,18 @@ def generate_master(root, out):
     # Generate the same timeline on all platforms from a single table.
     def reentry_id(t):
         if t < 15: return 3
-        if t < 70: return 52 + (t // 5) % 2
-        if t < 94: return 54
-        if t < 110: return 49
-        if t < 130: return 50
-        if t < 145: return 51
-        if t < 180: return 9 + min(4, (t - 145) * 5 // 35)
-        if t < 196: return 36 + (t - 180) // 2 % 3
+        if t < 96: return 52 + (t // 5) % 2
+        if t < 128: return 54
+        if t < 145: return 49
+        if t < 160: return 50
+        if t < 178: return 51
+        if t < 207: return 9 + min(4, (t - 178) * 5 // 29)
+        if t < 224: return 36 + (t - 207) // 2 % 3
         return 31
-    timeline = [reentry_id(t) for t in range(200)]
+    timeline = [reentry_id(t) for t in range(240)]
+    assert timeline[89] in (52,53) and timeline[90] in (52,53)
+    assert timeline[96] == 54 and timeline[127] == 54 and timeline[128] == 49
+    assert timeline[178] == 9 and timeline[207] == 36 and timeline[239] == 31
     if not set(timeline).issubset(ids):
         raise RuntimeError("Reentry timeline contains unavailable frame")
     values = ",".join(map(str, timeline))
@@ -136,6 +139,49 @@ def generate_master(root, out):
         f.write("inline constexpr int reentryFrames[]={"+values+"};\n")
     with (out / "lib/sheep_master_frames.dart").open("a", encoding="utf-8") as f:
         f.write("const reentryFrames=<int>["+values+"];\n")
+
+    # Foreground impact effects in the same 96x96 logical sprite space.
+    # Each record is x,y,w,h,palette (two hex digits per field).
+    # Splash particles arc up and out, residual flames shrink, then steam rises.
+    effects = []
+    for t in range(240):
+        rects = []
+        def rect(x,y,w,h,c):
+            x,y,w,h = int(x),int(y),int(w),int(h)
+            if 0 <= x < 96 and 0 <= y < 96 and w > 0 and h > 0:
+                rects.append((x,y,min(w,96-x),min(h,96-y),c))
+        if 96 <= t < 108:
+            u = (t-96)/12
+            for i in range(3):
+                h = int((1-u)*(13+i*3))
+                rect(34+i*10, 52-h, 4+i%2, h, 3)
+                rect(35+i*10, 52-h//2, 2, h//2, 4)
+        if 90 <= t < 120:
+            for i in range(12):
+                age = t-90-(i%3)*3
+                if 0 <= age < 24:
+                    u = age/24
+                    side = -1 if i%2==0 else 1
+                    x = 46+side*(8+(29+(i%4)*3)*u)
+                    y = 81-(30+(i%4)*6)*4*u*(1-u)
+                    rect(x,y,3+i%2,5-(age//8),i%2)
+                    rect(x+1,y,1,2,2)
+        if 101 <= t < 128:
+            for i in range(4):
+                age = t-101-i*3
+                if 0 <= age < 20:
+                    rect(29+i*10+((age//4)%2)*3,48-age,4+age//5,3+age//6,5+i%2)
+        effects.append("".join("".join(f"{v:02x}" for v in item) for item in rects))
+    assert effects[90] and effects[100] and effects[115] and not effects[128]
+    effect_values = ",".join(json.dumps(s) for s in effects)
+    for filename, language in ((dest / "SheepMasterFrames.kt","kt"),(out / "windows/runner/sheep_master_frames.h","cpp"),(out / "lib/sheep_master_frames.dart","dart")):
+        with filename.open("a", encoding="utf-8") as f:
+            if language == "kt":
+                f.write("internal val reentryEffects=arrayOf("+effect_values+")\n")
+            elif language == "cpp":
+                f.write("inline constexpr const char* reentryEffects[]={"+effect_values+"};\n")
+            else:
+                f.write("const reentryEffects=<String>["+effect_values+"];\n")
 
     # Shared remaining single-sheep scene pose table. Index is remaining ticks.
     special_ids = (2,4,5,15,16,19,23,24,29,30)
