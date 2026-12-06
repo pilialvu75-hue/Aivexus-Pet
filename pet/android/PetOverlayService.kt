@@ -183,7 +183,45 @@ class PetOverlayService : Service() {
         if(t==(if(compositeBath)90 else 70))playJumpEffect()
         if(t>=(if(compositeBath)128 else 180))clearSky()
     }
+    private fun pairScene()=restTicks>0&&(!custom&&routine in intArrayOf(13,14,33)||custom&&kind==3&&routine==22)
+    private fun pairChase()=(routine==13||custom&&routine==22)&&restTicks>55
+    private var partnerSide=1
+    private fun updatePartner(area:Rect,p:WindowManager.LayoutParams){
+        val wm=window?:return
+        val limit=(area.width()-size).coerceAtLeast(0)
+        val chase=pairChase()
+        val progress=(150-restTicks).coerceIn(0,150)
+        val gap=(size*(if(chase)1.03f+.12f*sin(progress*.17f) else .79f+.23f*(1-progress/150f))).toInt()
+        if(skyKind!=4){
+            clearSky()
+            partnerSide=if(p.x<=limit/2)1 else -1
+            if(limit>=gap)p.x=p.x.coerceIn(if(partnerSide<0)gap else 0,if(partnerSide>0)limit-gap else limit)
+            val actor=object:View(this){
+                private val ink=Paint()
+                override fun onDraw(canvas:Canvas){
+                    canvas.save();canvas.scale(width/96f,height/96f)
+                    val running=pairChase()
+                    val facing=if(running)if(custom) -partnerSide else partnerSide else -partnerSide
+                    if(facing<0){canvas.translate(96f,0f);canvas.scale(-1f,1f)}
+                    if(!custom&&routine!=33)drawWolf(canvas,ink,if(running)((150-restTicks)/4)%4 else 7)
+                    else drawRetroSheep(canvas,ink,if(running)5+((150-restTicks)/3)%4 else 30,!custom&&routine==33)
+                    canvas.restore()
+                }
+            }
+            val lp=WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,PixelFormat.TRANSLUCENT)
+            lp.gravity=Gravity.TOP or Gravity.LEFT;lp.alpha=.8f
+            try{wm.addView(actor,lp);skyActor=actor;skyLayout=lp;skyKind=4}catch(_:Exception){clearSky();return}
+        }
+        val lp=skyLayout?:return
+        val vertical=limit<gap
+        val xx=if(vertical)p.x else (p.x+partnerSide*gap).coerceIn(0,limit)
+        val yy=if(vertical)(p.y-size).coerceAtLeast(0) else p.y
+        if(!vertical)direction=if(chase)if(custom)partnerSide else -partnerSide else partnerSide
+        if(lp.x!=xx||lp.y!=yy){lp.x=xx;lp.y=yy;try{wm.updateViewLayout(skyActor,lp)}catch(_:Exception){clearSky();return}}
+        skyActor?.invalidate()
+    }
     private fun updateSky(area:Rect,p:WindowManager.LayoutParams){
+        if(pairScene()){updatePartner(area,p);return}
         if(!custom&&routine==35&&restTicks>0){updateReentry(area,p);return}
         val wm=window?:return
         val mode=if(restTicks>0&&!custom&&routine==34)2 else if(restTicks>0&&(!custom&&routine==28||custom&&kind==3&&routine in 20..21))1 else 0
@@ -739,7 +777,9 @@ class PetOverlayService : Service() {
                     }
                     if(kind==3){
                         val t=(150-restTicks).coerceIn(0,149)
-                        if(restTicks>0&&routine==22){
+                        if(restTicks>0&&routine==22&&skyKind==4){
+                            drawWolf(canvas,paint,if(pairChase())((150-restTicks)/4)%4 else 7)
+                        }else if(restTicks>0&&routine==22){
                             val wx=if(t<85)4f+sin(t*.18f)*8f else 4f
                             canvas.save();canvas.translate(wx,43f);canvas.scale(.48f,.48f);drawWolf(canvas,paint,if(t<85)(t/4)%4 else 7);canvas.restore()
                             canvas.save();canvas.translate(51f,43f);canvas.scale(.46f,.46f);drawRetroSheep(canvas,paint,if(t<85)5+(t/3)%4 else 30);canvas.restore()
@@ -877,6 +917,13 @@ class PetOverlayService : Service() {
                     o(10f,40f,72f,76f,wool);for(i in 0..4)o(10f+i*11,35f,29f+i*11,60f,wool)
                     o(59f,45f,84f,75f,Color.rgb(149,111,89));o(62f,44f,72f,50f,Color.rgb(105,78,67));o(69f,50f,81f,62f,Color.WHITE);o(75f,53f,80f,59f,Color.BLACK);o(78f,68f,85f,if(t in 15..80)79f else 73f,Color.rgb(66,46,38))
                     if(t in 70..94||t in 112..145||t in 165..195){for(i in 0..6){val yy=78f-((t*3+i*11)%42);val xx=8f+i*12;o(xx,yy,xx+8,yy+8,if(t<95)Color.rgb(114,204,241) else Color.rgb(240,251,255))}}
+                    canvas.restore();return
+                }
+                if(pairScene()&&skyKind==4){
+                    drawRetroSheep(canvas,paint,if(pairChase())5+((150-restTicks)/3)%4 else if(routine==33)4 else 30)
+                    if(routine==14||routine==13&&!pairChase()){
+                        paint.color=Color.rgb(235,130,155);canvas.drawCircle(69f,24f,4f,paint);canvas.drawCircle(76f,24f,4f,paint)
+                    }
                     canvas.restore();return
                 }
                 if(restTicks>0&&routine==33&&style=="chibi"){

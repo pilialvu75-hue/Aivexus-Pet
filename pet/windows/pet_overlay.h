@@ -63,7 +63,9 @@ inline bool sheepHardLanding=false;
 inline int obstacleX=0, obstacleY=0;
 inline HWND skyActor=nullptr,beamActor=nullptr;
 inline void ClearBeam(){if(beamActor){DestroyWindow(beamActor);beamActor=nullptr;}}
-inline int skyMode=0,skyOriginY=-1;
+inline int skyMode=0,skyOriginY=-1,partnerSide=1;
+inline bool PairScene(){return restTicks&&((!custom&&(routine==13||routine==14||routine==33))||(custom&&kind==3&&routine==22));}
+inline bool PairChase(){return (routine==13||(custom&&routine==22))&&restTicks>55;}
 inline void ClearSky(){ClearBeam();if(skyActor){DestroyWindow(skyActor);skyActor=nullptr;}skyMode=0;}
 inline HWND prop=nullptr;
 inline bool propPuddle=false;
@@ -422,6 +424,19 @@ inline void DrawSkyMaster(HDC dc,const RECT& r,bool moon){
     if(c!='0'){int index=c<='9'?c-'0':c-'a'+10;RECT rr{xx*r.right/cols,yy*r.bottom/rows,end*r.right/cols,(yy+1)*r.bottom/rows};FillRect(dc,&rr,brushes[index]);}xx=end;}}
   for(int i=1;i<16;i++)DeleteObject(brushes[i]);
 }
+inline void DrawPartnerMaster(HDC dc,const RECT& r){
+  const bool running=PairChase(),wolf=!custom&&routine!=33,black=!custom&&routine==33;
+  const int t=150-int(restTicks),id=wolf?(running?(t/4)%4:7):(running?5+(t/3)%4:30);
+  const char* data=nullptr;
+  const COLORREF* palette=wolf?wolfColors:black?blackSheepColors:masterColors;
+  if(wolf)data=wolfFrames[id];else for(int i=0;i<int(sizeof(masterIds)/sizeof(masterIds[0]));i++)if(masterIds[i]==id){data=masterFrames[i];break;}
+  if(!data)return;
+  const int facing=running?(custom?-partnerSide:partnerSide):-partnerSide;
+  HBRUSH brushes[16]{};for(int i=1;i<16;i++)brushes[i]=CreateSolidBrush(palette[i]);
+  for(int yy=0;yy<64;yy++){int xx=0;while(xx<64){char c=data[yy*64+xx];int end=xx+1;while(end<64&&data[yy*64+end]==c)end++;
+    if(c!='0'){int i=c<='9'?c-'0':c-'a'+10;RECT rr{(facing>0?xx:64-end)*r.right/64,yy*r.bottom/64-6*r.bottom/96,(facing>0?end:64-xx)*r.right/64,(yy+1)*r.bottom/64-6*r.bottom/96};FillRect(dc,&rr,brushes[i]);}xx=end;}}
+  for(int i=1;i<16;i++)DeleteObject(brushes[i]);
+}
 inline LRESULT CALLBACK SkyProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
   if(msg==WM_NCHITTEST)return HTTRANSPARENT;
   if(msg==WM_MOUSEACTIVATE)return MA_NOACTIVATE;
@@ -429,7 +444,8 @@ inline LRESULT CALLBACK SkyProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
     PAINTSTRUCT ps{};HDC dc=BeginPaint(h,&ps);RECT r{};GetClientRect(h,&r);
     HBRUSH bg=CreateSolidBrush(RGB(255,0,255));FillRect(dc,&r,bg);DeleteObject(bg);
     auto o=[&](int a,int b,int c,int d,COLORREF color){HBRUSH brush=CreateSolidBrush(color);auto old=SelectObject(dc,brush);auto pen=SelectObject(dc,GetStockObject(NULL_PEN));Ellipse(dc,a*r.right/100,b*r.bottom/100,c*r.right/100,d*r.bottom/100);SelectObject(dc,pen);SelectObject(dc,old);DeleteObject(brush);};
-    if(skyMode==3){o(10,67,24,98,RGB(115,132,147));o(76,67,90,98,RGB(115,132,147));o(2,14,98,88,RGB(224,234,240));o(2,5,98,37,RGB(166,195,211));o(8,10,92,32,RGB(87,182,221));o(7,28,93,76,RGB(186,221,238));const int t=200-int(restTicks);if(style!=0&&t>=70&&t<=94)for(int i=0;i<7;i++){double u=(t-70)/24.0;int xx=50+int((i-3)*14*u),yy=12+int(u*50-std::sin(u*3.141592653589793)*27);o(xx,yy,xx+5,yy+9,RGB(105,201,240));}if(style!=0&&t>=110&&t<=145)for(int i=0;i<6;i++){int xx=12+i*14,yy=13-int(std::abs(std::sin(t*.2+i))*8);o(xx,yy,xx+13,yy+14,RGB(245,253,255));}}
+    if(skyMode==4){DrawPartnerMaster(dc,r);}
+    else if(skyMode==3){o(10,67,24,98,RGB(115,132,147));o(76,67,90,98,RGB(115,132,147));o(2,14,98,88,RGB(224,234,240));o(2,5,98,37,RGB(166,195,211));o(8,10,92,32,RGB(87,182,221));o(7,28,93,76,RGB(186,221,238));const int t=200-int(restTicks);if(style!=0&&t>=70&&t<=94)for(int i=0;i<7;i++){double u=(t-70)/24.0;int xx=50+int((i-3)*14*u),yy=12+int(u*50-std::sin(u*3.141592653589793)*27);o(xx,yy,xx+5,yy+9,RGB(105,201,240));}if(style!=0&&t>=110&&t<=145)for(int i=0;i<6;i++){int xx=12+i*14,yy=13-int(std::abs(std::sin(t*.2+i))*8);o(xx,yy,xx+13,yy+14,RGB(245,253,255));}}
     else if(skyMode==1&&custom&&kind!=3){o(2,2,98,98,RGB(247,237,196));o(20,23,40,43,RGB(216,204,165));o(53,54,76,77,RGB(221,209,176));o(64,17,77,30,RGB(225,213,181));}
     else DrawSkyMaster(dc,r,skyMode==1);
     EndPaint(h,&ps);return 0;
@@ -453,7 +469,27 @@ inline void UpdateReentry(const RECT& work){
   if(skyActor){SetWindowPos(skyActor,HWND_TOPMOST,tx,ty,tw,th,SWP_NOACTIVATE);InvalidateRect(skyActor,nullptr,FALSE);}
   if(t==(compositeBath?90:70))PlayPetEffect();if(t>=(compositeBath?128:180))ClearSky();
 }
+inline void UpdatePartner(const RECT& work){
+  const int left=int(work.left),right=(std::max)(left,int(work.right)-size);
+  const bool chase=PairChase();const int t=150-int(restTicks);
+  const int gap=int(size*(chase?1.03+.12*std::sin(t*.17):.79+.23*(1-t/150.0)));
+  if(!skyActor||skyMode!=4){
+    ClearSky();partnerSide=x<=left+(right-left)/2?1:-1;skyMode=4;
+    if(right-left>=gap)x=std::clamp(x,partnerSide<0?left+gap:left,partnerSide>0?right-gap:right);
+    WNDCLASSW wc{};wc.lpfnWndProc=SkyProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=L"AivexusPetSkyActor";RegisterClassW(&wc);
+    skyActor=CreateWindowExW(WS_EX_LAYERED|WS_EX_TRANSPARENT|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TOPMOST,wc.lpszClassName,L"",WS_POPUP,x,y,size,size,overlay,nullptr,wc.hInstance,nullptr);
+    if(!skyActor){ClearSky();return;}
+    SetLayeredWindowAttributes(skyActor,RGB(255,0,255),255,LWA_COLORKEY|LWA_ALPHA);
+  }
+  const bool vertical=right-left<gap;
+  const int xx=vertical?x:std::clamp(x+partnerSide*gap,left,right);
+  const int yy=vertical?(std::max)(int(work.top),y-size):y;
+  if(!vertical)dir=chase?(custom?partnerSide:-partnerSide):partnerSide;
+  SetWindowPos(skyActor,HWND_TOPMOST,xx,yy,size,size,SWP_NOACTIVATE|SWP_SHOWWINDOW);
+  InvalidateRect(skyActor,nullptr,FALSE);
+}
 inline void UpdateSky(const RECT& work){
+  if(PairScene()){UpdatePartner(work);return;}
   if(!custom&&routine==35&&restTicks){UpdateReentry(work);return;}
   const int mode=restTicks&&!custom&&routine==34?2:restTicks&&((!custom&&routine==28)||(custom&&kind==3&&routine>=20&&routine<=21))?1:0;
   if(!mode){ClearSky();skyOriginY=-1;return;}
@@ -530,7 +566,12 @@ inline void Draw(HWND h) {
     Ellipse(dc,a,b,c,d);SelectObject(dc,pen);SelectObject(dc,prev);DeleteObject(brush);
   };
   int special=-1;if(restTicks)for(int i=0;i<int(sizeof(specialSceneIds)/sizeof(specialSceneIds[0]));i++)if(int(routine)==specialSceneIds[i]){special=i;break;}
-  if(!custom&&routine==28&&restTicks){
+  if(PairScene()&&skyMode==4){
+    const int tick=150-int(restTicks);
+    if(custom)DrawWolf(dc,PairChase()?(tick/4)%4:7);
+    else DrawRetroSheep(dc,PairChase()?5+(tick/3)%4:routine==33?4:30);
+    if(!custom&&(routine==14||routine==13&&!PairChase())){ellipse(65,20,73,28,RGB(235,130,155));ellipse(72,20,80,28,RGB(235,130,155));}
+  }else if(!custom&&routine==28&&restTicks){
     const int tick=std::clamp(240-int(restTicks),0,239),id=moonRevealFrames[tick];
     if(id<0)DrawRetroSheep(dc,-id-1);
     else{if(tick>=101&&tick<=198)DrawWolf(dc,11,0,96,0,true);DrawWolf(dc,id);}

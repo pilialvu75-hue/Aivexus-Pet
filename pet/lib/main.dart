@@ -289,14 +289,22 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     body: Column(children: [
       Expanded(child: LayoutBuilder(builder: (context, c) {
         width = max(0.0, c.maxWidth - 96);
+        final pair=photo==null&&const [13,14,33].contains(previewSheepScene);
+        final px=track.sample(now).dx.clamp(0.0,width).toDouble();
+        final py=max(0.0,track.sample(now).dy)+12;
+        final partnerRight=px<=width/2;
+        final chase=previewSheepScene==13&&previewSceneElapsed<3800;
+        final gap=chase?96+10*sin(previewSceneElapsed/240):96-16*(previewSceneElapsed/6000).clamp(0.0,1.0);
+        final pairX=width>=gap?px.clamp(partnerRight?0.0:gap,partnerRight?width-gap:width).toDouble():px;
         return Stack(clipBehavior: Clip.hardEdge, children: [
-          Positioned(left: track.sample(now).dx.clamp(0.0,width).toDouble(), bottom: max(0.0,track.sample(now).dy) + 12,
+          if(pair)Positioned(left:width>=gap?(pairX+(partnerRight?gap:-gap)).clamp(0.0,width).toDouble():pairX,bottom:width>=gap?py:py+96,child:IgnorePointer(child:Transform.flip(flipX:chase?!partnerRight:partnerRight,child:CustomPaint(size:const Size(96,96),painter:PairPreviewPainter(black:previewSheepScene==33,chase:chase,elapsed:previewSceneElapsed))))),
+          Positioned(left: pair?pairX:px, bottom: py,
             child: GestureDetector(onTap: () { if(sound&&photo==null) unawaited(playPreviewEffect()); setState((){previewSheepScene=null;previewSheepMarathon=false;motion.jump();}); },
               onPanStart: (_) { previewSheepScene=null;previewSheepMarathon=false;dragging=true; toss=0; drag.reset(Offset(motion.x,motion.y),now); },
               onPanUpdate: (d) => setState(() {motion.x = (motion.x+d.delta.dx).clamp(0.0,width).toDouble(); track.reset(Offset(motion.x,motion.y),now); drag.add(Offset(motion.x,motion.y),now);}),
               onPanEnd: (_) { toss=drag.tossForce(now).dx.clamp(-18.0,18.0).toDouble(); dragging=false; },
               onPanCancel: () { dragging=false; toss=0; },
-              child: Transform.flip(flipX: motion.direction < 0,
+              child: Transform.flip(flipX: pair?(chase?partnerRight:!partnerRight):motion.direction < 0,
                 child: photo == null ? CustomPaint(size: const Size(96,96), painter: SheepPainter(phase, motion.action,style:style,scene:previewSheepScene,elapsed:previewSceneElapsed)) : CustomPaint(size:const Size(96,96),painter:AvatarPainter(photo!,style,phase,motion.action)))),
           ),
         ]);
@@ -348,6 +356,20 @@ void _drawRetroSheep(Canvas canvas,int id,{bool black=false}){
   final ink=Paint()..isAntiAlias=false;
   for(var y=0;y<n;y++){var x=0;while(x<n){final c=data.codeUnitAt(y*n+x);var end=x+1;while(end<n&&data.codeUnitAt(y*n+end)==c){end++;}
     if(c!=48){ink.color=colors[c<=57?c-48:c-87];canvas.drawRect(Rect.fromLTRB(x*step,y*step-6,end*step,(y+1)*step-6),ink);}x=end;}}
+}
+class PairPreviewPainter extends CustomPainter {
+  PairPreviewPainter({required this.black,required this.chase,required this.elapsed});
+  final bool black,chase;
+  final double elapsed;
+  @override
+  void paint(Canvas canvas,Size size){
+    canvas.save();canvas.scale(size.width/96,size.height/96);
+    if(black){_drawRetroSheep(canvas,30,black:true);}
+    else{drawWolfMaster(canvas,chase?(elapsed/160).floor()%4:7);}
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant PairPreviewPainter old)=>old.black!=black||old.chase!=chase||old.elapsed!=elapsed;
 }
 class SheepPainter extends CustomPainter {
   SheepPainter(this.phase,this.action,{this.style=AvatarStyle.chibi,this.scene,this.elapsed=0});
@@ -418,18 +440,10 @@ class SheepPainter extends CustomPainter {
       canvas.restore();return;
     }
     final special=scene==null?-1:specialSceneIds.indexOf(scene!);
-    if(style==AvatarStyle.chibi&&scene==33){
-      final shift=sin(elapsed/400)*5;
-      canvas.save();canvas.translate(shift,43);canvas.scale(.48,.48);_drawRetroSheep(canvas,4);canvas.restore();
-      canvas.save();canvas.translate(96-shift,43);canvas.scale(-.48,.48);_drawRetroSheep(canvas,30,black:true);canvas.restore();
-      canvas.restore();return;
-    }
-    if(style==AvatarStyle.chibi&&(scene==13||scene==14)){
-      final chase=scene==13&&elapsed<2200;
-      final wx=chase?3+sin(elapsed/180)*8:8.0;
-      canvas.save();canvas.translate(wx,43);canvas.scale(.48,.48);drawWolfMaster(canvas,chase?(elapsed/160).floor()%4:7);canvas.restore();
-      canvas.save();canvas.translate(51,43);canvas.scale(.46,.46);_drawRetroSheep(canvas,chase?5+(elapsed/120).floor()%4:30);canvas.restore();
-      if(!chase){final heart=Paint()..color=const Color(0xffeb829b);canvas.drawCircle(const Offset(46,45),4,heart);}
+    if(scene==33||scene==13||scene==14){
+      final chase=scene==13&&elapsed<3800;
+      _drawRetroSheep(canvas,chase?5+(elapsed/120).floor()%4:scene==33?4:30);
+      if(scene!=33&&!chase){final heart=Paint()..color=const Color(0xffeb829b);canvas.drawCircle(const Offset(69,24),4,heart);canvas.drawCircle(const Offset(76,24),4,heart);}
       canvas.restore();return;
     }
     if(style==AvatarStyle.chibi&&(scene==null||special>=0||const [0,1,3,6,7,8,9,10,11,12,17,18,25,26,27,31,32].contains(scene))){

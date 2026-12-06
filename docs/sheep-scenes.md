@@ -107,3 +107,6 @@ Windows scene 35 now runs its own tick and trajectory before ordinary window-sur
 
 ## Wolf integration hardening
 The preset retains its original approved gray palette, while user-selected fur colors tint the neutral fur entries without changing eyes, outlines or costume. The non-Chibi Flutter sheep scenes also use the new wolf. Windows mirrors partner offsets, isolates moon-scene motion from ordinary falling physics, and registers the three WAV resources with explicit newline characters. Android uses the existing lower-opacity moon overlay behavior to reduce touch-obscuration risk. No new runtime dependency.
+
+## Full-size pair encounters and natural howl
+Native scenes 13, 14, 33 and wolf routine 22 now use a second click-through mascot-sized actor, reusing the existing sky overlay lifecycle. Both sprites retain their standard render size, with a bounded relative separation, facing and chase poses; narrow screens use a vertical arrangement. The original single-window render remains an emergency fallback if creating the native actor fails. Flutter preview draws two independent 96x96 canvases. The new howl is a short edited excerpt of the US Fish and Wildlife Service public-domain Wolf_howls.ogg recording, pinned by SHA-1 and packaged with attribution. CI and physical visual/audio verification pending.

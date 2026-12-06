@@ -29,6 +29,22 @@ void main() {
       expect(isSheepScene(id), isFalse);
     }
   });
+  testWidgets('pair scenes paint independent full-size actors', (tester) async {
+    for(final id in [13,14,33]){
+      for(final tick in [0,30,94,149]){
+        final recorder=ui.PictureRecorder();
+        final canvas=Canvas(recorder);
+        SheepPainter(400+tick*40.0,PetAction.walk,scene:id,elapsed:tick*40.0).paint(canvas,const Size(96,96));
+        canvas.save();canvas.translate(96,0);
+        PairPreviewPainter(black:id==33,chase:id==13&&tick<95,elapsed:tick*40.0).paint(canvas,const Size(96,96));
+        canvas.restore();
+        final picture=recorder.endRecording();
+        final image=await picture.toImage(192,96);
+        expect(image.width,192);expect(image.height,96);
+        image.dispose();picture.dispose();
+      }
+    }
+  });
   test('approved wolf atlas and moon timeline are complete', () {
     expect(wolfFrames.length,20);
     expect(wolfFrames.every((f)=>f.length==4096),isTrue);
