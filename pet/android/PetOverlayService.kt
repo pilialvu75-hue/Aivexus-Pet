@@ -88,6 +88,23 @@ class PetOverlayService : Service() {
             if(c!='0'){paint.color=colors[c.digitToInt(16)];canvas.drawRect(x*step,y*step-6f,end*step,(y+1)*step-6f,paint)};x=end}}
         paint.isAntiAlias=aa
     }
+    private fun drawWolf(canvas:Canvas,paint:Paint,id:Int,fleece:Boolean=false){
+        val data=if(fleece)wolfFleece else wolfFrames[id]
+        val aa=paint.isAntiAlias;paint.isAntiAlias=false
+        for(y in 0 until 64){var x=0;while(x<64){val c=data[y*64+x];var end=x+1;while(end<64&&data[y*64+end]==c)end++
+            if(c!='0'){paint.color=wolfColors[c.digitToInt(16)];canvas.drawRect(x*1.5f,y*1.5f-6f,end*1.5f,(y+1)*1.5f-6f,paint)};x=end}}
+        paint.isAntiAlias=aa
+    }
+    private fun playHowlEffect(){
+        if(!getSharedPreferences("pet_native_settings",MODE_PRIVATE).getBoolean("effects",false))return
+        stopBleat()
+        try{
+            val player=MediaPlayer.create(this,R.raw.pet_howl)?:return
+            bleatPlayer=player
+            player.setOnCompletionListener{if(bleatPlayer===it)stopBleat()}
+            player.start()
+        }catch(_:Exception){stopBleat()}
+    }
     private var skyActor: View?=null
     private var skyLayout: WindowManager.LayoutParams?=null
     private var skyKind=0
@@ -189,6 +206,7 @@ class PetOverlayService : Service() {
             t<220->target
             else->mix(target,-sw,(t-220)/20f)
         }
+        if(mode==1&&(!custom||kind==3))direction=if(p.x+size/2<=xx+sw/2)1 else -1
         if(mode==2&&skyOriginY<0)skyOriginY=p.y
         val yy=if(mode==1)top else minOf(area.height()*3/10,(skyOriginY-sh-size/2).coerceAtLeast(0))
         if(skyKind!=mode||skyLayout?.width!=sw||skyLayout?.height!=sh){
@@ -198,7 +216,7 @@ class PetOverlayService : Service() {
                 override fun onDraw(canvas:Canvas){
                     canvas.save();canvas.scale(width/100f,height/100f)
                     fun o(x:Float,y:Float,r:Float,b:Float,c:Int){brush.color=c;canvas.drawOval(x,y,r,b,brush)}
-                    if(mode==1&&custom){o(2f,2f,98f,98f,Color.rgb(247,237,196));o(20f,23f,40f,43f,Color.rgb(216,204,165));o(53f,54f,76f,77f,Color.rgb(221,209,176));o(64f,17f,77f,30f,Color.rgb(225,213,181))}
+                    if(mode==1&&custom&&kind!=3){o(2f,2f,98f,98f,Color.rgb(247,237,196));o(20f,23f,40f,43f,Color.rgb(216,204,165));o(53f,54f,76f,77f,Color.rgb(221,209,176));o(64f,17f,77f,30f,Color.rgb(225,213,181))}
                     else {
                         val pixels=if(mode==1)skyMoonPixels else skyUfoPixels
                         val palette=if(mode==1)skyMoonColors else skyUfoColors
@@ -598,7 +616,7 @@ class PetOverlayService : Service() {
             if (!Settings.canDrawOverlays(this@PetOverlayService)) { stopSelf(); return }
             val awake = (getSystemService(POWER_SERVICE) as PowerManager).isInteractive
             v.visibility = if (awake) View.VISIBLE else View.INVISIBLE
-            if(!awake&&wasAwake){clearSky();if(!custom&&routine in 34..35){restTicks=0;skyOriginY=-1};silence();clearObstacle();sheepThrowX=0f}
+            if(!awake&&wasAwake){clearSky();if(!custom&&routine in intArrayOf(28,34,35)){restTicks=0;skyOriginY=-1};silence();clearObstacle();sheepThrowX=0f}
             wasAwake=awake
             if (awake && !paused && !dragging) {
                 if(!custom)sheepFrame=(sheepFrame+1)%10000
@@ -611,10 +629,11 @@ class PetOverlayService : Service() {
                 if(obstacleTicks>0&&--obstacleTicks==0)clearObstacle()
                 if(splash>0)splash--
                 if(landingTicks>0)landingTicks--
-                if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=chooseRoutine();restTicks=if(custom&&kind==3&&routine>=20)150 else if(routine==0)100 else if(routine==3)90 else if(routine==8)90 else if(!custom&&routine==35)(if(style=="chibi")240 else 200) else if(!custom&&routine==34)240 else if(!custom&&routine>=13)150 else if(routine>=5)65 else 45;wet=false;if(!custom&&routine==3)playJumpEffect(true)}
+                if(!jumping && restTicks==0 && ++walkTicks>=nextWalk){walkTicks=0;nextWalk=kotlin.random.Random.nextInt(100,300);routine=chooseRoutine();restTicks=if(custom&&kind==3&&routine>=20)150 else if(routine==0)100 else if(routine==3)90 else if(routine==8)90 else if(!custom&&routine==35)(if(style=="chibi")240 else 200) else if(!custom&&routine==34)240 else if(!custom&&routine==28)240 else if(!custom&&routine>=13)150 else if(routine>=5)65 else 45;wet=false;if(!custom&&routine==3)playJumpEffect(true)}
                 if(restTicks>0){
                     restTicks--
                     if(!custom&&routine==34&&restTicks==165)playJumpEffect()
+                    if(!custom&&routine==28&&restTicks==94||custom&&kind==3&&routine in 20..21&&restTicks==90)playHowlEffect()
                     if(!custom&&routine==11){val ramp=minOf(1f,(65-restTicks)/12f,restTicks/12f).coerceAtLeast(0f);p.x=(p.x+direction*max(1,(size*(.025f+.045f*ramp)).toInt())).coerceIn(0,limit)}
                     if(routine==1&&restTicks%9==0)direction=-direction
                     if(!custom&&restTicks==0&&(routine==1||routine==2||routine==4)){createObstacle();if(obstacle!=null){jumping=true;verticalSpeed=if(routine==4)-size*.08f else -size*.21f}else routine=0}
@@ -642,12 +661,12 @@ class PetOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == "STOP") { stopSelf(); return START_NOT_STICKY }
-        if (intent?.action == "PAUSE") { paused = !paused; if(paused){clearSky();if(!custom&&routine in 34..35){restTicks=0;skyOriginY=-1;params?.let{it.y=floorY;pet?.let{v->try{window?.updateViewLayout(v,it)}catch(_:Exception){}}};pet?.visibility=View.VISIBLE};silence();clearObstacle()}; return START_NOT_STICKY }
+        if (intent?.action == "PAUSE") { paused = !paused; if(paused){clearSky();if(!custom&&routine in intArrayOf(28,34,35)){restTicks=0;skyOriginY=-1;params?.let{it.y=floorY;pet?.let{v->try{window?.updateViewLayout(v,it)}catch(_:Exception){}}};pet?.visibility=View.VISIBLE};silence();clearObstacle()}; return START_NOT_STICKY }
         if (intent?.action == "SHEEP_SCENE") {
             val id=intent.getIntExtra("scene",-1)
             if(pet!=null&&!custom&&(id in 0..19||id in 23..35)){
                 clearObstacle();dragging=false;jumping=false;dropped=false;verticalSpeed=0f;sheepThrowX=0f;wet=false;splash=0;landingTicks=0
-                routine=id;restTicks=when(id){0->100;3,8->90;34->240;35->if(style=="chibi")240 else 200;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
+                routine=id;restTicks=when(id){0->100;3,8->90;28,34->240;35->if(style=="chibi")240 else 200;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
                 if(id==3)playJumpEffect(true)
                 pet?.invalidate()
             }
@@ -685,7 +704,7 @@ class PetOverlayService : Service() {
         val initialScene=intent?.getIntExtra("initialSheepScene",-1) ?: -1
         if(!custom&&(initialScene in 0..19||initialScene in 23..35)){
             clearObstacle();jumping=false;dropped=false;verticalSpeed=0f;sheepThrowX=0f;wet=false;splash=0;landingTicks=0;routine=initialScene
-            restTicks=when(initialScene){0->100;3,8->90;34->240;35->if(style=="chibi")240 else 200;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
+            restTicks=when(initialScene){0->100;3,8->90;28,34->240;35->if(style=="chibi")240 else 200;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
             if(initialScene==3)playJumpEffect(true)
         }
         if (pet != null) { paused=false;dragging=false;handler.removeCallbacks(frame);handler.post(frame);pet?.invalidate(); return START_NOT_STICKY }
@@ -710,34 +729,15 @@ class PetOverlayService : Service() {
                         canvas.save();canvas.translate(x,y);canvas.rotate(angle)
                         paint.color=color;canvas.drawRoundRect(-4f,0f,4f,length,4f,4f,paint);canvas.restore()
                     }
-                    if(kind==3&&restTicks>0&&routine in 20..22){
-                        fun oval(x:Float,y:Float,ww:Float,hh:Float,c:Int){paint.color=c;canvas.drawOval(x,y,x+ww,y+hh,paint)}
-                        val moon=Color.rgb(190,224,255);val cloud=Color.rgb(83,111,155);val dark=Color.rgb(48,49,61)
-                        val elapsed=150-restTicks
-                        if(routine!=22&&skyKind!=1){
-                            oval(7f,3f,29f,29f,moon);oval(13f,10f,6f,7f,Color.rgb(148,185,221));oval(23f,19f,7f,5f,Color.rgb(158,194,228))
-                            oval(1f,25f,22f,8f,cloud);oval(15f,23f,27f,9f,cloud)
-                        }
-                        if(routine==21&&elapsed in 35..115){
-                            oval(27f,39f,43f,36f,hair);oval(29f,69f,13f,21f,dark);oval(55f,69f,13f,21f,dark)
-                            val lift=sin(elapsed*.18f)*5f
-                            oval(13f,40f+lift,18f,28f,hair);oval(66f,40f-lift,18f,28f,hair)
-                            oval(28f,19f,40f,32f,hair);oval(29f,8f,12f,22f,hair);oval(56f,8f,12f,22f,hair)
-                            oval(41f,34f,23f,15f,Color.rgb(220,221,225));oval(51f,33f,8f,6f,dark);oval(36f,27f,6f,5f,Color.rgb(255,199,76));oval(57f,27f,6f,5f,Color.rgb(255,199,76))
-                            if(elapsed<48||elapsed>103)for(i in 0..5)oval(8f+i*14,40f+sin(elapsed*.3f+i)*18f,5f,5f,moon)
-                        }else if(routine==22){
-                            // Temporary scene partner; no second service or overlay.
-                            val sx=if(elapsed<85) 55f+sin(elapsed*.18f)*9f else 55f
-                            val wx=if(elapsed<85) 4f+sin(elapsed*.18f-1f)*8f else 14f
-                            canvas.save();canvas.translate(wx,43f);canvas.scale(.53f,.53f)
-                            for(part in animalShapes[0])oval(part[0].toFloat(),part[1].toFloat(),part[2].toFloat(),part[3].toFloat(),when(part[4]){0->hair;1->Color.rgb(255,236,213);else->dark})
-                            canvas.restore()
-                            oval(sx,70f,27f,15f,Color.rgb(245,234,213));oval(sx+18f,73f,13f,12f,dark);oval(sx-4f,72f,8f,7f,Color.rgb(245,234,213));for(i in 0..2)oval(sx+4+i*8,82f,4f,8f,dark)
-                            if(elapsed>=85){oval(43f,54f,8f,8f,Color.rgb(235,130,155));oval(50f,54f,8f,8f,Color.rgb(235,130,155));oval(47f,59f,7f,7f,Color.rgb(235,130,155))}
+                    if(kind==3){
+                        val t=(150-restTicks).coerceIn(0,149)
+                        if(restTicks>0&&routine==22){
+                            val wx=if(t<85)4f+sin(t*.18f)*8f else 4f
+                            canvas.save();canvas.translate(wx,43f);canvas.scale(.48f,.48f);drawWolf(canvas,paint,if(t<85)(t/4)%4 else 7);canvas.restore()
+                            canvas.save();canvas.translate(51f,43f);canvas.scale(.46f,.46f);drawRetroSheep(canvas,paint,if(t<85)5+(t/3)%4 else 30);canvas.restore()
                         }else{
-                            oval(28f,51f,39f,34f,hair);oval(14f,70f,29f,12f,hair);oval(46f,72f,11f,17f,dark);oval(62f,72f,11f,17f,dark)
-                            canvas.save();canvas.rotate(-35f,65f,48f);oval(48f,32f,26f,32f,hair);oval(47f,22f,10f,19f,hair);oval(61f,22f,10f,19f,hair);oval(65f,42f,26f,13f,Color.rgb(220,221,225));oval(85f,41f,7f,8f,dark);oval(67f,39f,4f,5f,dark);canvas.restore()
-                            for(i in 0..2){val yy=28f-((elapsed+i*11)%25);oval(80f+i*4,yy,3f,3f,moon)}
+                            val id=if(restTicks>0&&routine in 20..21)when{t<25->4;t<45->13;t<60->15;t<100->16+(t/10)%3;else->19} else if(dragging||jumping)6 else if(restTicks>0)4 else (phase*3).toInt()%4
+                            drawWolf(canvas,paint,id)
                         }
                         canvas.restore();return
                     }
@@ -788,6 +788,13 @@ class PetOverlayService : Service() {
                             if((x-48)*(x-48)+(y-31)*(y-31)<361) canvas.drawLine(x.toFloat(),y.toFloat(),x+3f,y+2f,paint)
                         }
                     }
+                    canvas.restore();return
+                }
+                if(restTicks>0&&routine==28){
+                    val tick=(240-restTicks).coerceIn(0,239)
+                    val id=moonRevealFrames[tick]
+                    if(id<0)drawRetroSheep(canvas,paint,-id-1)
+                    else {if(tick in 101..198)drawWolf(canvas,paint,11,true);drawWolf(canvas,paint,id)}
                     canvas.restore();return
                 }
                 val special=if(restTicks>0)specialSceneIds.indexOf(routine) else -1
@@ -888,9 +895,9 @@ class PetOverlayService : Service() {
                     val chase=routine==13&&elapsed<95
                     val sx=if(chase)48f+sin(elapsed*.21f)*10f else 51f
                     val wx=if(chase)3f+sin(elapsed*.21f-1f)*8f else 8f
-                    val dark=Color.rgb(53,45,57);val wool=Color.rgb(248,238,217);val grey=Color.rgb(104,115,132)
+                    val dark=Color.rgb(53,45,57);val wool=Color.rgb(248,238,217)
                     canvas.save();canvas.translate(wx,43f);canvas.scale(.48f,.48f)
-                    for(part in animalShapes[0])ov(part[0].toFloat(),part[1].toFloat(),part[2].toFloat(),part[3].toFloat(),when(part[4]){0->grey;1->wool;else->dark})
+                    drawWolf(canvas,paint,if(chase)(elapsed/4)%4 else 7)
                     canvas.restore()
                     if(style=="chibi"){
                         canvas.save();canvas.translate(sx,43f);canvas.scale(.46f,.46f);drawRetroSheep(canvas,paint,if(chase)5+(sheepFrame/3)%4 else 30);canvas.restore()

@@ -29,6 +29,25 @@ void main() {
       expect(isSheepScene(id), isFalse);
     }
   });
+  test('approved wolf atlas and moon timeline are complete', () {
+    expect(wolfFrames.length,20);
+    expect(wolfFrames.every((f)=>f.length==4096),isTrue);
+    expect(wolfColors.length,16);
+    expect(moonRevealFrames.length,240);
+    expect(SheepPainter.sceneDuration(28),9600);
+    expect(moonRevealFrames.first,-5);
+    expect(moonRevealFrames[43],8);
+    expect(moonRevealFrames[146],16);
+    expect(moonRevealFrames.last,-5);
+    expect(moonRevealFrames.where((f)=>f>=0).every((f)=>f<20),isTrue);
+  });
+  testWidgets('moon reveal paints all 240 ticks', (tester) async {
+    for(var tick=0;tick<240;tick++){
+      final recorder=ui.PictureRecorder();
+      SheepPainter(400+tick*40.0,PetAction.walk,scene:28,elapsed:tick*40.0).paint(Canvas(recorder),const Size(96,96));
+      recorder.endRecording().dispose();
+    }
+  });
   test('Chibi reentry timeline preserves water contact, extinction and bath', () {
     expect(SheepPainter.sceneDuration(35),9600);
     expect(reentryFrames.length,240);

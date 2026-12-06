@@ -1,4 +1,5 @@
 import 'sheep_master_frames.dart';
+import 'wolf_master.dart';
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -95,14 +96,14 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   AvatarStyle style = AvatarStyle.chibi;
   bool sound = false;
   AudioPlayer? previewAudio;
-  Future<void> playPreviewEffect() async {
+  Future<void> playPreviewEffect({bool howl=false}) async {
     if(!sound)return;
     try {
       if(photo!=null){await SystemSound.play(SystemSoundType.click);return;}
       final player=previewAudio??=AudioPlayer();
       await player.stop();
       if(!mounted||!sound||!foreground)return;
-      await player.play(AssetSource('audio/pet_bleat.wav'),volume:1);
+      await player.play(AssetSource(howl?'audio/pet_howl.wav':'audio/pet_bleat.wav'),volume:1);
     } catch (_) {
       record(DiagnosticComponent.runtime,DiagnosticEvent.failed);
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(exportLabel(['Audio non disponibile','Audio indisponible','Audio unavailable','Audio no disponible']))));
@@ -260,7 +261,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     timer = Timer.periodic(const Duration(milliseconds: 40), (_) {
       if (!mounted || !foreground || motion.paused || dragging || ModalRoute.of(context)?.isCurrent==false) return;
       setState(() {
-        if(photo==null&&previewSheepScene!=null){previewSceneElapsed+=40;if(previewSceneElapsed>=SheepPainter.sceneDuration(previewSheepScene!)){final next=previewSheepMarathon?nextSheepScene(previewSheepScene!):null;previewSheepScene=next;previewSceneElapsed=0;if(next!=null){lastPreviewSheepScene=next;}else{previewSheepMarathon=false;}}phase=now;return;}
+        if(photo==null&&previewSheepScene!=null){previewSceneElapsed+=40;if(previewSheepScene==28&&previewSceneElapsed==5840&&sound)unawaited(playPreviewEffect(howl:true));if(previewSceneElapsed>=SheepPainter.sceneDuration(previewSheepScene!)){final next=previewSheepMarathon?nextSheepScene(previewSheepScene!):null;previewSheepScene=next;previewSceneElapsed=0;if(next!=null){lastPreviewSheepScene=next;}else{previewSheepMarathon=false;}}phase=now;return;}
         previewSheepScene=null;previewSheepMarathon=false;
         motion.tick(.04, width);
         motion.x = (motion.x + toss).clamp(0.0,width).toDouble();
@@ -352,7 +353,7 @@ class SheepPainter extends CustomPainter {
   SheepPainter(this.phase,this.action,{this.style=AvatarStyle.chibi,this.scene,this.elapsed=0});
   final int? scene;
   final double elapsed;
-  static double sceneDuration(int id)=>id==35?9600:id==34?9600:id>=13?6000:id==0?4000:id==3||id==8?3600:2800;
+  static double sceneDuration(int id)=>id==35?9600:id==34||id==28?9600:id>=13?6000:id==0?4000:id==3||id==8?3600:2800;
   final AvatarStyle style;
   final double phase;
   final PetAction action;
@@ -392,11 +393,17 @@ class SheepPainter extends CustomPainter {
       }
       canvas.restore();canvas.restore();return;
     }
-    if(style==AvatarStyle.chibi&&(scene==28||scene==34)){
-      if(scene==28){
-        _drawSkyMaster(canvas,true,const Rect.fromLTWH(59,2,34,34));
-        _drawRetroSheep(canvas,(elapsed/40).floor()%40<8?29:4);
-      }else{
+    if(scene==28){
+      final tick=(elapsed/40).floor().clamp(0,239).toInt();
+      _drawSkyMaster(canvas,true,const Rect.fromLTWH(66,2,28,28));
+      canvas.save();canvas.translate(3,14);canvas.scale(.85,.85);
+      final id=moonRevealFrames[tick];
+      if(id<0){_drawRetroSheep(canvas,-id-1);}
+      else{if(tick>=101&&tick<=198)drawWolfMaster(canvas,11,fleece:true);drawWolfMaster(canvas,id);}
+      canvas.restore();canvas.restore();return;
+    }
+    if(style==AvatarStyle.chibi&&scene==34){
+      {
         final t=(elapsed/40).floor().clamp(0,239).toInt();
         double lerp(double a,double b,double q)=>a+(b-a)*q.clamp(0.0,1.0).toDouble();
         final ux=t<40?lerp(-50,23,t/40):t<135?23.0:t<165?lerp(23,96,(t-135)/30):t<200?lerp(96,23,(t-180)/20):t<220?23.0:lerp(23,-50,(t-220)/20);
@@ -420,11 +427,7 @@ class SheepPainter extends CustomPainter {
     if(style==AvatarStyle.chibi&&(scene==13||scene==14)){
       final chase=scene==13&&elapsed<2200;
       final wx=chase?3+sin(elapsed/180)*8:8.0;
-      final grey=Paint()..color=const Color(0xff687384);
-      canvas.drawOval(Rect.fromLTWH(wx,63,29,17),grey);
-      canvas.drawOval(Rect.fromLTWH(wx+20,51,14,20),grey);
-      canvas.drawOval(Rect.fromLTWH(wx+20,44,5,12),grey);
-      canvas.drawOval(Rect.fromLTWH(wx+28,44,5,12),grey);
+      canvas.save();canvas.translate(wx,43);canvas.scale(.48,.48);drawWolfMaster(canvas,chase?(elapsed/160).floor()%4:7);canvas.restore();
       canvas.save();canvas.translate(51,43);canvas.scale(.46,.46);_drawRetroSheep(canvas,chase?5+(elapsed/120).floor()%4:30);canvas.restore();
       if(!chase){final heart=Paint()..color=const Color(0xffeb829b);canvas.drawCircle(const Offset(46,45),4,heart);}
       canvas.restore();return;

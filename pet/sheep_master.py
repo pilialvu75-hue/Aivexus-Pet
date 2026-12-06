@@ -207,3 +207,27 @@ def generate_master(root, out):
                 f.write("inline constexpr int specialSceneIds[]={"+a+"};\ninline constexpr int specialSceneFrames[]={"+b+"};\n")
             else:
                 f.write("const specialSceneIds=<int>["+a+"];\nconst specialSceneFrames=<int>["+b+"];\n")
+
+    # Approved wolf sheet: 20 original, transparent, indexed 64x64 poses.
+    wolf = zlib.decompress(base64.b64decode((root / "art/wolf-master-64.b64").read_text().strip(), validate=True))
+    if len(wolf) != 20 * 2048 or hashlib.sha256(wolf).hexdigest() != "f7df1ce850a9616c1054d59ab606537dd7321d3d452fde9939f14d95b9c3001d":
+        raise RuntimeError("Invalid approved wolf atlas")
+    wolf_frames = [wolf[i:i+2048].hex() for i in range(0,len(wolf),2048)]
+    if any(sum(c!="0" for c in f)<300 for f in wolf_frames):
+        raise RuntimeError("Empty wolf pose")
+    wolf_colors = [(0,0,0),(24,20,20),(55,48,49),(91,83,84),(124,113,115),(155,144,145),(180,164,161),(215,194,163),(243,219,182),(255,241,211),(255,232,133),(224,154,132),(248,192,157),(32,185,190),(14,100,114),(108,95,96)]
+    segments = [(25,-5),(18,-4),(15,8),(15,9),(15,10),(13,11),(12,12),(13,13),(10,14),(10,15),(10,16),(25,17),(10,18),(8,19),(7,11),(6,10),(6,9),(8,8),(14,-5)]
+    moon = [pose for count,pose in segments for _ in range(count)]
+    if len(moon)!=240 or any(p>=20 or p<0 and -p-1 not in ids for p in moon):
+        raise RuntimeError("Invalid moon reveal timeline")
+    fleece = "".join(c if i//64>=53 and i%64<25 else "0" for i,c in enumerate(wolf_frames[11]))
+    for filename,language in ((dest / "SheepMasterFrames.kt","kt"),(out / "windows/runner/sheep_master_frames.h","cpp"),(out / "lib/sheep_master_frames.dart","dart")):
+        with filename.open("a",encoding="utf-8") as f:
+            a=",".join(json.dumps(s) for s in wolf_frames)
+            b=",".join(map(str,moon))
+            if language=="kt":
+                f.write("internal val wolfFrames=arrayOf("+a+")\ninternal val wolfColors=intArrayOf("+",".join("android.graphics.Color.rgb(%d,%d,%d)"%c for c in wolf_colors)+")\ninternal val moonRevealFrames=intArrayOf("+b+")\ninternal const val wolfFleece="+json.dumps(fleece)+"\n")
+            elif language=="cpp":
+                f.write("inline constexpr const char* wolfFrames[]={"+a+"};\ninline const COLORREF wolfColors[]={"+",".join("RGB(%d,%d,%d)"%c for c in wolf_colors)+"};\ninline constexpr int moonRevealFrames[]={"+b+"};\ninline constexpr const char* wolfFleece="+json.dumps(fleece)+";\n")
+            else:
+                f.write("const wolfFrames=<String>["+a+"];\nconst wolfColors=<Color>["+",".join("Color(0xff%02x%02x%02x)"%c for c in wolf_colors)+"];\nconst moonRevealFrames=<int>["+b+"];\nconst wolfFleece="+json.dumps(fleece)+";\n")

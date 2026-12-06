@@ -129,6 +129,22 @@ for name, filename in [("pet_bleat", "Sheep_bleat.ogg"), ("pet_bleat_long", "She
         raise ValueError("Invalid source recording")
     source.write_bytes(payload)
     subprocess.run([ffmpeg,"-nostdin","-loglevel","error","-y","-i",str(source),"-ac","1","-ar","22050","-c:a","pcm_s16le",str(raw/(name+".wav"))],check=True)
+# Original synthesized cartoon howl; no external audio or runtime dependency.
+import math, struct, wave
+with wave.open(str(raw / "pet_howl.wav"),"wb") as howl:
+    rate=22050
+    howl.setparams((1,2,rate,0,"NONE","not compressed"))
+    samples=[]
+    angle=0.0
+    for i in range(int(rate*1.65)):
+        t=i/rate
+        q=t/1.65
+        env=min(1.0,t/.17,max(0.0,(1.65-t)/.35))
+        pitch=270+105*math.sin(math.pi*q)+11*math.sin(t*2*math.pi*5.2)
+        angle+=2*math.pi*pitch/rate
+        value=env*(.68*math.sin(angle)+.20*math.sin(2*angle)+.09*math.sin(3*angle))
+        samples.append(struct.pack("<h",int(14000*value)))
+    howl.writeframes(b"".join(samples))
 # All bundled PCM effects pass through the same normalization before packaging.
 from normalize_audio import normalize_pcm16
 for effect in sorted(raw.glob("pet_*.wav")):
@@ -136,15 +152,17 @@ for effect in sorted(raw.glob("pet_*.wav")):
 # Embed the same WAV in the Windows executable, avoiding extra installer files.
 shutil.copyfile(sound, runner / "pet_bleat.wav")
 shutil.copyfile(raw / "pet_bleat_long.wav", runner / "pet_bleat_long.wav")
+shutil.copyfile(raw / "pet_howl.wav", runner / "pet_howl.wav")
 rc = runner / "Runner.rc"
 with rc.open("a", encoding="utf-8") as f:
-    f.write('\\n701 WAVE "pet_bleat.wav"\\n702 WAVE "pet_bleat_long.wav"\\n')
+    f.write('\\n701 WAVE "pet_bleat.wav"\\n702 WAVE "pet_bleat_long.wav"\n703 WAVE "pet_howl.wav"\\n')
 
 # Share the native sound with the Flutter preview on both platforms.
 audio = out / "assets/audio"
 audio.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(sound, audio / "pet_bleat.wav")
 shutil.copyfile(raw / "pet_bleat_long.wav", audio / "pet_bleat_long.wav")
+shutil.copyfile(raw / "pet_howl.wav", audio / "pet_howl.wav")
 config = pubspec.read_text(encoding="utf-8")
 config = config.replace("    - assets/third_party/\n", "    - assets/third_party/\n    - assets/audio/\n")
 config = config.replace("\ndev_dependencies:", "\n  audioplayers: ^6.5.1\ndev_dependencies:")

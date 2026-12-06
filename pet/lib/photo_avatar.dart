@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'pet_motion.dart';
+import 'wolf_master.dart';
 
 enum AvatarKind { human, fox, scientist, wolf, cat, dog, spider, butterfly, snail, ants, crocodile, cockroach, dragon, chameleon, penguin, squirrel, hamster, elfWoman, elfMan, fantasyWoman, fantasyMan, fantasyDog, fantasyCat, fantasyRabbit, animeGirl, animeWarrior, animeRival, animeIdol, animeDetective, animeSwordsman }
 
@@ -108,6 +109,10 @@ class AvatarPainter extends CustomPainter {
       canvas.save();canvas.translate(at.dx,at.dy);canvas.rotate(angle);
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(-4,0,8,length),const Radius.circular(4)),p(color));
       canvas.restore();
+    }
+    if(avatar.kind==AvatarKind.wolf){
+      drawWolfMaster(canvas,action==PetAction.sleep?5:action==PetAction.stumble||action==PetAction.jump?6:action==PetAction.dance?7:(phase/(action==PetAction.run?100:180)).floor()%4);
+      canvas.restore();return;
     }
     if(avatar.kind.index>=3){
       final colors=[avatar.hair,const Color(0xffffecd5),const Color(0xff352b35),avatar.outfit];
