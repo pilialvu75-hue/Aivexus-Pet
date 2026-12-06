@@ -155,7 +155,7 @@ shutil.copyfile(raw / "pet_bleat_long.wav", runner / "pet_bleat_long.wav")
 shutil.copyfile(raw / "pet_howl.wav", runner / "pet_howl.wav")
 rc = runner / "Runner.rc"
 with rc.open("a", encoding="utf-8") as f:
-    f.write('\\n701 WAVE "pet_bleat.wav"\\n702 WAVE "pet_bleat_long.wav"\n703 WAVE "pet_howl.wav"\\n')
+    f.write(chr(10) + chr(10).join(['701 WAVE "pet_bleat.wav"', '702 WAVE "pet_bleat_long.wav"', '703 WAVE "pet_howl.wav"']) + chr(10))
 
 # Share the native sound with the Flutter preview on both platforms.
 audio = out / "assets/audio"

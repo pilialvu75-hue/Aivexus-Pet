@@ -487,7 +487,15 @@ inline void DrawRetroSheep(HDC dc,int id,int offset=0,bool black=false,int scale
 }
 inline void DrawWolf(HDC dc,int id,int offset=0,int scale=96,int yOffset=0,bool fleece=false){
   const char* data=fleece?wolfFleece:wolfFrames[id];
-  HBRUSH brushes[16]{};for(int i=1;i<16;i++)brushes[i]=CreateSolidBrush(wolfColors[i]);
+  HBRUSH brushes[16]{};
+  for(int i=1;i<16;i++){
+    COLORREF c=wolfColors[i];
+    if(custom&&kind==3&&hair!=RGB(104,115,132)&&(i==3||i==4||i==5||i==6||i==15)){
+      auto blend=[](int a,int b){return (a*45+b*55)/100;};
+      c=RGB(blend(GetRValue(c),GetRValue(hair)),blend(GetGValue(c),GetGValue(hair)),blend(GetBValue(c),GetBValue(hair)));
+    }
+    brushes[i]=CreateSolidBrush(c);
+  }
   for(int yy=0;yy<64;yy++){int xx=0;while(xx<64){char c=data[yy*64+xx];int end=xx+1;while(end<64&&data[yy*64+end]==c)++end;
     if(c!='0'){int index=c<='9'?c-'0':c-'a'+10;RECT rr{(dir>0?xx:64-end)*scale/64+offset,yy*scale/64-6*scale/96+yOffset,(dir>0?end:64-xx)*scale/64+offset,(yy+1)*scale/64-6*scale/96+yOffset};FillRect(dc,&rr,brushes[index]);}xx=end;}}
   for(int i=1;i<16;i++)DeleteObject(brushes[i]);
@@ -570,9 +578,9 @@ inline void Draw(HWND h) {
     const int elapsed=150-int(restTicks);const bool chase=routine==13&&elapsed<95;
     const int sx=chase?48+int(std::sin(elapsed*.21)*10):51,wx=chase?3+int(std::sin(elapsed*.21-1)*8):8;
     const COLORREF dark=RGB(53,45,57),wool=RGB(248,238,217);
-    DrawWolf(dc,chase?(elapsed/4)%4:7,wx,46,43);
+    DrawWolf(dc,chase?(elapsed/4)%4:7,dir>0?wx:96-wx-46,46,43);
     if(style==0){
-      DrawRetroSheep(dc,chase?5+int(sheepFrame/3%4):30,sx,false,44,43);
+      DrawRetroSheep(dc,chase?5+int(sheepFrame/3%4):30,dir>0?sx:96-sx-44,false,44,43);
     }else{
     int bob=chase?int(std::abs(std::sin(elapsed*.35))*5):0;
     for(int i=0;i<4;i++)ellipse(sx+5+i*6,80-bob,sx+9+i*6,89-bob,dark);
@@ -585,8 +593,8 @@ inline void Draw(HWND h) {
     const int t=std::clamp(150-int(restTicks),0,149);
     if(restTicks&&routine==22){
       const int wx=t<85?4+int(std::sin(t*.18)*8):4;
-      DrawWolf(dc,t<85?(t/4)%4:7,wx,46,43);
-      DrawRetroSheep(dc,t<85?5+(t/3)%4:30,51,false,44,43);
+      DrawWolf(dc,t<85?(t/4)%4:7,dir>0?wx:96-wx-46,46,43);
+      DrawRetroSheep(dc,t<85?5+(t/3)%4:30,dir>0?51:1,false,44,43);
     }else{
       const int id=restTicks&&routine>=20&&routine<=21?(t<25?4:t<45?13:t<60?15:t<100?16+(t/10)%3:19):dragging||jumping?6:restTicks?4:int(phase*3)%4;
       DrawWolf(dc,id);
@@ -741,6 +749,15 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(landingTicks)--landingTicks;
       if(propTicks&&!--propTicks)ClearProp();
       if(!jumping&&restTicks==0&&++walkTicks>=nextWalk){walkTicks=0;nextWalk=100+rng()%200;routine=custom?(VocalAnimal()?20+unsigned(rng()%3):0):([](){unsigned n=unsigned(rng()%33),v=n>=20?n+3:n;if(int(v)==sheepLastRoutine){n=(n+1)%33;v=n>=20?n+3:n;}sheepLastRoutine=int(v);return v;})();restTicks=custom&&kind==3&&routine>=20?150:routine==0?100:routine==3?90:routine==8?90:!custom&&routine==35?(style==0?240:200):!custom&&(routine==34||routine==28)?240:!custom&&routine>=13?150:routine>=5?65:45;wet=false;if(!custom&&routine==3)PlayPetEffect(true);}
+      // The lunar costume scene holds its position, rather than entering generic falling physics.
+      if(!custom&&routine==28&&restTicks){
+        jumping=false;dropped=false;vy=0;sheepThrowX=0;sheepEdgeHold=0;
+        x=std::clamp(x,int(work.left),(std::max)(int(work.left),int(work.right)-size));
+        --restTicks;
+        if(restTicks==94)PlayHowlEffect();
+        if(restTicks)UpdateSky(work);else{ClearSky();routine=0;}
+        SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
+      }
       // Scene 35 owns its vertical trajectory. Ordinary window/ground physics
       // must not set dropped or replace routine 35 with routine 7 on landing.
       if(!custom&&routine==35&&restTicks){
@@ -758,7 +775,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(restTicks){
         --restTicks;
         if(!custom&&routine==34&&restTicks==165)PlayPetEffect();
-        if((!custom&&routine==28&&restTicks==94)||(custom&&kind==3&&routine>=20&&routine<=21&&restTicks==90))PlayHowlEffect();
+        if(custom&&kind==3&&routine>=20&&routine<=21&&restTicks==90)PlayHowlEffect();
         if(!custom&&routine==11){int ramp=(std::min)(12,(std::min)(65-int(restTicks),int(restTicks)));x+=dir*(2+3*(std::max)(0,ramp)/12);}
         if(routine==1&&restTicks%9==0)dir=-dir;
         if(!custom&&restTicks==0&&(routine==1||routine==2||routine==4)){SpawnProp(work);if(prop){jumping=true;vy=routine==4?-8:-21;}else routine=0;}

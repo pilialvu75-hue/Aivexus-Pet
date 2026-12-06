@@ -90,9 +90,10 @@ class PetOverlayService : Service() {
     }
     private fun drawWolf(canvas:Canvas,paint:Paint,id:Int,fleece:Boolean=false){
         val data=if(fleece)wolfFleece else wolfFrames[id]
+        val palette=if(custom&&kind==3&&(hair and 0xffffff) != 0x687384)wolfTintColors else wolfColors
         val aa=paint.isAntiAlias;paint.isAntiAlias=false
         for(y in 0 until 64){var x=0;while(x<64){val c=data[y*64+x];var end=x+1;while(end<64&&data[y*64+end]==c)end++
-            if(c!='0'){paint.color=wolfColors[c.digitToInt(16)];canvas.drawRect(x*1.5f,y*1.5f-6f,end*1.5f,(y+1)*1.5f-6f,paint)};x=end}}
+            if(c!='0'){paint.color=palette[c.digitToInt(16)];canvas.drawRect(x*1.5f,y*1.5f-6f,end*1.5f,(y+1)*1.5f-6f,paint)};x=end}}
         paint.isAntiAlias=aa
     }
     private fun playHowlEffect(){
@@ -230,7 +231,7 @@ class PetOverlayService : Service() {
                 }
             }
             val lp=WindowManager.LayoutParams(sw,sh,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,PixelFormat.TRANSLUCENT)
-            lp.gravity=Gravity.TOP or Gravity.LEFT;lp.alpha=.88f;lp.x=xx;lp.y=yy
+            lp.gravity=Gravity.TOP or Gravity.LEFT;lp.alpha=if(mode==1).70f else .88f;lp.x=xx;lp.y=yy
             try{wm.addView(actor,lp);skyActor=actor;skyLayout=lp;skyKind=mode}catch(_:Exception){clearSky()}
         }else{val lp=skyLayout?:return;if(lp.x!=xx||lp.y!=yy){lp.x=xx;lp.y=yy;try{wm.updateViewLayout(skyActor,lp)}catch(_:Exception){clearSky()}}}
         // Lift the real mascot, not a desktop-sized image. No full-screen beam surface.
@@ -597,6 +598,7 @@ class PetOverlayService : Service() {
             } catch(_:Exception){stopBleat()}
         }
     }
+    private var wolfTintColors=wolfColors.copyOf()
     private var custom = false
     private var skin = 0
     private var hair = 0
@@ -686,6 +688,12 @@ class PetOverlayService : Service() {
         custom = intent?.hasExtra("skin") == true
         skin = intent?.getIntExtra("skin",0) ?: 0
         hair = intent?.getIntExtra("hair",0) ?: 0
+        wolfTintColors=wolfColors.copyOf()
+        for(i in intArrayOf(3,4,5,6,15)){
+            val c=wolfColors[i]
+            fun blend(a:Int,b:Int)=((a*45+b*55)/100).coerceIn(0,255)
+            wolfTintColors[i]=Color.rgb(blend(Color.red(c),Color.red(hair)),blend(Color.green(c),Color.green(hair)),blend(Color.blue(c),Color.blue(hair)))
+        }
         outfit = intent?.getIntExtra("outfit",0) ?: 0
         style = intent?.getStringExtra("style") ?: "chibi"
         faceWidth=(intent?.getIntExtra("faceWidth",16) ?: 16).coerceIn(13,20)

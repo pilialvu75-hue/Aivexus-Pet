@@ -470,7 +470,7 @@ class SheepPainter extends CustomPainter {
     if(scene==4||scene==5||scene==8||scene==25&&t>.45)oval(8,78,87,12,water);
     if(scene==3)oval(73,77,22,8,green);
     if(scene==6){canvas.drawRect(const Rect.fromLTWH(85,67,2,18),green);for(var i=0;i<5;i++){final q=i*2*pi/5;canvas.drawCircle(Offset(86+cos(q)*5,64+sin(q)*5),4,Paint()..color=const Color(0xffeb9bbd));}canvas.drawCircle(const Offset(86,64),3,gold);}
-    if(scene==13||scene==14){final grey=Paint()..color=const Color(0xff687384);final wx=scene==13?5+beat*6:6.0;oval(wx,63,29,17,grey);oval(wx+20,51,14,20,grey);oval(wx+27,62,12,7,dark);oval(wx+20,44,5,12,grey);oval(wx+28,44,5,12,grey);for(var i=0;i<3;i++){oval(wx+6+i*8,77,4,9,dark);}}
+    if(scene==13||scene==14){final wx=scene==13?5+beat*6:6.0;canvas.save();canvas.translate(wx,43);canvas.scale(.48,.48);drawWolfMaster(canvas,scene==13?(elapsed/160).floor()%4:7);canvas.restore();}
     if(scene==35){
       final tub=Paint()..color=const Color(0xffc7dce5);
       oval(5,76,86,20,tub);

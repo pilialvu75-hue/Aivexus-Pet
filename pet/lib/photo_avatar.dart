@@ -111,7 +111,7 @@ class AvatarPainter extends CustomPainter {
       canvas.restore();
     }
     if(avatar.kind==AvatarKind.wolf){
-      drawWolfMaster(canvas,action==PetAction.sleep?5:action==PetAction.stumble||action==PetAction.jump?6:action==PetAction.dance?7:(phase/(action==PetAction.run?100:180)).floor()%4);
+      drawWolfMaster(canvas,action==PetAction.sleep?5:action==PetAction.stumble||action==PetAction.jump?6:action==PetAction.dance?7:(phase/(action==PetAction.run?100:180)).floor()%4,tint:avatar.hair);
       canvas.restore();return;
     }
     if(avatar.kind.index>=3){
