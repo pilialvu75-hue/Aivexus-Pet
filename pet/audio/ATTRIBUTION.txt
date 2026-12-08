@@ -1,0 +1,18 @@
+AIVEXUS Pet natural audio effects
+
+pet_bleat.wav: "Sheep bleat.ogg", Eviatar Bach, CC0 1.0.
+https://commons.wikimedia.org/wiki/File:Sheep_bleat.ogg
+Source SHA-256: 0b58fb9fc4c2e5f1b71fd0a769cfcc580991b0a19f731293a43ddc0f5ab4b5a3
+
+pet_bleat_long.wav: "Sheep bleating.ogg", earthcalling (PDSounds),
+released to the public domain by the author.
+https://commons.wikimedia.org/wiki/File:Sheep_bleating.ogg
+Source SHA-256: 4c6e7ddaba4c1ad5f6be96451900f90533de269e1b898ac4573f2766e065ba7f
+
+pet_howl.wav: "Wolf howls.ogg", U.S. Fish and Wildlife Service,
+U.S. public domain (US federal government work).
+https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg
+Source SHA-256: 98129d715778d3a46476784090d92c1ff3a74957838ec88de187d6ab603188fd
+
+Production edits: mono PCM16 at 22,050 Hz and gain normalization for all
+effects. The howl is a 1.7-second edited excerpt with fades.

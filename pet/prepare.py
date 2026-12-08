@@ -105,51 +105,14 @@ tts_query = ET.SubElement(queries, 'intent')
 ET.SubElement(tts_query, 'action', {q('name'): 'android.intent.action.TTS_SERVICE'})
 doc.write(manifest, encoding='utf-8', xml_declaration=True)
 
-# Natural recordings selected by owner; fetch only at build time.
-import urllib.request
-import hashlib
-import subprocess
-import shutil
+# Bundle exactly the licensed, normalized recordings. No network or decoder
+# is needed at build time; all platform packages use the same verified bytes.
+from bundle_audio import EFFECTS, stage_audio
 raw = android / "res/raw"
-raw.mkdir(parents=True, exist_ok=True)
-sound = raw / "pet_bleat.wav"
-# Build-only pinned decoder; no FFmpeg executable shipped to users.
-import sys
-subprocess.run([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "imageio-ffmpeg==0.6.0"], check=True)
-import imageio_ffmpeg
-ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
-for name, filename in [("pet_bleat", "Sheep_bleat.ogg"), ("pet_bleat_long", "Sheep_bleating.ogg")]:
-    digest = hashlib.md5(filename.encode("utf-8")).hexdigest()
-    url = f"https://upload.wikimedia.org/wikipedia/commons/{digest[0]}/{digest[:2]}/{filename}"
-    source = out / (name + ".ogg")
-    request = urllib.request.Request(url, headers={"User-Agent":"AIVEXUS-Pet-build/1.0 (github.com/pilialvu75-hue/Aivexus-Pet)"})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        payload = response.read(5000001)
-    if len(payload) > 5000000 or not payload.startswith(b"OggS"):
-        raise ValueError("Invalid source recording")
-    source.write_bytes(payload)
-    subprocess.run([ffmpeg,"-nostdin","-loglevel","error","-y","-i",str(source),"-ac","1","-ar","22050","-c:a","pcm_s16le",str(raw/(name+".wav"))],check=True)
-# US Fish and Wildlife Service, public domain recording, pinned source digest.
-filename = "Wolf_howls.ogg"
-digest = hashlib.md5(filename.encode("utf-8")).hexdigest()
-url = f"https://upload.wikimedia.org/wikipedia/commons/{digest[0]}/{digest[:2]}/{filename}"
-request = urllib.request.Request(url, headers={"User-Agent":"AIVEXUS-Pet-build/1.0 (github.com/pilialvu75-hue/Aivexus-Pet)"})
-with urllib.request.urlopen(request, timeout=30) as response:
-    payload = response.read(5000001)
-if hashlib.sha1(payload).hexdigest() != "44ce16c609c16ce8ae05b4da61179bf6c9c4ce09":
-    raise ValueError("Unexpected wolf recording digest")
-source = out / "wolf_howls.ogg"
-source.write_bytes(payload)
-subprocess.run([ffmpeg,"-nostdin","-loglevel","error","-y","-i",str(source),"-af","silenceremove=start_periods=1:start_duration=0.1:start_threshold=-40dB,afade=t=in:st=0:d=0.06,afade=t=out:st=1.45:d=0.25","-t","1.7","-ac","1","-ar","22050","-c:a","pcm_s16le",str(raw/"pet_howl.wav")],check=True)
-(notices / "wolf_howls.txt").write_text("Wolf howls.ogg - U.S. Fish and Wildlife Service; public domain (US federal government work). Source: https://commons.wikimedia.org/wiki/File:Wolf_howls.ogg . Edited excerpt, mono, fades.\n",encoding="utf-8")
-# All bundled PCM effects pass through the same normalization before packaging.
-from normalize_audio import normalize_pcm16
-for effect in sorted(raw.glob("pet_*.wav")):
-    normalize_pcm16(effect)
-# Embed the same WAV in the Windows executable, avoiding extra installer files.
-shutil.copyfile(sound, runner / "pet_bleat.wav")
-shutil.copyfile(raw / "pet_bleat_long.wav", runner / "pet_bleat_long.wav")
-shutil.copyfile(raw / "pet_howl.wav", runner / "pet_howl.wav")
+stage_audio(root / "audio", raw)
+shutil.copyfile(root / "audio/ATTRIBUTION.txt", notices / "pet_audio.txt")
+for effect in EFFECTS:
+    shutil.copyfile(raw / effect, runner / effect)
 rc = runner / "Runner.rc"
 with rc.open("a", encoding="utf-8") as f:
     f.write(chr(10) + chr(10).join(['701 WAVE "pet_bleat.wav"', '702 WAVE "pet_bleat_long.wav"', '703 WAVE "pet_howl.wav"']) + chr(10))
@@ -157,9 +120,8 @@ with rc.open("a", encoding="utf-8") as f:
 # Share the native sound with the Flutter preview on both platforms.
 audio = out / "assets/audio"
 audio.mkdir(parents=True, exist_ok=True)
-shutil.copyfile(sound, audio / "pet_bleat.wav")
-shutil.copyfile(raw / "pet_bleat_long.wav", audio / "pet_bleat_long.wav")
-shutil.copyfile(raw / "pet_howl.wav", audio / "pet_howl.wav")
+for effect in EFFECTS:
+    shutil.copyfile(raw / effect, audio / effect)
 config = pubspec.read_text(encoding="utf-8")
 config = config.replace("    - assets/third_party/\n", "    - assets/third_party/\n    - assets/audio/\n")
 config = config.replace("\ndev_dependencies:", "\n  audioplayers: ^6.5.1\ndev_dependencies:")
