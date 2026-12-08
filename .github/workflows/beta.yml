@@ -2,6 +2,8 @@ name: Pet prototype
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 concurrency:
   group: pet-build-${{ github.ref }}
@@ -56,6 +58,7 @@ jobs:
           cp pet/lib/*.dart generated/lib/
           rm -f generated/test/widget_test.dart
           cp pet/test/*.dart generated/test/
+          python -m unittest discover -s pet -p "test_bundle_audio.py"
           python pet/prepare.py
       - name: Analyze and test
         id: qa
@@ -98,7 +101,7 @@ jobs:
           exit 1
       - name: Optional owner-signed Android candidate
         id: android_signed
-        if: runner.os == 'Linux' && !cancelled() && steps.qa.outcome == 'success'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && runner.os == 'Linux' && !cancelled() && steps.qa.outcome == 'success'
         shell: bash
         env:
           ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -145,7 +148,7 @@ jobs:
 
   publish:
     needs: build
-    if: always() && !cancelled()
+    if: always() && !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       contents: write

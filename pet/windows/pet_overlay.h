@@ -64,8 +64,6 @@ inline int obstacleX=0, obstacleY=0;
 inline HWND skyActor=nullptr,beamActor=nullptr;
 inline void ClearBeam(){if(beamActor){DestroyWindow(beamActor);beamActor=nullptr;}}
 inline int skyMode=0,skyOriginY=-1,partnerSide=1;
-inline bool PairScene(){return restTicks&&((!custom&&(routine==13||routine==14||routine==33))||(custom&&kind==3&&routine==22));}
-inline bool PairChase(){return (routine==13||(custom&&routine==22))&&restTicks>55;}
 inline void ClearSky(){ClearBeam();if(skyActor){DestroyWindow(skyActor);skyActor=nullptr;}skyMode=0;}
 inline HWND prop=nullptr;
 inline bool propPuddle=false;
@@ -343,6 +341,8 @@ inline void ResetSheepCross(){sheepCrossTicks=0;sheepCrossWindow=nullptr;if(over
 inline COLORREF skin{},hair{},outfit{};
 inline unsigned style=0;
 inline int faceWidth=16,eyeSpacing=9,hairLength=0,kind=0;
+inline bool PairScene(){return restTicks&&((!custom&&(routine==13||routine==14||routine==33))||(custom&&kind==3&&routine==22));}
+inline bool PairChase(){return (routine==13||(custom&&routine==22))&&restTicks>55;}
 inline bool VocalAnimal(){switch(kind){case 1:case 3:case 4:case 5:case 10:case 12:case 14:case 15:case 16:case 21:case 22:return true;default:return false;}}
 inline std::array<uint32_t,144> portrait{};
 inline bool hasPortrait=false;
