@@ -1,0 +1,74 @@
+name: Pet iOS simulator beta
+
+on:
+  pull_request:
+    paths:
+      - 'pet/**'
+      - '.github/workflows/ios-beta.yml'
+  push:
+    branches-ignore: ['feat/pet-ios-foreground-beta']
+    paths:
+      - 'pet/**'
+      - '.github/workflows/ios-beta.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pet-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-simulator:
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: pilialvu75-hue/AI-Orchestrator-Module-Library
+          ref: c67b930440d7edc948246edd59a358b16732af79
+          path: library
+          fetch-depth: 0
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.7'
+          channel: stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check iOS platform metadata
+        run: python -m unittest discover -s pet/ios -p 'test_*.py'
+      - name: Generate the shared Flutter app and iOS runner
+        run: |
+          set -euo pipefail
+          python library/starter-kits/aivexus/generate.py --name aivexus_pet --display-name "AIVEXUS Pet" --out generated
+          (
+            cd generated
+            flutter create --no-pub --platforms=ios --org com.aivexus --project-name aivexus_pet .
+          )
+          cp pet/lib/*.dart generated/lib/
+          rm -f generated/test/widget_test.dart
+          cp pet/test/*.dart generated/test/
+          python pet/prepare.py
+          python pet/ios/prepare_runner.py generated/ios/Runner/Info.plist
+          plutil -lint generated/ios/Runner/Info.plist
+      - name: Test shared pet behavior and build iOS simulator app
+        working-directory: generated
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter build ios --simulator --debug \
+            --build-name="0.1.${{ github.run_number }}" --build-number="${{ github.run_number }}"
+      - name: Launch Pet on an iPhone simulator
+        run: bash pet/ios/smoke_simulator.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AIVEXUS-Pet-iOS-SIMULATOR-ONLY-${{ github.run_number }}
+          path: |
+            ios-artifacts/AIVEXUS-Pet-iOS-Simulator.zip
+            ios-artifacts/first-launch.png
+          if-no-files-found: error
