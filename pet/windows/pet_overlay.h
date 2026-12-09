@@ -566,11 +566,12 @@ inline void Draw(HWND h) {
     Ellipse(dc,a,b,c,d);SelectObject(dc,pen);SelectObject(dc,prev);DeleteObject(brush);
   };
   int special=-1;if(restTicks)for(int i=0;i<int(sizeof(specialSceneIds)/sizeof(specialSceneIds[0]));i++)if(int(routine)==specialSceneIds[i]){special=i;break;}
-  if(PairScene()&&skyMode==4){
+  // PairScene controls the main sprite; losing the companion window must not shrink it.
+  if(PairScene()){
     const int tick=150-int(restTicks);
     if(custom)DrawWolf(dc,PairChase()?(tick/4)%4:7);
     else DrawRetroSheep(dc,PairChase()?5+(tick/3)%4:routine==33?4:30);
-    if(!custom&&(routine==14||routine==13&&!PairChase())){ellipse(65,20,73,28,RGB(235,130,155));ellipse(72,20,80,28,RGB(235,130,155));}
+    if(skyActor&&skyMode==4&&!custom&&(routine==14||routine==13&&!PairChase())){ellipse(65,20,73,28,RGB(235,130,155));ellipse(72,20,80,28,RGB(235,130,155));}
   }else if(!custom&&routine==28&&restTicks){
     const int tick=std::clamp(240-int(restTicks),0,239),id=moonRevealFrames[tick];
     if(id<0)DrawRetroSheep(dc,-id-1);
@@ -607,39 +608,10 @@ inline void Draw(HWND h) {
     ellipse(10,40,72,76,wool);for(int i=0;i<5;i++)ellipse(10+i*11,35,29+i*11,60,wool);
     ellipse(59,45,84,75,RGB(149,111,89));ellipse(62,44,72,50,RGB(105,78,67));ellipse(69,50,81,62,RGB(255,255,255));ellipse(75,53,80,59,RGB(0,0,0));ellipse(78,68,85,t>=15&&t<=80?79:73,RGB(66,46,38));
     if((t>=70&&t<=94)||(t>=112&&t<=145)||(t>=165&&t<=195))for(int i=0;i<7;i++){int yy=78-(t*3+i*11)%42,xx=8+i*12;ellipse(xx,yy,xx+8,yy+8,t<95?RGB(114,204,241):RGB(240,251,255));}
-  }else if(!custom&&style==0&&restTicks&&routine==33){
-    const int shift=int(std::sin(restTicks*.1)*5);
-    DrawRetroSheep(dc,4,shift,false,46,43);
-    DrawRetroSheep(dc,30,50-shift,true,46,43,true);
-  }else if(!custom&&restTicks&&routine==33){
-    const COLORREF dark=RGB(69,60,72);int offset=int(std::sin(restTicks*.1)*5);
-    for(int j=0;j<2;j++){int xx=j==0?5+offset:48-offset;for(int i=0;i<3;i++)ellipse(xx+6+i*7,77,xx+10+i*7,87,dark);COLORREF wool=j==0?RGB(245,234,213):RGB(72,73,81);
-      for(int i=0;i<3;i++)ellipse(xx+i*9,60,xx+20+i*9,80,wool);int hx=j==0?xx+27:xx-2;ellipse(hx,63,hx+13,78,dark);ellipse(hx+4,66,hx+8,70,RGB(255,255,255));}
-  }else if(!custom&&restTicks&&routine>=13&&routine<=14){
-    const int elapsed=150-int(restTicks);const bool chase=routine==13&&elapsed<95;
-    const int sx=chase?48+int(std::sin(elapsed*.21)*10):51,wx=chase?3+int(std::sin(elapsed*.21-1)*8):8;
-    const COLORREF dark=RGB(53,45,57),wool=RGB(248,238,217);
-    DrawWolf(dc,chase?(elapsed/4)%4:7,dir>0?wx:96-wx-46,46,43);
-    if(style==0){
-      DrawRetroSheep(dc,chase?5+int(sheepFrame/3%4):30,dir>0?sx:96-sx-44,false,44,43);
-    }else{
-    int bob=chase?int(std::abs(std::sin(elapsed*.35))*5):0;
-    for(int i=0;i<4;i++)ellipse(sx+5+i*6,80-bob,sx+9+i*6,89-bob,dark);
-    ellipse(sx-4,69-bob,sx+5,77-bob,wool);
-    for(int i=0;i<4;i++)ellipse(sx+i*6,66-bob,sx+i*6+14,82-bob,wool);
-    ellipse(sx+23,68-bob,sx+36,84-bob,dark);ellipse(sx+20,66-bob,sx+29,71-bob,dark);ellipse(sx+31,71-bob,sx+34,75-bob,RGB(255,255,255));
-    }
-    if(!chase){ellipse(42,47,50,55,RGB(235,130,155));ellipse(49,47,57,55,RGB(235,130,155));ellipse(46,52,53,59,RGB(235,130,155));}
   }else if(custom&&kind==3){
     const int t=std::clamp(150-int(restTicks),0,149);
-    if(restTicks&&routine==22){
-      const int wx=t<85?4+int(std::sin(t*.18)*8):4;
-      DrawWolf(dc,t<85?(t/4)%4:7,dir>0?wx:96-wx-46,46,43);
-      DrawRetroSheep(dc,t<85?5+(t/3)%4:30,dir>0?51:1,false,44,43);
-    }else{
-      const int id=restTicks&&routine>=20&&routine<=21?(t<25?4:t<45?13:t<60?15:t<100?16+(t/10)%3:19):dragging||jumping?6:restTicks?4:int(phase*3)%4;
-      DrawWolf(dc,id);
-    }
+    const int id=restTicks&&routine>=20&&routine<=21?(t<25?4:t<45?13:t<60?15:t<100?16+(t/10)%3:19):dragging||jumping?6:restTicks?4:int(phase*3)%4;
+    DrawWolf(dc,id);
   }else if(custom&&kind>=3){
     const bool acting=restTicks&&routine>=20;
     if(acting){switch(kind){case 3:ellipse(14,10,32,28,RGB(240,189,72));break;case 4:case 22:ellipse(76,73,90,87,RGB(240,189,72));break;case 5:case 21:ellipse(73,69,91,87,RGB(240,189,72));break;case 10:ellipse(5,77,94,90,RGB(82,170,215));break;case 12:ellipse(83,30,93,40,RGB(240,189,72));break;case 14:ellipse(9,80,90,89,RGB(160,218,240));break;case 15:case 16:ellipse(79,65,91,74,RGB(240,189,72));break;}}
