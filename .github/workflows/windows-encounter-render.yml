@@ -1,0 +1,28 @@
+name: Pet Windows encounter rendering
+on:
+  pull_request:
+    paths:
+      - 'pet/windows/**'
+      - '.github/workflows/windows-encounter-render.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: windows-2022
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run native GDI pixel test
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%I in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%I"
+          if not defined VSROOT exit /b 1
+          call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat"
+          if errorlevel 1 exit /b 1
+          cl /nologo /std:c++17 /EHsc /DNOMINMAX /O2 /Fe:"%RUNNER_TEMP%\encounter_render.exe" pet\windows\tests\encounter_render.cpp /link user32.lib gdi32.lib shell32.lib winmm.lib ole32.lib sapi.lib
+          if errorlevel 1 exit /b 1
+          "%RUNNER_TEMP%\encounter_render.exe"
+          exit /b %errorlevel%

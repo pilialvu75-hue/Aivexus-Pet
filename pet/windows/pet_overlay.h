@@ -536,10 +536,8 @@ inline void DrawWolf(HDC dc,int id,int offset=0,int scale=96,int yOffset=0,bool 
     if(c!='0'){int index=c<='9'?c-'0':c-'a'+10;RECT rr{(dir>0?xx:64-end)*scale/64+offset,yy*scale/64-6*scale/96+yOffset,(dir>0?end:64-xx)*scale/64+offset,(yy+1)*scale/64-6*scale/96+yOffset};FillRect(dc,&rr,brushes[index]);}xx=end;}}
   for(int i=1;i<16;i++)DeleteObject(brushes[i]);
 }
-inline void Draw(HWND h) {
-  HDC screen=GetDC(nullptr), dc=CreateCompatibleDC(screen);
-  HBITMAP bitmap=CreateCompatibleBitmap(screen,size,size);
-  HGDIOBJ old=SelectObject(dc,bitmap);
+// Shared by the real overlay and a Win32 off-screen renderer regression test.
+inline void PaintFrame(HDC dc) {
   RECT bounds{0,0,size,size}; HBRUSH bg=CreateSolidBrush(RGB(255,0,255));
   FillRect(dc,&bounds,bg); DeleteObject(bg);
   bool sheepPose=false;
@@ -700,6 +698,13 @@ inline void Draw(HWND h) {
   }
   if(restTicks&&(routine==8||(routine==25&&restTicks<85)))for(int i=0;i<6;i++){int yy=76-int((restTicks+i*11)%45);ellipse(12+i*13,yy-3,18+i*13,yy+3,RGB(220,245,255));}
   }
+}
+
+inline void Draw(HWND h) {
+  HDC screen=GetDC(nullptr), dc=CreateCompatibleDC(screen);
+  HBITMAP bitmap=CreateCompatibleBitmap(screen,size,size);
+  HGDIOBJ old=SelectObject(dc,bitmap);
+  PaintFrame(dc);
   HDC target=GetDC(h);BitBlt(target,0,0,size,size,dc,0,0,SRCCOPY);ReleaseDC(h,target);
   SelectObject(dc,old);DeleteObject(bitmap);DeleteDC(dc);ReleaseDC(nullptr,screen);
 }
