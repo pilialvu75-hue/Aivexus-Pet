@@ -648,16 +648,31 @@ class PetOverlayService : Service() {
     private var kind=0
     private var spriteTick=0
     private var stageMiku = false
+    private var chopperMonster = false
+    private var chopperNextMonster = true
+    private var duoHomeFlags = 0
+    private var duoHomeAlpha = 1f
+    private val isChopperMonster get() = custom && kind==34 && chopperMonster
     private var duoTick = -1
     private val stageLuffy get() = custom && kind==33 &&
         luffyScene in SpritePresetData.luffyStages.indices && SpritePresetData.luffyStages[luffyScene].isNotEmpty()
-    private val stageLength get() = if(kind==34) SpritePresetData.chopperSceneFrames.size*3 else if(stageLuffy) SpritePresetData.luffyStages[luffyScene].size*3 else if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
+    private val stageLength get() = if(isChopperMonster) SpritePresetData.chopperTransformBeats.size*3 else if(kind==34) SpritePresetData.chopperSceneFrames.size*3 else if(stageLuffy) SpritePresetData.luffyStages[luffyScene].size*3 else if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
     private var duoHomeX = 0
     private var duoHomeY = 0
     private fun startDuo(p: WindowManager.LayoutParams) {
         duoHomeX=p.x;duoHomeY=p.y
         val area=screenArea()
-        p.width=minOf(size*2,area.width())
+        duoHomeFlags=p.flags;duoHomeAlpha=p.alpha
+        if(isChopperMonster){
+            p.height=area.height().coerceAtLeast(1)
+            p.width=minOf(area.width(),maxOf(size,p.height*2/3)).coerceAtLeast(1)
+            p.y=0
+            // Do not block interaction with the app behind the brief full-height effect.
+            p.flags=p.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+            val passThroughLimit=if(Build.VERSION.SDK_INT>=31)
+                (getSystemService(android.hardware.input.InputManager::class.java)?.maximumObscuringOpacityForTouch ?: .78f) else 1f
+            p.alpha=minOf(p.alpha,passThroughLimit,.78f)
+        }else p.width=minOf(size*2,area.width())
         p.x=(p.x-(if(stageLuffy) 0 else (p.width-size)/2)).coerceIn(0,(area.width()-p.width).coerceAtLeast(0))
         duoTick=0
         jumping=false;dropped=false;verticalSpeed=0f;restTicks=0
@@ -667,12 +682,49 @@ class PetOverlayService : Service() {
         if(duoTick<0)return
         duoTick=-1
         if(stageLuffy)luffyScene=-1
+        chopperMonster=false
         val area=screenArea()
-        p.width=size
+        p.flags=duoHomeFlags;p.alpha=duoHomeAlpha
+        p.width=size;p.height=size
         p.x=duoHomeX.coerceIn(0,(area.width()-size).coerceAtLeast(0))
         p.y=duoHomeY.coerceIn(0,(area.height()-size).coerceAtLeast(0))
         pet?.let { window?.updateViewLayout(it,p) }
     }
+    private fun drawChopperTransform(canvas: Canvas, paint: Paint, w: Int, h: Int) {
+        val row=SpritePresetData.chopperTransformBeats[duoTick/3]
+        if(row[0]==0){
+            canvas.save()
+            canvas.translate((w-size)/2f,(h-size).toFloat())
+            canvas.scale(size/96f,size/96f)
+            drawSpriteCell(canvas,paint,4,0)
+            canvas.restore()
+            return
+        }
+        val goal=(h*row[1]/1000).coerceAtLeast(1)
+        val artWidth=minOf(w,maxOf(1,goal*2/3))
+        val data=SpritePresetData.chopperMonsterFrames[row[0]-1]
+        val aa=paint.isAntiAlias
+        paint.isAntiAlias=false
+        canvas.save()
+        canvas.translate((w-artWidth)/2f,(h-goal).toFloat())
+        canvas.scale(artWidth/64f,goal/96f)
+        for(y in 0 until 96){
+            var x=0
+            while(x<64){
+                val code=data[y*64+x]
+                var end=x+1
+                while(end<64 && data[y*64+end]==code)end++
+                if(code!='0'){
+                    paint.color=Color.BLACK or SpritePresetData.chopperMonsterPalette[code.digitToInt(16)]
+                    canvas.drawRect(x.toFloat(),y.toFloat(),end.toFloat(),(y+1).toFloat(),paint)
+                }
+                x=end
+            }
+        }
+        canvas.restore()
+        paint.isAntiAlias=aa
+    }
+
     private fun drawDuo(canvas: Canvas, paint: Paint) {
         if(kind==34){
             canvas.save();canvas.translate(48f,0f)
@@ -835,6 +887,7 @@ class PetOverlayService : Service() {
                             resetAmbientStageDelay()
                             if(kind!=33 || stageLuffy){
                                 stageMiku=kind==32
+                                if(kind==34){chopperMonster=chopperNextMonster;chopperNextMonster=!chopperNextMonster}
                                 try { startDuo(p) } catch (_: IllegalArgumentException) { stopSelf(); return }
                             }
                             v.invalidate()
@@ -919,7 +972,7 @@ class PetOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == "STOP") { stopSelf(); return START_NOT_STICKY }
-        if (intent?.action == "PAUSE") { paused = !paused; if(paused){clearSky();if(!custom&&routine in intArrayOf(28,34,35)){restTicks=0;skyOriginY=-1;params?.let{it.y=floorY;pet?.let{v->try{window?.updateViewLayout(v,it)}catch(_:Exception){}}};pet?.visibility=View.VISIBLE};silence();clearObstacle()}; return START_NOT_STICKY }
+        if (intent?.action == "PAUSE") { paused = !paused; if(paused){if(isChopperMonster){params?.let{finishDuo(it)};pet?.invalidate()};clearSky();if(!custom&&routine in intArrayOf(28,34,35)){restTicks=0;skyOriginY=-1;params?.let{it.y=floorY;pet?.let{v->try{window?.updateViewLayout(v,it)}catch(_:Exception){}}};pet?.visibility=View.VISIBLE};silence();clearObstacle()}; return START_NOT_STICKY }
         if (intent?.action == "SHEEP_SCENE") {
             val id=intent.getIntExtra("scene",-1)
             if(pet!=null&&!custom&&(id in 0..19||id in 23..35)){
@@ -964,6 +1017,7 @@ class PetOverlayService : Service() {
         stageMiku=custom && kind==32 && intent?.getBooleanExtra("mikuScene",false)==true
         val initialDuo=stageLuffy || stageMiku || (custom && kind in 30..31 && intent?.getBooleanExtra("duoScene",false)==true)
         if(isSpritePreset)resetAmbientStageDelay(first=!initialDuo && luffyScene<0)
+        chopperNextMonster=true
         lamuFlight=-1;lamuSpark=-1;lamuDelay=kotlin.random.Random.nextInt(275,426)
         if(wasSpritePreset || isSpritePreset){
             clearSky();clearObstacle()
@@ -999,6 +1053,7 @@ class PetOverlayService : Service() {
             override fun onDraw(canvas: Canvas) {
                 super.onDraw(canvas)
                 if(duoTick>=0){
+                    if(isChopperMonster){drawChopperTransform(canvas,paint,width,height);return}
                     canvas.save();canvas.scale(width/192f,height/96f);drawDuo(canvas,paint);canvas.restore();return
                 }
                 canvas.save()

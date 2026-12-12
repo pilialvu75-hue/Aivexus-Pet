@@ -60,7 +60,7 @@ inline int luffyScene = -1, luffyBeat = 0, ambientStageDelay = 0, luffyLastScene
 inline int64_t lastLuffyRequest = 0;
 inline int64_t lastDuoRequest = 0;
 inline int duoTick = -1, duoHomeX = 0, duoHomeY = 0;
-inline bool duoStage = false, stageMiku = false;
+inline bool duoStage = false, stageMiku = false, chopperMonster = false, chopperNextMonster = true;
 inline bool dragging = false;
 inline bool jumping=false,moved=false,dropped=false;
 inline unsigned restTicks=0, walkTicks=0, routine=0;
@@ -440,7 +440,7 @@ inline void ReadAvatar(){
   int k=0;kind=(input>>k)?std::clamp(k,0,34):0;
   if(kind!=previousKind&&kind>=30){
     ResetAmbientStageDelay(true);
-    luffyLastScene=-1;duoTick=-1;
+    luffyLastScene=-1;duoTick=-1;chopperNextMonster=true;chopperMonster=false;
   }
   if(kind==33){
     std::ifstream request(std::filesystem::path(root)/L"AIVEXUS Pet"/L"luffy-scene.txt");
@@ -629,6 +629,47 @@ inline void DrawSpritePreset(HDC dc) {
     }
   }
 }
+inline bool IsChopperMonster(){return custom&&kind==34&&chopperMonster;}
+inline void DrawChopperTransform(HWND h,int stageWidth,int stageHeight){
+  const auto& row=chopperTransformBeats[duoTick/3];
+  HDC target=GetDC(h);
+  if(!target)return;
+  // This layered window uses a color key and is click-through during the effect.
+  HDC dc=CreateCompatibleDC(target);
+  HBITMAP buffer=CreateCompatibleBitmap(target,96,96);
+  if(!dc||!buffer){if(buffer)DeleteObject(buffer);if(dc)DeleteDC(dc);ReleaseDC(h,target);return;}
+  HGDIOBJ oldBuffer=SelectObject(dc,buffer);
+  HBRUSH bg=CreateSolidBrush(RGB(255,0,255));
+  RECT screenBox{0,0,stageWidth,stageHeight},smallBox{0,0,96,96};
+  FillRect(target,&screenBox,bg);FillRect(dc,&smallBox,bg);DeleteObject(bg);
+  if(row[0]==0){
+    DrawSpriteCell(dc,4,0);
+    const int small=(std::min)({size,stageWidth,stageHeight});
+    StretchBlt(target,(stageWidth-small)/2,stageHeight-small,small,small,dc,0,0,96,96,SRCCOPY);
+  }else{
+    const char* data=chopperMonsterFrames[row[0]-1];
+    HBRUSH ink[16]{};
+    for(size_t i=1;i<std::size(ink);++i){
+      const int rgb=chopperMonsterPalette[i];
+      ink[i]=CreateSolidBrush(RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255));
+    }
+    for(int rowY=0;rowY<96;++rowY)for(int colX=0;colX<64;){
+      const char c=data[rowY*64+colX];
+      int lastCol=colX+1;
+      while(lastCol<64&&data[rowY*64+lastCol]==c)++lastCol;
+      if(c!='0'){
+        const int index=c<='9'?c-'0':c-'a'+10;
+        RECT span{colX,rowY,lastCol,rowY+1};FillRect(dc,&span,ink[index]);
+      }
+      colX=lastCol;
+    }
+    for(size_t i=1;i<std::size(ink);++i)DeleteObject(ink[i]);
+    const int tall=(std::max)(1,stageHeight*row[1]/1000);
+    const int wide=(std::min)(stageWidth,(std::max)(1,tall*2/3));
+    StretchBlt(target,(stageWidth-wide)/2,stageHeight-tall,wide,tall,dc,0,0,64,96,SRCCOPY);
+  }
+  SelectObject(dc,oldBuffer);DeleteObject(buffer);DeleteDC(dc);ReleaseDC(h,target);
+}
 inline void DrawDuo(HWND h,int stageWidth){
   if(duoTick<0)return;
   HDC target=GetDC(h),dc=CreateCompatibleDC(target);
@@ -677,9 +718,10 @@ inline void DrawDuo(HWND h,int stageWidth){
 }
 inline void EndDuo(HWND h){
   if(StageLuffy())luffyScene=-1;
-  duoTick=-1;
+  chopperMonster=false;duoTick=-1;
   if(duoStage){
     duoStage=false;x=duoHomeX;y=duoHomeY;
+    SetWindowLongPtrW(h,GWL_EXSTYLE,GetWindowLongPtrW(h,GWL_EXSTYLE)&~static_cast<LONG_PTR>(WS_EX_TRANSPARENT));
     SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);
   }
 }
@@ -913,15 +955,17 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       bool full=fg && fg!=GetShellWindow() && GetWindowRect(fg,&fr) &&
         fr.left<=mi.rcMonitor.left && fr.top<=mi.rcMonitor.top &&
         fr.right>=mi.rcMonitor.right && fr.bottom>=mi.rcMonitor.bottom;
-      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen){ResetSheepCross();Silence();}wasFullscreen=full;if(full||paused){if(sheepJumpTarget){ResetWindowJump();jumping=true;dropped=true;vy=0;}if(!custom&&(routine==28||routine==34||routine==35)){if(skyOriginY>=0)y=skyOriginY;else y=ground;restTicks=0;skyOriginY=-1;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}ClearSky();return 0;}
+      ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen){ResetSheepCross();Silence();}wasFullscreen=full;if(full||paused){if(IsChopperMonster()&&duoStage){EndDuo(h);if(!full)Draw(h);}if(sheepJumpTarget){ResetWindowJump();jumping=true;dropped=true;vy=0;}if(!custom&&(routine==28||routine==34||routine==35)){if(skyOriginY>=0)y=skyOriginY;else y=ground;restTicks=0;skyOriginY=-1;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}ClearSky();return 0;}
       if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;const bool moving=!jumping&&(!restTicks||routine==11||routine==12||routine==15||sheepClimbTicks);sheepGait+=((moving?1.0:0.0)-sheepGait)*.22;double target=restTicks&&routine==10?9.0:restTicks&&(routine==3||routine==5||routine==6)?std::abs(std::sin(restTicks*.22))*12:0.0;sheepHeadDip+=(target-sheepHeadDip)*.28;}
       if(sheepJumpCooldown)--sheepJumpCooldown;
       // Free overlay only. An in-progress stage, flight, pause or drag never starts another scene.
       if(custom&&kind>=30&&kind<=34&&duoTick<0&&luffyScene<0&&!jumping&&!dropped&&lamuFlight<0&&lamuSpark<0){
         if(ambientStageDelay>0)--ambientStageDelay;
         if(ambientStageDelay==0){
-          if(kind!=33)StartLiveStage(kind==32);
-          else if(x+size*2<=work.right||work.right-work.left<size*2){
+          if(kind!=33){
+            if(kind==34){chopperMonster=chopperNextMonster;chopperNextMonster=!chopperNextMonster;}
+            StartLiveStage(kind==32);
+          }else if(x+size*2<=work.right||work.right-work.left<size*2){
             const int scene=luffyLastScene<0?std::uniform_int_distribution<int>(0,2)(rng):
               (luffyLastScene+std::uniform_int_distribution<int>(1,2)(rng))%3;
             StartLuffy(scene);
@@ -930,14 +974,21 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         }
       }
       if(custom&&kind>=30&&kind<=34&&duoTick>=0){
+        const bool giant=IsChopperMonster();
         if(!duoStage){duoStage=true;duoHomeX=x;duoHomeY=y;}
-        const int sw=std::clamp(int(work.right-work.left),1,size*2);
+        const LONG_PTR ex=GetWindowLongPtrW(h,GWL_EXSTYLE);
+        const LONG_PTR wanted=giant?ex|WS_EX_TRANSPARENT:ex&~static_cast<LONG_PTR>(WS_EX_TRANSPARENT);
+        if(ex!=wanted)SetWindowLongPtrW(h,GWL_EXSTYLE,wanted);
+        const int sh=giant?(std::max)(1,int(work.bottom-work.top)):size;
+        const int sw=std::clamp(int(work.right-work.left),1,giant?(std::max)(size,sh*2/3):size*2);
         const int left=int(work.left),right=(std::max)(left,int(work.right)-sw);
         x=std::clamp(duoHomeX-(StageLuffy()?0:(sw-size)/2),left,right);
-        y=std::clamp(duoHomeY,int(work.top),(std::max)(int(work.top),int(work.bottom)-size));
-        SetWindowPos(h,HWND_TOPMOST,x,y,sw,size,SWP_NOACTIVATE);
-        DrawDuo(h,sw);
-        if(++duoTick>=static_cast<int>(kind==34?std::size(chopperSceneFrames)*3:StageLuffy()?std::size(luffyStages[0])*3:stageMiku?std::size(mikuNoteTrack):std::size(lamuAtaruDuoTrack))){EndDuo(h);Draw(h);}
+        y=giant?int(work.top):std::clamp(duoHomeY,int(work.top),(std::max)(int(work.top),int(work.bottom)-size));
+        SetWindowPos(h,HWND_TOPMOST,x,y,sw,sh,SWP_NOACTIVATE);
+        if(giant)DrawChopperTransform(h,sw,sh);else DrawDuo(h,sw);
+        const auto limit=giant?std::size(chopperTransformBeats)*3:kind==34?std::size(chopperSceneFrames)*3:
+          StageLuffy()?std::size(luffyStages[0])*3:stageMiku?std::size(mikuNoteTrack):std::size(lamuAtaruDuoTrack);
+        if(++duoTick>=static_cast<int>(limit)){EndDuo(h);Draw(h);}
         return 0;
       }
       if(duoStage)EndDuo(h);
@@ -1045,7 +1096,15 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;if(!custom){auto now=GetTickCount64();int dt=int((std::max)(8ULL,(std::min)(120ULL,now-sheepDragTime)));sheepDragX=(p.x-last.x)*40/dt;sheepDragY=(p.y-last.y)*40/dt;sheepDragTime=now;}x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);if(!custom)Draw(h);}return 0;
     case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(custom&&kind==30){RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);if(moved||y<LamuFloor(work)-8){StartLamuFlight(work,moved);return 0;}}if(custom&&kind>=30&&!moved){spriteTicks=0;if(kind==32){routine=23;restTicks=27;}else{jumping=true;dropped=false;vy=-17;}PlayPetEffect();}else if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(moved&&!custom&&GetTickCount64()-sheepDragTime<120){sheepThrowX=std::clamp(sheepDragX,-23,23);vy=std::clamp(sheepDragY,-21,19);}if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=kind==3?20+unsigned(rng()%3):20;restTicks=kind==3?150:65;}}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
-    case WM_PAINT:{PAINTSTRUCT ps{};BeginPaint(h,&ps);EndPaint(h,&ps);Draw(h);return 0;}
+    case WM_PAINT:{
+      PAINTSTRUCT ps{};BeginPaint(h,&ps);EndPaint(h,&ps);
+      if(duoStage&&duoTick>=0){
+        RECT view{};GetClientRect(h,&view);
+        if(IsChopperMonster())DrawChopperTransform(h,view.right,view.bottom);
+        else DrawDuo(h,view.right);
+      }else Draw(h);
+      return 0;
+    }
     case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");AppendMenuW(menu,MF_STRING,3,L"Talk");if(!custom){HMENU scenes=CreatePopupMenu();auto lang=PRIMARYLANGID(GetUserDefaultUILanguage());AppendMenuW(scenes,MF_STRING,100,lang==LANG_ITALIAN?L"Riposo":lang==LANG_FRENCH?L"Repos":lang==LANG_SPANISH?L"Descanso":L"Rest");
 AppendMenuW(scenes,MF_STRING,101,lang==LANG_ITALIAN?L"Danza e salto":lang==LANG_FRENCH?L"Danse et saut":lang==LANG_SPANISH?L"Baile y salto":L"Dance and jump");
 AppendMenuW(scenes,MF_STRING,102,lang==LANG_ITALIAN?L"Staccionata":lang==LANG_FRENCH?L"Clôture":lang==LANG_SPANISH?L"Valla":L"Fence");
