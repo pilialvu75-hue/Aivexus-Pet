@@ -18,12 +18,14 @@ void main() {
     expect(chopperSceneFrames.toSet().containsAll([16,17,18,19,20,21]),isTrue);
   });
 
-  test('Chopper grows through two forms to full screen and returns to small', () {
+  test('Chopper cycles through reindeer and man to full screen and returns to small', () {
     expect(chopperTransformBeats.first, [0,0]);
     expect(chopperTransformBeats.last, [0,0]);
-    expect(chopperTransformBeats.map((row)=>row[0]).toSet(), {0,1,2});
-    expect(chopperTransformBeats.where((row)=>row[0]==2 && row[1]==1000).length,
+    expect(chopperTransformBeats.map((row)=>row[0]).toSet(), {0,1,2,3});
+    expect(chopperTransformBeats.where((row)=>row[0]==3 && row[1]==1000).length,
       greaterThanOrEqualTo(8));
+    expect(chopperTransformBeats.indexWhere((row)=>row[0]==1),lessThan(chopperTransformBeats.indexWhere((row)=>row[0]==2)));
+    expect(chopperTransformBeats.indexWhere((row)=>row[0]==2),lessThan(chopperTransformBeats.indexWhere((row)=>row[0]==3)));
     expect(chopperTransformBeats.every((row)=>row[1]>=0 && row[1]<=1000), isTrue);
   });
 

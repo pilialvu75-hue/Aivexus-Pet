@@ -292,7 +292,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
         nested(("intArrayOf("+ids(s)+")" for s in v), lambda x:"arrayOf("+x+")") for v in moves
     ) + ")\n}\n"
     k = k[:-2] + "val luffyScenes = arrayOf(" + ",".join("intArrayOf("+ids(s)+")" for s in LUFFY_SCENES) + ")\n}\n"
-    k = k[:-2] + "val chopperMonsterFrames = arrayOf("+frames((monster_pixels(True),monster_pixels()))+")\n"
+    k = k[:-2] + "val chopperMonsterFrames = arrayOf("+frames((monster_pixels(reindeer=True),monster_pixels(True),monster_pixels()))+")\n"
     k += "val chopperMonsterPalette = intArrayOf("+",".join(str(c) for c in MONSTER_PALETTE)+")\n"
     k += "val chopperTransformBeats = arrayOf("+",".join("intArrayOf("+ids(row)+")" for row in TRANSFORM_BEATS)+")\n}\n"
     k = k[:-2] + "val chopperSceneFrames = intArrayOf("+ids(CHOPPER_SCENE)+")\n}\n"
@@ -317,7 +317,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     w = w[:-2] + f"inline constexpr int luffyScenes[][{len(LUFFY_SCENES[0])}] = {{" + ",".join(
         "{"+ids(s)+"}" for s in LUFFY_SCENES
     ) + "};\n}\n"
-    w = w[:-2] + "inline const char* chopperMonsterFrames[] = {"+frames((monster_pixels(True),monster_pixels()))+"};\n"
+    w = w[:-2] + "inline const char* chopperMonsterFrames[] = {"+frames((monster_pixels(reindeer=True),monster_pixels(True),monster_pixels()))+"};\n"
     w += "inline constexpr int chopperMonsterPalette[] = {"+ids(MONSTER_PALETTE)+"};\n"
     w += "inline constexpr int chopperTransformBeats[][2] = {"+",".join("{"+ids(row)+"}" for row in TRANSFORM_BEATS)+"};\n}\n"
     w = w[:-2] + "inline constexpr int chopperSceneFrames[] = {"+ids(CHOPPER_SCENE)+"};\n}\n"
