@@ -646,6 +646,32 @@ class PetOverlayService : Service() {
     private var eyeSpacing=9
     private var hairLength=0
     private var kind=0
+    private var spriteTick=0
+    private val isSpritePreset get() = custom && kind in 30..32
+    private fun drawSpritePreset(canvas: Canvas, paint: Paint) {
+        val slot=kind-30
+        val mode=when { dragging || jumping -> 2; restTicks>0 && routine!=0 -> 3; restTicks>0 -> 0; else -> 1 }
+        val sequence=SpritePresetData.moves[slot][mode]
+        val data=SpritePresetData.frames[slot][sequence[(spriteTick/3)%sequence.size]]
+        val colors=SpritePresetData.colors[slot]
+        val aa=paint.isAntiAlias
+        paint.isAntiAlias=false
+        val step=96f/64
+        for(y in 0 until 64) {
+            var x=0
+            while(x<64) {
+                val code=data[y*64+x]
+                var end=x+1
+                while(end<64 && data[y*64+end]==code)end++
+                if(code!='0'){
+                    paint.color=colors[code.digitToInt(16)]
+                    canvas.drawRect(x*step,y*step,end*step,(y+1)*step,paint)
+                }
+                x=end
+            }
+        }
+        paint.isAntiAlias=aa
+    }
     private var portrait: Bitmap?=null
     private val size by lazy { (96 * resources.displayMetrics.density).toInt() }
     private val frame = object : Runnable {
@@ -659,6 +685,7 @@ class PetOverlayService : Service() {
             if(!awake&&wasAwake){clearSky();if(!custom&&routine in intArrayOf(28,34,35)){restTicks=0;skyOriginY=-1};silence();clearObstacle();sheepThrowX=0f}
             wasAwake=awake
             if (awake && !paused && !dragging) {
+                if(isSpritePreset)spriteTick=(spriteTick+1)%7560
                 if(!custom)sheepFrame=(sheepFrame+1)%10000
                 val area=screenArea()
                 val oldX=p.x;val oldY=p.y
@@ -723,6 +750,7 @@ class PetOverlayService : Service() {
             .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_info_details,"Talk",action("TALK",3)).build())
             .addAction(Notification.Action.Builder(android.R.drawable.ic_media_pause,"Pause / Resume",action("PAUSE",1)).build())
             .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"Stop",action("STOP",2)).build()).setOngoing(true).build())
+        val wasSpritePreset=isSpritePreset
         custom = intent?.hasExtra("skin") == true
         skin = intent?.getIntExtra("skin",0) ?: 0
         hair = intent?.getIntExtra("hair",0) ?: 0
@@ -737,7 +765,11 @@ class PetOverlayService : Service() {
         faceWidth=(intent?.getIntExtra("faceWidth",16) ?: 16).coerceIn(13,20)
         eyeSpacing=(intent?.getIntExtra("eyeSpacing",9) ?: 9).coerceIn(7,12)
         hairLength=(intent?.getIntExtra("hairLength",0) ?: 0).coerceIn(0,2)
-        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,29)
+        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,32)
+        if(wasSpritePreset || isSpritePreset){
+            clearSky();clearObstacle()
+            jumping=false;dropped=false;verticalSpeed=0f;restTicks=0;walkTicks=0;routine=0;spriteTick=0
+        }
         portrait?.recycle();portrait=null
         val pixels=intent?.getIntArrayExtra("portrait")
         if(pixels!=null && pixels.size==144 && pixels.all{it in 0..0xffffff}){
@@ -769,6 +801,10 @@ class PetOverlayService : Service() {
                 canvas.save()
                 canvas.scale(width/96f,height/96f)
                 if(!custom){canvas.translate(48f,0f);canvas.scale(if(style=="chibi"){if(direction<0)-1f else 1f}else if(abs(sheepFacing)<.15f)if(sheepFacing<0)-.15f else .15f else sheepFacing,1f);canvas.translate(-48f,0f)}else if(direction<0){canvas.translate(96f,0f);canvas.scale(-1f,1f)}
+                if(isSpritePreset){
+                    drawSpritePreset(canvas,paint)
+                    canvas.restore();return
+                }
                 if(custom) {
                     val swing=sin(phase)*27f
                     fun limb(x:Float,y:Float,angle:Float,length:Float,color:Int) {
@@ -1051,7 +1087,7 @@ class PetOverlayService : Service() {
                     p.y=(p.y+(e.rawY-lastY).toInt()).coerceIn(0,(screenArea().height()-size).coerceAtLeast(0))
                     if(!custom){val now=android.os.SystemClock.uptimeMillis();val dt=(now-sheepDragTime).coerceIn(8L,120L).toFloat();sheepDragX=(e.rawX-lastX)*40f/dt;sheepDragY=(e.rawY-lastY)*40f/dt;sheepDragTime=now;v.invalidate()};lastX=e.rawX;lastY=e.rawY;window?.updateViewLayout(v,p);true
                 }
-                MotionEvent.ACTION_UP -> {dragging=false;if(moved&&!paused){jumping=true;dropped=true;val recent=!custom&&android.os.SystemClock.uptimeMillis()-sheepDragTime<120;sheepThrowX=if(recent)sheepDragX.coerceIn(-size*.24f,size*.24f) else 0f;verticalSpeed=if(recent)sheepDragY.coerceIn(-size*.22f,size*.20f) else 0f};if(!moved&&!paused){if(!custom){jumping=true;verticalSpeed=-size*.16f;playJumpEffect()}else if(vocalAnimal()){routine=if(kind==3)20+kotlin.random.Random.nextInt(3) else 20;restTicks=if(kind==3)150 else 65}};true}
+                MotionEvent.ACTION_UP -> {dragging=false;if(moved&&!paused){jumping=true;dropped=true;val recent=!custom&&android.os.SystemClock.uptimeMillis()-sheepDragTime<120;sheepThrowX=if(recent)sheepDragX.coerceIn(-size*.24f,size*.24f) else 0f;verticalSpeed=if(recent)sheepDragY.coerceIn(-size*.22f,size*.20f) else 0f};if(!moved&&!paused){if(isSpritePreset){spriteTick=0;if(kind==32){routine=23;restTicks=27}else{jumping=true;verticalSpeed=-size*.16f};playJumpEffect()}else if(!custom){jumping=true;verticalSpeed=-size*.16f;playJumpEffect()}else if(vocalAnimal()){routine=if(kind==3)20+kotlin.random.Random.nextInt(3) else 20;restTicks=if(kind==3)150 else 65}};true}
                 MotionEvent.ACTION_CANCEL -> {dragging=false;jumping=true;sheepThrowX=0f;verticalSpeed=0f;true}
                 else -> false
             }

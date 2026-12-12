@@ -21,7 +21,7 @@ class PrivatePetGallery extends StatelessWidget {
     length: 2,
     child: Scaffold(
       appBar: AppBar(
-        title: const Text('Lamù e Ataru • beta privata'),
+        title: const Text('Lamù e Ataru • Galleria'),
         bottom: const TabBar(tabs: [Tab(text: 'Personaggi'), Tab(text: 'Teatrini')]),
       ),
       body: const TabBarView(children: [_Characters(), _Scenes()]),

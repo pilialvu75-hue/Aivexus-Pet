@@ -12,6 +12,7 @@
 #include <sapi.h>
 #include <string>
 #include <random>
+#include "sprite_preset_data.h"
 
 namespace pet {
 inline const std::vector<std::vector<std::array<int,6>>> animalShapes={
@@ -51,6 +52,7 @@ inline ULONGLONG bubbleUntil=0;
 inline bool wasFullscreen=false;
 inline int x = 0, y = 0, dir = 1, ground = 0;
 inline double phase = 0;
+inline int spriteTicks = 0;
 inline bool dragging = false;
 inline bool jumping=false,moved=false,dropped=false;
 inline unsigned restTicks=0, walkTicks=0, routine=0;
@@ -403,7 +405,7 @@ inline void ReadAvatar(){
   auto rgb=[](uint32_t v){return RGB((v>>16)&255,(v>>8)&255,v&255);};
   skin=rgb(a);hair=rgb(b);outfit=rgb(c);style=d;custom=true;
   int fw=16,es=9,hl=0;if(input>>fw>>es>>hl){faceWidth=std::clamp(fw,13,20);eyeSpacing=std::clamp(es,7,12);hairLength=std::clamp(hl,0,2);}else{faceWidth=16;eyeSpacing=9;hairLength=0;}
-  int k=0;kind=(input>>k)?std::clamp(k,0,29):0;
+  int k=0;kind=(input>>k)?std::clamp(k,0,32):0;
   if(kind==0){hasPortrait=true;for(auto& v:portrait){if(!(input>>v)||v>0xffffff){hasPortrait=false;break;}}}
 }
 inline LRESULT CALLBACK BeamProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
@@ -536,6 +538,28 @@ inline void DrawWolf(HDC dc,int id,int offset=0,int scale=96,int yOffset=0,bool 
     if(c!='0'){int index=c<='9'?c-'0':c-'a'+10;RECT rr{(dir>0?xx:64-end)*scale/64+offset,yy*scale/64-6*scale/96+yOffset,(dir>0?end:64-xx)*scale/64+offset,(yy+1)*scale/64-6*scale/96+yOffset};FillRect(dc,&rr,brushes[index]);}xx=end;}}
   for(int i=1;i<16;i++)DeleteObject(brushes[i]);
 }
+inline void DrawSpritePreset(HDC dc) {
+  const int slot=kind-30;
+  const int mode=dragging||jumping?2:restTicks?(routine==0?0:3):1;
+  const auto& sequence=spritePresetMoves[slot][mode];
+  int length=0;
+  while(length<10&&sequence[length]>=0)++length;
+  const char* data=spritePresetFrames[slot][sequence[(spriteTicks/3)%length]];
+  HBRUSH brushes[16]{};
+  for(int i=1;i<16;++i)brushes[i]=CreateSolidBrush(spritePresetColors[slot][i]);
+  for(int yy=0;yy<64;++yy)for(int xx=0;xx<64;){
+    const char c=data[yy*64+xx];
+    int end=xx+1;
+    while(end<64&&data[yy*64+end]==c)++end;
+    if(c!='0'){
+      const int index=c<='9'?c-'0':c-'a'+10;
+      RECT r{(dir>0?xx:64-end)*96/64,yy*96/64,(dir>0?end:64-xx)*96/64,(yy+1)*96/64};
+      FillRect(dc,&r,brushes[index]);
+    }
+    xx=end;
+  }
+  for(int i=1;i<16;++i)DeleteObject(brushes[i]);
+}
 inline void Draw(HWND h) {
   HDC screen=GetDC(nullptr), dc=CreateCompatibleDC(screen);
   HBITMAP bitmap=CreateCompatibleBitmap(screen,size,size);
@@ -630,6 +654,8 @@ inline void Draw(HWND h) {
     ellipse(sx+23,68-bob,sx+36,84-bob,dark);ellipse(sx+20,66-bob,sx+29,71-bob,dark);ellipse(sx+31,71-bob,sx+34,75-bob,RGB(255,255,255));
     }
     if(!chase){ellipse(42,47,50,55,RGB(235,130,155));ellipse(49,47,57,55,RGB(235,130,155));ellipse(46,52,53,59,RGB(235,130,155));}
+  }else if(custom&&kind>=30){
+    DrawSpritePreset(dc);
   }else if(custom&&kind==3){
     const int t=std::clamp(150-int(restTicks),0,149);
     if(restTicks&&routine==22){
@@ -767,6 +793,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen){ResetSheepCross();Silence();}wasFullscreen=full;if(full||paused){if(sheepJumpTarget){ResetWindowJump();jumping=true;dropped=true;vy=0;}if(!custom&&(routine==28||routine==34||routine==35)){if(skyOriginY>=0)y=skyOriginY;else y=ground;restTicks=0;skyOriginY=-1;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}ClearSky();return 0;}
       if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;const bool moving=!jumping&&(!restTicks||routine==11||routine==12||routine==15||sheepClimbTicks);sheepGait+=((moving?1.0:0.0)-sheepGait)*.22;double target=restTicks&&routine==10?9.0:restTicks&&(routine==3||routine==5||routine==6)?std::abs(std::sin(restTicks*.22))*12:0.0;sheepHeadDip+=(target-sheepHeadDip)*.28;}
       if(sheepJumpCooldown)--sheepJumpCooldown;
+      if(custom&&kind>=30)spriteTicks=(spriteTicks+1)%7560;
       if(custom){ResetWindowJump();sheepClimbTicks=0;sheepClimbWindow=nullptr;sheepDescending=false;if(sheepCrossTicks)ResetSheepCross();}
       if(!custom&&sheepJumpTarget){
         RECT target{};const bool valid=IsWindow(sheepJumpTarget)&&IsWindowVisible(sheepJumpTarget)&&!IsIconic(sheepJumpTarget)&&GetWindowRect(sheepJumpTarget,&target)&&EqualRect(&target,&sheepJumpRect);
@@ -842,7 +869,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_SETCURSOR:if(LOWORD(lp)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_HAND));return TRUE;}break;
     case WM_LBUTTONDOWN:ResetWindowJump();ResetSheepCross();sheepDescending=false;sheepClimbTicks=0;sheepClimbWindow=nullptr;ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;sheepThrowX=0;sheepDragX=0;sheepDragY=0;sheepDragTime=GetTickCount64();SetCapture(h);Draw(h);return 0;
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;if(!custom){auto now=GetTickCount64();int dt=int((std::max)(8ULL,(std::min)(120ULL,now-sheepDragTime)));sheepDragX=(p.x-last.x)*40/dt;sheepDragY=(p.y-last.y)*40/dt;sheepDragTime=now;}x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);if(!custom)Draw(h);}return 0;
-    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(moved&&!custom&&GetTickCount64()-sheepDragTime<120){sheepThrowX=std::clamp(sheepDragX,-23,23);vy=std::clamp(sheepDragY,-21,19);}if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=kind==3?20+unsigned(rng()%3):20;restTicks=kind==3?150:65;}}return 0;
+    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(custom&&kind>=30&&!moved){spriteTicks=0;if(kind==32){routine=23;restTicks=27;}else{jumping=true;dropped=false;vy=-17;}PlayPetEffect();}else if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(moved&&!custom&&GetTickCount64()-sheepDragTime<120){sheepThrowX=std::clamp(sheepDragX,-23,23);vy=std::clamp(sheepDragY,-21,19);}if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=kind==3?20+unsigned(rng()%3):20;restTicks=kind==3?150:65;}}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
     case WM_PAINT:{PAINTSTRUCT ps{};BeginPaint(h,&ps);EndPaint(h,&ps);Draw(h);return 0;}
     case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");AppendMenuW(menu,MF_STRING,3,L"Talk");if(!custom){HMENU scenes=CreatePopupMenu();auto lang=PRIMARYLANGID(GetUserDefaultUILanguage());AppendMenuW(scenes,MF_STRING,100,lang==LANG_ITALIAN?L"Riposo":lang==LANG_FRENCH?L"Repos":lang==LANG_SPANISH?L"Descanso":L"Rest");
