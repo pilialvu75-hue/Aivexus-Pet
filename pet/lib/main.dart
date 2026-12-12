@@ -21,6 +21,7 @@ import 'portrait_crop.dart';
 import 'pet_export.dart';
 import 'pet_presets.dart';
 import 'sprite_preset_data.dart';
+import 'sprite_preset_painter.dart';
 import 'pet_roles.dart';
 import 'pet_activities.dart';
 import 'pet_sound_settings.dart';
@@ -201,7 +202,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   Future<void> choosePreset() async {
     final selected=await Navigator.of(context).push<PhotoAvatar>(MaterialPageRoute(
       builder:(_)=>PresetPicker(style:style)));
-    if(selected!=null&&mounted){setState((){photo=selected;_luffyScene=null;});await saveAvatar();}
+    if(selected!=null&&mounted){setState((){photo=selected;_luffyScene=null;_duoTick=-1;});await saveAvatar();}
   }
   Future<void> editAvatar() async {
     final current=photo;
@@ -243,6 +244,29 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     }finally{if(mounted)setState(()=>exporting=false);}
   }
   double width = 0, phase = 0;
+  int _duoTick = -1;
+  bool get _hasDuo => photo?.kind==AvatarKind.lamu || photo?.kind==AvatarKind.ataru;
+  Future<void> _playDuo() async {
+    if(!_hasDuo)return;
+    setState((){_duoTick=0;motion.paused=false;toss=0;});
+    if(Platform.isAndroid){
+      await overlay('start',duoScene:true);
+    }else if(Platform.isWindows){
+      try {
+        await syncWindowsAvatar();
+        final root=Platform.environment['LOCALAPPDATA'];
+        if(root!=null){
+          final dir=Directory('$root\\AIVEXUS Pet');
+          final f=File('${dir.path}\\lamu-ataru-scene.txt');
+          final tmp=File('${f.path}.tmp');
+          await tmp.writeAsString('${DateTime.now().millisecondsSinceEpoch}',flush:true);
+          await tmp.rename(f.path);
+        }
+      } on FileSystemException {
+        record(DiagnosticComponent.storage,DiagnosticEvent.failed);
+      }
+    }
+  }
   int? _luffyScene;
   int _luffyElapsed = 0;
   static const _luffyLabels = [
@@ -305,6 +329,10 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
       setState(() {
         if(photo==null&&previewSheepScene!=null){previewSceneElapsed+=40;if(previewSheepScene==28&&previewSceneElapsed==5840&&sound)unawaited(playPreviewEffect(howl:true));if(previewSceneElapsed>=SheepPainter.sceneDuration(previewSheepScene!)){final next=previewSheepMarathon?nextSheepScene(previewSheepScene!):null;previewSheepScene=next;previewSceneElapsed=0;if(next!=null){lastPreviewSheepScene=next;}else{previewSheepMarathon=false;}}phase=now;return;}
         previewSheepScene=null;previewSheepMarathon=false;
+        if (_duoTick>=0) {
+          if(_hasDuo && ++_duoTick<lamuAtaruDuoTrack.length)return;
+          _duoTick=-1;
+        }
         if (_luffyScene != null) {
           if (photo?.kind != AvatarKind.luffy) { _luffyScene = null; }
           else {
@@ -323,9 +351,9 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   }
   @override
   void dispose() {WidgetsBinding.instance.removeObserver(this);timer?.cancel(); final player=previewAudio;if(player!=null)unawaited(player.dispose()); updater?.manager.state.removeListener(updateChanged); updater?.dispose(); super.dispose();}
-  Future<void> overlay(String method, {int? luffyScene}) async {
+  Future<void> overlay(String method, {int? luffyScene,bool duoScene=false}) async {
     try {
-      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? <String,Object>{'style':style.name} : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name,'faceWidth':photo!.faceWidth,'eyeSpacing':photo!.eyeSpacing,'hairLength':photo!.hairLength,'kind':photo!.kind.index,if(luffyScene!=null)'luffyScene':luffyScene,'portrait':Int32List.fromList(photo!.portrait)});
+      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? <String,Object>{'style':style.name} : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name,'faceWidth':photo!.faceWidth,'eyeSpacing':photo!.eyeSpacing,'hairLength':photo!.hairLength,'kind':photo!.kind.index,if(luffyScene!=null)'luffyScene':luffyScene,if(duoScene)'duoScene':true,'portrait':Int32List.fromList(photo!.portrait)});
       if (!mounted) return;
       if (ok == false) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(exportLabel(['Autorizza la visualizzazione sopra le app, torna qui e premi Mostra sullo schermo.','Autorisez la superposition, revenez et appuyez sur Afficher.','Allow display over other apps, return and press Show on screen.','Autoriza la superposición, vuelve y pulsa Mostrar en pantalla.']))));
     } on PlatformException catch (e) {
@@ -339,6 +367,13 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     body: Column(children: [
       Expanded(child: LayoutBuilder(builder: (context, c) {
         width = max(0.0, c.maxWidth - 96);
+        if(_hasDuo && _duoTick>=0){
+          final stageWidth=min(192.0,c.maxWidth);
+          return Align(alignment:Alignment.bottomCenter,child:GestureDetector(
+            onTap:()=>setState(()=>_duoTick=-1),
+            child:CustomPaint(size:Size(stageWidth,stageWidth/2),painter:LamuAtaruDuoPainter(_duoTick)),
+          ));
+        }
         final pair=photo==null&&const [13,14,33].contains(previewSheepScene);
         final px=track.sample(now).dx.clamp(0.0,width).toDouble();
         final py=max(0.0,track.sample(now).dy)+12;
@@ -370,6 +405,8 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         IconButton(tooltip:'Restore sheep',onPressed:avatarReady?(){setState(()=>photo=null);unawaited(saveAvatar());}:null,icon:const Icon(Icons.pets)),
         IconButton(tooltip:effectsLabel(Localizations.localeOf(context).languageCode),onPressed:avatarReady?toggleEffects:null,icon:Icon(sound?Icons.volume_up:Icons.volume_off)),
       ]),
+      if(_hasDuo) TextButton.icon(onPressed:_playDuo,icon:const Icon(Icons.bolt),
+        label:Text(exportLabel(['Lamù e Ataru: la scossa','Lamù et Ataru : la décharge','Lamù and Ataru: the zap','Lamù y Ataru: la descarga']))),
       if(photo?.kind==AvatarKind.luffy) TextButton.icon(
         onPressed:_chooseLuffyScene,icon:const Icon(Icons.theater_comedy),
         label:Text(exportLabel(['Teatrini di Luffy','Scènes de Luffy','Luffy scenes','Escenas de Luffy']))),

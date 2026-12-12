@@ -647,6 +647,49 @@ class PetOverlayService : Service() {
     private var hairLength=0
     private var kind=0
     private var spriteTick=0
+    private var duoTick = -1
+    private var duoHomeX = 0
+    private var duoHomeY = 0
+    private fun startDuo(p: WindowManager.LayoutParams) {
+        duoHomeX=p.x;duoHomeY=p.y
+        val area=screenArea()
+        p.width=minOf(size*2,area.width())
+        p.x=(p.x-(p.width-size)/2).coerceIn(0,(area.width()-p.width).coerceAtLeast(0))
+        duoTick=0
+        jumping=false;dropped=false;verticalSpeed=0f;restTicks=0
+        pet?.let { window?.updateViewLayout(it,p) }
+    }
+    private fun finishDuo(p: WindowManager.LayoutParams) {
+        if(duoTick<0)return
+        duoTick=-1
+        val area=screenArea()
+        p.width=size
+        p.x=duoHomeX.coerceIn(0,(area.width()-size).coerceAtLeast(0))
+        p.y=duoHomeY.coerceIn(0,(area.height()-size).coerceAtLeast(0))
+        pet?.let { window?.updateViewLayout(it,p) }
+    }
+    private fun drawDuo(canvas: Canvas, paint: Paint) {
+        val row=SpritePresetData.lamuAtaruDuoTrack[duoTick]
+        canvas.save()
+        canvas.translate(row[0].toFloat(),row[1].toFloat())
+        drawSpriteCell(canvas,paint,0,row[2])
+        canvas.restore()
+        canvas.save()
+        canvas.translate(row[3].toFloat()+96f,row[4].toFloat())
+        canvas.scale(-1f,1f)
+        drawSpriteCell(canvas,paint,1,row[5])
+        canvas.restore()
+        if(row[6]==1){
+            val ray=floatArrayOf(74f,46f,88f,40f,93f,49f,106f,39f,109f,46f,121f,41f)
+            val oldWidth=paint.strokeWidth
+            for(pass in 0..1){
+                paint.color=if(pass==0)Color.rgb(137,82,17) else Color.rgb(255,235,118)
+                paint.strokeWidth=if(pass==0)4f else 2f
+                for(i in 0 until ray.size-2 step 2)canvas.drawLine(ray[i],ray[i+1],ray[i+2],ray[i+3],paint)
+            }
+            paint.strokeWidth=oldWidth
+        }
+    }
     private var lamuFlight = -1
     private var lamuSpark = -1
     private var lamuDelay = 350
@@ -673,6 +716,22 @@ class PetOverlayService : Service() {
             kind==33 && luffyScene>=0 -> SpritePresetData.luffyScenes[luffyScene][luffyBeat/3]
             else -> sequence[(spriteTick/3)%sequence.size]
         }
+        drawSpriteCell(canvas,paint,slot,index)
+        if(isLamu && lamuSpark>=0){
+            val oldWidth=paint.strokeWidth
+            for(bolt in SpritePresetData.lamuSparkBolts){
+                for(pass in 0..1){
+                    paint.color=if(pass==0)Color.rgb(137,82,17) else Color.rgb(255,235,118)
+                    paint.strokeWidth=if(pass==0)3.5f else 2f
+                    for(i in 0 until bolt.size-2 step 2){
+                        canvas.drawLine(bolt[i].toFloat(),bolt[i+1].toFloat(),bolt[i+2].toFloat(),bolt[i+3].toFloat(),paint)
+                    }
+                }
+            }
+            paint.strokeWidth=oldWidth
+        }
+    }
+    private fun drawSpriteCell(canvas: Canvas, paint: Paint, slot: Int, index: Int) {
         val data=SpritePresetData.frames[slot][index]
         val colors=SpritePresetData.colors[slot]
         val aa=paint.isAntiAlias
@@ -691,19 +750,6 @@ class PetOverlayService : Service() {
                 x=end
             }
         }
-        if(isLamu && lamuSpark>=0){
-            val oldWidth=paint.strokeWidth
-            for(bolt in SpritePresetData.lamuSparkBolts){
-                for(pass in 0..1){
-                    paint.color=if(pass==0)Color.rgb(137,82,17) else Color.rgb(255,235,118)
-                    paint.strokeWidth=if(pass==0)3.5f else 2f
-                    for(i in 0 until bolt.size-2 step 2){
-                        canvas.drawLine(bolt[i].toFloat(),bolt[i+1].toFloat(),bolt[i+2].toFloat(),bolt[i+3].toFloat(),paint)
-                    }
-                }
-            }
-            paint.strokeWidth=oldWidth
-        }
         paint.isAntiAlias=aa
     }
     private var portrait: Bitmap?=null
@@ -719,6 +765,16 @@ class PetOverlayService : Service() {
             if(!awake&&wasAwake){clearSky();if(!custom&&routine in intArrayOf(28,34,35)){restTicks=0;skyOriginY=-1};silence();clearObstacle();sheepThrowX=0f}
             wasAwake=awake
             if (awake && !paused && !dragging) {
+                if(duoTick>=0){
+                    if(++duoTick<SpritePresetData.lamuAtaruDuoTrack.size){
+                        v.invalidate()
+                        handler.postDelayed(this,40)
+                        return
+                    }
+                    // Restore before generic single-pet physics and drawing run.
+                    duoTick=SpritePresetData.lamuAtaruDuoTrack.lastIndex
+                    try { finishDuo(p) } catch (_: IllegalArgumentException) { stopSelf(); return }
+                }
                 if(isLamu){
                     val area = screenArea()
                     floorY = (area.height()-size).coerceAtLeast(0)
@@ -817,6 +873,7 @@ class PetOverlayService : Service() {
             .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_info_details,"Talk",action("TALK",3)).build())
             .addAction(Notification.Action.Builder(android.R.drawable.ic_media_pause,"Pause / Resume",action("PAUSE",1)).build())
             .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"Stop",action("STOP",2)).build()).setOngoing(true).build())
+        params?.let { p -> if(duoTick>=0) finishDuo(p) }
         val wasSpritePreset=isSpritePreset
         custom = intent?.hasExtra("skin") == true
         skin = intent?.getIntExtra("skin",0) ?: 0
@@ -835,6 +892,7 @@ class PetOverlayService : Service() {
         kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,33)
         luffyScene=if(isSpritePreset && kind==33) (intent?.getIntExtra("luffyScene",-1) ?: -1).takeIf { it in SpritePresetData.luffyScenes.indices } ?: -1 else -1
         luffyBeat=0
+        val initialDuo=custom && kind in 30..31 && intent?.getBooleanExtra("duoScene",false)==true
         lamuFlight=-1;lamuSpark=-1;lamuDelay=kotlin.random.Random.nextInt(275,426)
         if(wasSpritePreset || isSpritePreset){
             clearSky();clearObstacle()
@@ -855,7 +913,7 @@ class PetOverlayService : Service() {
             restTicks=when(initialScene){0->100;3,8->90;28,34->240;35->if(style=="chibi")240 else 200;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
             if(initialScene==3)playJumpEffect(true)
         }
-        if (pet != null) { paused=false;dragging=false;handler.removeCallbacks(frame);handler.post(frame);pet?.invalidate(); return START_NOT_STICKY }
+        if (pet != null) { paused=false;dragging=false;if(initialDuo)params?.let{startDuo(it)};handler.removeCallbacks(frame);handler.post(frame);pet?.invalidate(); return START_NOT_STICKY }
         window = getSystemService(WINDOW_SERVICE) as WindowManager
         val p = WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,PixelFormat.TRANSLUCENT)
@@ -864,10 +922,14 @@ class PetOverlayService : Service() {
         if(!custom&&initialScene !in 0..19&&initialScene !in 23..35){p.y=0;jumping=true;dropped=true;verticalSpeed=0f}
         floorY = p.y
         params = p
+        if(initialDuo)startDuo(p)
         val v = object : View(this) {
             private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
             override fun onDraw(canvas: Canvas) {
                 super.onDraw(canvas)
+                if(duoTick>=0){
+                    canvas.save();canvas.scale(width/192f,height/96f);drawDuo(canvas,paint);canvas.restore();return
+                }
                 canvas.save()
                 canvas.scale(width/96f,height/96f)
                 if(!custom){canvas.translate(48f,0f);canvas.scale(if(style=="chibi"){if(direction<0)-1f else 1f}else if(abs(sheepFacing)<.15f)if(sheepFacing<0)-.15f else .15f else sheepFacing,1f);canvas.translate(-48f,0f)}else if(direction<0){canvas.translate(96f,0f);canvas.scale(-1f,1f)}
@@ -1150,7 +1212,7 @@ class PetOverlayService : Service() {
         val slop=ViewConfiguration.get(this).scaledTouchSlop
         v.setOnTouchListener { _,e ->
             when(e.actionMasked){
-                MotionEvent.ACTION_DOWN -> { lamuFlight=-1;lamuSpark=-1;luffyScene=-1;clearSky();skyOriginY=-1;hideBubble();clearObstacle();dragging=true;jumping=false;dropped=false;restTicks=0;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;sheepThrowX=0f;sheepDragX=0f;sheepDragY=0f;sheepDragTime=android.os.SystemClock.uptimeMillis();v.invalidate();true }
+                MotionEvent.ACTION_DOWN -> { if(duoTick>=0){finishDuo(p);v.invalidate()};lamuFlight=-1;lamuSpark=-1;luffyScene=-1;clearSky();skyOriginY=-1;hideBubble();clearObstacle();dragging=true;jumping=false;dropped=false;restTicks=0;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;sheepThrowX=0f;sheepDragX=0f;sheepDragY=0f;sheepDragTime=android.os.SystemClock.uptimeMillis();v.invalidate();true }
                 MotionEvent.ACTION_MOVE -> {
                     if(hypot(e.rawX-downX,e.rawY-downY)>slop)moved=true
                     p.x=(p.x+(e.rawX-lastX).toInt()).coerceIn(0,(screenArea().width()-size).coerceAtLeast(0))

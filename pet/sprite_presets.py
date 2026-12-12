@@ -46,6 +46,29 @@ def lamu_flight_track():
     return track
 
 
+def lamu_ataru_duo_track():
+    """x, y and frame for each full-size sprite, followed by bolt visibility."""
+    track = []
+    for t in range(75):
+        if t < 18:
+            q = t/18
+            row = (round(24*q), -round(6*math.sin(math.pi*q)), (6,7,8,9)[t//4%4],
+                   96-round(16*q), 0, (18,19,20,21)[t//4%4], 0)
+        elif t < 30:
+            row = (24, -2, (15,16,21)[(t-18)//4], 80, 0,
+                   (14,15,16)[(t-18)//4], int(21 <= t <= 27))
+        elif t < 48:
+            q = (t-30)/18
+            row = (24-round(10*q), -2, (16,13,13)[(t-30)//6], 80+round(16*q),
+                   -round(10*math.sin(math.pi*q)), (17,18,17)[(t-30)//6], 0)
+        else:
+            q = (t-48)/26
+            row = (round(14*(1-q)), 0, (13,14,0)[(t-48)//9], 96, 0,
+                   (12,13,0)[(t-48)//9], 0)
+        track.append(row)
+    return track
+
+
 def decode_rgba(path):
     data = path.read_bytes()
     if data[:8] != b"\x89PNG\r\n\x1a\n":
@@ -148,6 +171,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
     d += "const lamuFlightTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in lamu_track) + "];\n"
     d += "const lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+";\n"
     d += "const lamuSparkBolts = <List<int>>[" + ",".join("["+ids(row)+"]" for row in LAMU_SPARKS) + "];\n"
+    duo = lamu_ataru_duo_track()
+    d += "const lamuAtaruDuoTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in duo) + "];\n"
     (out / "lib/sprite_preset_data.dart").write_text(d, encoding="utf-8")
     k = banner + "package com.aivexus.aivexus_pet\nimport android.graphics.Color\ninternal object SpritePresetData {\n"
     k += "val frames = arrayOf(\n" + ",\n".join(f"arrayOf({frames(f)})" for _,f in sprites) + "\n)\n"
@@ -161,6 +186,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     k = k[:-2] + "val lamuFlightTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in lamu_track) + ")\n}\n"
     k = k[:-2] + "const val lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+"\n"
     k += "val lamuSparkBolts = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in LAMU_SPARKS) + ")\n}\n"
+    k = k[:-2] + "val lamuAtaruDuoTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in duo) + ")\n}\n"
     (kotlin_dir / "SpritePresetData.kt").write_text(k, encoding="utf-8")
     w = banner + "#pragma once\nnamespace pet {\ninline const char* spritePresetFrames[][22] = {\n"
     w += ",\n".join("{"+frames(f)+"}" for _,f in sprites) + "\n};\n"
@@ -178,4 +204,5 @@ def generate_sprite_presets(root, out, kotlin_dir):
     w = w[:-2] + "inline constexpr int lamuFlightTrack[][3] = {" + ",".join("{"+ids(row)+"}" for row in lamu_track) + "};\n}\n"
     w = w[:-2] + "inline constexpr int lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+";\n"
     w += "inline constexpr int lamuSparkBolts[][8] = {" + ",".join("{"+ids(row)+"}" for row in LAMU_SPARKS) + "};\n}\n"
+    w = w[:-2] + "inline constexpr int lamuAtaruDuoTrack[][7] = {" + ",".join("{"+ids(row)+"}" for row in duo) + "};\n}\n"
     (out / "windows/runner/sprite_preset_data.h").write_text(w, encoding="utf-8")
