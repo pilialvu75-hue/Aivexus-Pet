@@ -18,6 +18,7 @@ PRESETS = {
     "miku": ((7, 7, 7, 19, 7, 7, 21), (0, 9, 2, 11), (12, 12, 17, 7), (3, 12, 13, 14, 15, 15, 17, 18, 7)),
     "luffy": ((0, 0, 1, 0, 1, 1), (2, 12, 3, 13), (4, 5, 14, 15, 4), (6, 8, 11, 0)),
     "chopper": ((0, 0, 1, 0, 2, 0), (3, 4, 5, 6, 7, 8), (9, 10, 11, 12, 13), (0, 14, 15, 0)),
+    "zoro": ((0,0,1,2,1,0), (3,4,5,6,7,8), (9,10,11,12), (13,14,15,0)),
 }
 # One authored frame per beat (120ms); repeat to hold a pose.
 LUFFY_SCENES = (
@@ -31,6 +32,17 @@ LUFFY_SCENES = (
 AMBIENT_STAGE_TICKS = (625, 1125, 1375, 2375)
 # Discovers a cotton candy, lifts it, takes a bite, then hops with delight.
 CHOPPER_SCENE = (0,0,1,1,16,16,16,17,17,17,18,18,19,19,20,20,21,21,10,11,13,21,21,0,0)
+
+
+# One continuous wrong-turn gag: check the compass, strut one way, turn, then shrug.
+# Columns: left edge on the 192 px stage, sprite pose, face left.
+ZORO_LOST_TRACK = (
+    (48,0,0),(48,1,0),(48,16,0),(48,16,0),(48,17,0),(48,18,0),(48,16,0),
+    (54,3,0),(62,4,0),(70,5,0),(78,6,0),(86,7,0),(94,8,0),
+    (94,19,0),(94,19,0),(94,20,1),(94,20,1),
+    (86,3,1),(76,4,1),(66,5,1),(56,6,1),(46,7,1),(36,8,1),
+    (36,21,0),(36,21,0),(36,21,0),(40,3,0),(44,4,0),(48,0,0),(48,0,0),
+)
 
 
 def luffy_stage(scene):
@@ -274,6 +286,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     d += "const luffyStages = <List<List<int>>>[" + ",".join("["+",".join("["+ids(row)+"]" for row in stage)+"]" for stage in luffy_stages) + "];\n"
     d += "const chopperTransformBeats = <List<List<int>>>[" + ",".join("["+",".join("["+ids(row)+"]" for row in scene)+"]" for scene in TRANSFORM_BEATS) + "];\n"
     chopper_art = transformation_frames()
+    d += "const zoroLostTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in ZORO_LOST_TRACK) + "];\n"
     d += "const chopperSceneFrames = <int>[" + ids(CHOPPER_SCENE) + "];\n"
     lamu_track = lamu_flight_track()
     d += "const lamuFlightTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in lamu_track) + "];\n"
@@ -296,6 +309,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     k = k[:-2] + "val chopperMonsterFrames = arrayOf("+frames(chopper_art)+")\n"
     k += "val chopperMonsterPalette = intArrayOf("+",".join(str(c) for c in MONSTER_PALETTE)+")\n"
     k += "val chopperTransformBeats = arrayOf("+",".join("arrayOf("+",".join("intArrayOf("+ids(row)+")" for row in scene)+")" for scene in TRANSFORM_BEATS)+")\n}\n"
+    k = k[:-2] + "val zoroLostTrack = arrayOf("+",".join("intArrayOf("+ids(row)+")" for row in ZORO_LOST_TRACK)+")\n}\n"
     k = k[:-2] + "val chopperSceneFrames = intArrayOf("+ids(CHOPPER_SCENE)+")\n}\n"
     k = k[:-2] + "val ambientStageTicks = intArrayOf("+ids(AMBIENT_STAGE_TICKS)+")\n}\n"
     k = k[:-2] + "val luffyStages = arrayOf(" + ",".join("arrayOf<IntArray>("+",".join("intArrayOf("+ids(row)+")" for row in stage)+")" for stage in luffy_stages) + ")\n}\n"
@@ -321,6 +335,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     w = w[:-2] + "inline const char* chopperMonsterFrames[] = {"+frames(chopper_art)+"};\n"
     w += "inline constexpr int chopperMonsterPalette[] = {"+ids(MONSTER_PALETTE)+"};\n"
     w += f"inline constexpr int chopperTransformBeats[][{len(TRANSFORM_BEATS[0])}][4] = {{" + ",".join("{"+",".join("{"+ids(row)+"}" for row in scene)+"}" for scene in TRANSFORM_BEATS)+"};\n}\n"
+    w = w[:-2] + "inline constexpr int zoroLostTrack[][3] = {"+",".join("{"+ids(row)+"}" for row in ZORO_LOST_TRACK)+"};\n}\n"
     w = w[:-2] + "inline constexpr int chopperSceneFrames[] = {"+ids(CHOPPER_SCENE)+"};\n}\n"
     w = w[:-2] + "inline constexpr int ambientStageTicks[] = {"+ids(AMBIENT_STAGE_TICKS)+"};\n}\n"
     # Stage rows are terminated with a negative x; zero padding is not rendered.
