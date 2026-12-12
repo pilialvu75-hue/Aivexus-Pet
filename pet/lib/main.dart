@@ -280,8 +280,11 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     ['Il bottino del pirata','Le butin du pirate','Pirate’s prize','El botín pirata'],
   ];
 
+  bool get _hasLuffyStage => photo?.kind == AvatarKind.luffy &&
+    _luffyScene != null && luffyStages[_luffyScene!].isNotEmpty;
+
   int? get _luffyFrame {
-    if (photo?.kind != AvatarKind.luffy || _luffyScene == null) return null;
+    if (photo?.kind != AvatarKind.luffy || _luffyScene == null || _hasLuffyStage) return null;
     return luffySceneFrames[_luffyScene!][_luffyElapsed ~/ 120];
   }
 
@@ -342,7 +345,8 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
           if (photo?.kind != AvatarKind.luffy) { _luffyScene = null; }
           else {
             _luffyElapsed += 40;
-            if (_luffyElapsed < luffySceneFrames[_luffyScene!].length * 120) return;
+            final beats = _hasLuffyStage ? luffyStages[_luffyScene!].length : luffySceneFrames[_luffyScene!].length;
+            if (_luffyElapsed < beats * 120) return;
             _luffyScene = null;
           }
         }
@@ -372,6 +376,14 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     body: Column(children: [
       Expanded(child: LayoutBuilder(builder: (context, c) {
         width = max(0.0, c.maxWidth - 96);
+        if (_hasLuffyStage) {
+          final stageWidth = min(192.0,c.maxWidth);
+          return Align(alignment:Alignment.bottomCenter,child:GestureDetector(
+            onTap:()=>setState(()=>_luffyScene=null),
+            child:CustomPaint(size:Size(stageWidth,stageWidth/2),
+              painter:LuffyStagePainter(_luffyScene!,_luffyElapsed ~/ 120)),
+          ));
+        }
         if(_hasLiveStage && _duoTick>=0){
           final stageWidth=min(192.0,c.maxWidth);
           return Align(alignment:Alignment.bottomCenter,child:GestureDetector(

@@ -649,14 +649,16 @@ class PetOverlayService : Service() {
     private var spriteTick=0
     private var stageMiku = false
     private var duoTick = -1
-    private val stageLength get() = if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
+    private val stageLuffy get() = custom && kind==33 &&
+        luffyScene in SpritePresetData.luffyStages.indices && SpritePresetData.luffyStages[luffyScene].isNotEmpty()
+    private val stageLength get() = if(stageLuffy) SpritePresetData.luffyStages[luffyScene].size*3 else if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
     private var duoHomeX = 0
     private var duoHomeY = 0
     private fun startDuo(p: WindowManager.LayoutParams) {
         duoHomeX=p.x;duoHomeY=p.y
         val area=screenArea()
         p.width=minOf(size*2,area.width())
-        p.x=(p.x-(p.width-size)/2).coerceIn(0,(area.width()-p.width).coerceAtLeast(0))
+        p.x=(p.x-(if(stageLuffy) 0 else (p.width-size)/2)).coerceIn(0,(area.width()-p.width).coerceAtLeast(0))
         duoTick=0
         jumping=false;dropped=false;verticalSpeed=0f;restTicks=0
         pet?.let { window?.updateViewLayout(it,p) }
@@ -664,6 +666,7 @@ class PetOverlayService : Service() {
     private fun finishDuo(p: WindowManager.LayoutParams) {
         if(duoTick<0)return
         duoTick=-1
+        if(stageLuffy)luffyScene=-1
         val area=screenArea()
         p.width=size
         p.x=duoHomeX.coerceIn(0,(area.width()-size).coerceAtLeast(0))
@@ -671,6 +674,20 @@ class PetOverlayService : Service() {
         pet?.let { window?.updateViewLayout(it,p) }
     }
     private fun drawDuo(canvas: Canvas, paint: Paint) {
+        if(stageLuffy){
+            val row=SpritePresetData.luffyStages[luffyScene][duoTick/3]
+            val aa=paint.isAntiAlias
+            paint.isAntiAlias=false
+            for(i in 3 until row.size step 5){
+                paint.color=Color.BLACK or row[i+4]
+                canvas.drawRect(row[i].toFloat(),row[i+1].toFloat(),
+                    (row[i]+row[i+2]).toFloat(),(row[i+1]+row[i+3]).toFloat(),paint)
+            }
+            paint.isAntiAlias=aa
+            canvas.save();canvas.translate(row[0].toFloat(),0f)
+            drawSpriteCell(canvas,paint,3,row[1],row[2]);canvas.restore()
+            return
+        }
         if(stageMiku){
             val row=SpritePresetData.mikuNoteTrack[duoTick]
             canvas.save();canvas.translate(row[0].toFloat(),0f);drawSpriteCell(canvas,paint,2,row[1]);canvas.restore()
@@ -745,7 +762,7 @@ class PetOverlayService : Service() {
             paint.strokeWidth=oldWidth
         }
     }
-    private fun drawSpriteCell(canvas: Canvas, paint: Paint, slot: Int, index: Int) {
+    private fun drawSpriteCell(canvas: Canvas, paint: Paint, slot: Int, index: Int, cropRight: Int=64) {
         val data=SpritePresetData.frames[slot][index]
         val colors=SpritePresetData.colors[slot]
         val aa=paint.isAntiAlias
@@ -753,10 +770,10 @@ class PetOverlayService : Service() {
         val step=96f/64
         for(y in 0 until 64) {
             var x=0
-            while(x<64) {
+            while(x<cropRight) {
                 val code=data[y*64+x]
                 var end=x+1
-                while(end<64 && data[y*64+end]==code)end++
+                while(end<cropRight && data[y*64+end]==code)end++
                 if(code!='0'){
                     paint.color=colors[code.digitToInt(16)]
                     canvas.drawRect(x*step,y*step,end*step,(y+1)*step,paint)
@@ -907,7 +924,7 @@ class PetOverlayService : Service() {
         luffyScene=if(isSpritePreset && kind==33) (intent?.getIntExtra("luffyScene",-1) ?: -1).takeIf { it in SpritePresetData.luffyScenes.indices } ?: -1 else -1
         luffyBeat=0
         stageMiku=custom && kind==32 && intent?.getBooleanExtra("mikuScene",false)==true
-        val initialDuo=stageMiku || (custom && kind in 30..31 && intent?.getBooleanExtra("duoScene",false)==true)
+        val initialDuo=stageLuffy || stageMiku || (custom && kind in 30..31 && intent?.getBooleanExtra("duoScene",false)==true)
         lamuFlight=-1;lamuSpark=-1;lamuDelay=kotlin.random.Random.nextInt(275,426)
         if(wasSpritePreset || isSpritePreset){
             clearSky();clearObstacle()

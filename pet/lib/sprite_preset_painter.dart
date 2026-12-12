@@ -15,16 +15,16 @@ int spritePresetFrame(int slot, PetAction action, double elapsedMs) {
   return sequence[step % sequence.length];
 }
 
-void drawSpritePreset(Canvas canvas, int slot, PetAction action, double elapsedMs, {int? frameOverride}) {
+void drawSpritePreset(Canvas canvas, int slot, PetAction action, double elapsedMs, {int? frameOverride, int cropRight = 64}) {
   final frame = spritePresetFrames[slot][frameOverride ?? spritePresetFrame(slot, action, elapsedMs)];
   final palette = spritePresetColors[slot];
   const pixel = 96 / 64;
   final paint = Paint()..isAntiAlias = false;
   for (var y = 0; y < 64; y++) {
-    for (var x = 0; x < 64;) {
+    for (var x = 0; x < cropRight;) {
       final code = frame.codeUnitAt(y * 64 + x);
       var end = x + 1;
-      while (end < 64 && frame.codeUnitAt(y * 64 + end) == code) {
+      while (end < cropRight && frame.codeUnitAt(y * 64 + end) == code) {
         end++;
       }
       if (code != 48) {
@@ -91,4 +91,31 @@ class MikuNotePainter extends CustomPainter {
   }
   @override
   bool shouldRepaint(covariant MikuNotePainter oldDelegate)=>oldDelegate.tick!=tick;
+}
+
+/// Two wide scenes share the exact sprite and prop commands with Android and Windows.
+class LuffyStagePainter extends CustomPainter {
+  const LuffyStagePainter(this.scene, this.beat);
+  final int scene;
+  final int beat;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final row = luffyStages[scene][beat];
+    final paint = Paint()..isAntiAlias = false;
+    canvas.save();
+    canvas.scale(size.width / 192, size.height / 96);
+    for (var i = 3; i < row.length; i += 5) {
+      paint.color = Color(0xff000000 | row[i + 4]);
+      canvas.drawRect(Rect.fromLTWH(row[i].toDouble(), row[i+1].toDouble(),
+        row[i+2].toDouble(), row[i+3].toDouble()), paint);
+    }
+    canvas.translate(row[0].toDouble(), 0);
+    drawSpritePreset(canvas, 3, PetAction.walk, 0, frameOverride:row[1], cropRight:row[2]);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant LuffyStagePainter oldDelegate) =>
+    oldDelegate.scene != scene || oldDelegate.beat != beat;
 }

@@ -21,6 +21,73 @@ LUFFY_SCENES = (
 )
 
 
+def luffy_stage(scene):
+    """192x96 stage. Rows: sprite x, frame, crop, then flat x/y/w/h/RGB commands."""
+    if scene not in (0, 2):
+        return ()
+    rows = []
+    wood, dark, gold, light = 0x9E5125, 0x4C261A, 0xEFAD38, 0xFFDE72
+    for beat in range(28):
+        rects = []
+        def rect(x, y, w, h, color):
+            rects.extend((x, y, w, h, color))
+        crop = 64
+        if scene == 0:
+            x, frame = 0, 0
+            reach = (0,0,0,0,97,128,158,179,184,184,184,184,184,180,158,127,99,0,0,0,0,0,0,0,0,0,0,0)[beat]
+            if reach:
+                frame, crop = 7, 48
+                rect(69, 50, reach-69, 8, 0x3F2215)
+                rect(69, 52, reach-69, 4, 0xF7C788)
+                rect(69, 52, reach-69, 1, 0xF8DEBA)
+                rect(reach-5, 47, 10, 13, 0x3F2215)
+                rect(reach-7, 50, 14, 8, 0x3F2215)
+                rect(reach-4, 49, 8, 9, 0xDFA462)
+                rect(reach-2, 49, 5, 5, 0xF8DEBA)
+                if 7 <= beat <= 9:
+                    rect(reach-34, 45, 22, 1, 0xE2BC83)
+                    rect(reach-48, 61, 29, 1, 0xE2BC83)
+            elif beat in (2,3):
+                frame = 6
+            elif 17 <= beat < 20:
+                frame = 8
+        else:
+            x = (0,0,0,5,12,22,32,42,52,60,67,70,70,70,70,70,70,70,70,70,70,70,70,66,50,33,16,0)[beat]
+            frame = (0,0,1,2,12,3,13,2,12,3,13,4,15,4,1,1,10,10,10,10,10,0,0,2,12,3,13,0)[beat]
+            if 1 <= beat <= 25:
+                rect(121, 71, 35, 18, dark)
+                rect(123, 73, 31, 14, wood)
+                rect(124, 84, 29, 2, 0x773C22)
+                for band in (125, 150):
+                    rect(band, 72, 3, 15, gold)
+                opened = 14 <= beat <= 22
+                if opened:
+                    rect(122, 59, 33, 12, dark)
+                    rect(124, 61, 29, 7, wood)
+                    rect(124, 69, 29, 4, gold)
+                    rect(132, 67, 12, 4, light)
+                else:
+                    rect(122, 65, 33, 9, dark)
+                    rect(124, 67, 29, 5, 0xB46A34)
+                rect(135, 73, 7, 6, gold)
+                rect(138, 75, 1, 3, dark)
+                if 14 <= beat <= 22:
+                    t = beat-14
+                    for i, velocity in enumerate((-3, -1, 1, 3)):
+                        tt = t-i
+                        if tt < 0:
+                            continue
+                        cx = 137 + velocity * (tt+1)
+                        cy = 67 - 9*tt + tt*tt
+                        rect(cx, cy, 5, 5, gold)
+                        rect(cx+1, cy, 2, 4, light)
+                    if 15 <= beat <= 18:
+                        rect(139, 34, 2, 10, light)
+                        rect(135, 38, 10, 2, light)
+        rows.append((x, frame, crop, *rects))
+    return rows
+
+
 # Two small zig-zag rays beside the sprite (one pulse, not a screen flash).
 LAMU_SPARKS = ((18,39,9,47,17,50,5,62), (76,35,85,41,79,46,91,55))
 LAMU_SPARK_TICKS = 12  # 480 ms, then the ordinary flight begins
@@ -191,6 +258,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
         nested(("["+ids(s)+"]" for s in v), lambda x:"["+x+"]") for v in moves
     ) + "];\n"
     d += "const luffySceneFrames = <List<int>>[" + ",".join("["+ids(s)+"]" for s in LUFFY_SCENES) + "];\n"
+    luffy_stages = [luffy_stage(i) for i in range(len(LUFFY_SCENES))]
+    d += "const luffyStages = <List<List<int>>>[" + ",".join("["+",".join("["+ids(row)+"]" for row in stage)+"]" for stage in luffy_stages) + "];\n"
     lamu_track = lamu_flight_track()
     d += "const lamuFlightTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in lamu_track) + "];\n"
     d += "const lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+";\n"
@@ -209,6 +278,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
         nested(("intArrayOf("+ids(s)+")" for s in v), lambda x:"arrayOf("+x+")") for v in moves
     ) + ")\n}\n"
     k = k[:-2] + "val luffyScenes = arrayOf(" + ",".join("intArrayOf("+ids(s)+")" for s in LUFFY_SCENES) + ")\n}\n"
+    k = k[:-2] + "val luffyStages = arrayOf(" + ",".join("arrayOf<IntArray>("+",".join("intArrayOf("+ids(row)+")" for row in stage)+")" for stage in luffy_stages) + ")\n}\n"
     k = k[:-2] + "val lamuFlightTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in lamu_track) + ")\n}\n"
     k = k[:-2] + "const val lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+"\n"
     k += "val lamuSparkBolts = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in LAMU_SPARKS) + ")\n}\n"
@@ -227,6 +297,11 @@ def generate_sprite_presets(root, out, kotlin_dir):
     assert len({len(s) for s in LUFFY_SCENES}) == 1
     w = w[:-2] + f"inline constexpr int luffyScenes[][{len(LUFFY_SCENES[0])}] = {{" + ",".join(
         "{"+ids(s)+"}" for s in LUFFY_SCENES
+    ) + "};\n}\n"
+    # Stage rows are terminated with a negative x; zero padding is not rendered.
+    width = max(len(row) for stage in luffy_stages for row in stage) + 1
+    w = w[:-2] + f"inline constexpr int luffyStages[3][{len(luffy_stages[0])}][{width}] = {{" + ",".join(
+        "{"+",".join("{"+ids((*row,-1))+"}" for row in stage)+"}" for stage in luffy_stages
     ) + "};\n}\n"
     w = w[:-2] + "inline constexpr int lamuFlightTrack[][3] = {" + ",".join("{"+ids(row)+"}" for row in lamu_track) + "};\n}\n"
     w = w[:-2] + "inline constexpr int lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+";\n"
