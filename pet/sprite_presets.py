@@ -21,6 +21,11 @@ LUFFY_SCENES = (
 )
 
 
+# Two small zig-zag rays beside the sprite (one pulse, not a screen flash).
+LAMU_SPARKS = ((18,39,9,47,17,50,5,62), (76,35,85,41,79,46,91,55))
+LAMU_SPARK_TICKS = 12  # 480 ms, then the ordinary flight begins
+
+
 def lamu_flight_track():
     """Columns: altitude and release-altitude weight in permille, sprite frame."""
     def ease(t):
@@ -141,6 +146,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
     d += "const luffySceneFrames = <List<int>>[" + ",".join("["+ids(s)+"]" for s in LUFFY_SCENES) + "];\n"
     lamu_track = lamu_flight_track()
     d += "const lamuFlightTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in lamu_track) + "];\n"
+    d += "const lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+";\n"
+    d += "const lamuSparkBolts = <List<int>>[" + ",".join("["+ids(row)+"]" for row in LAMU_SPARKS) + "];\n"
     (out / "lib/sprite_preset_data.dart").write_text(d, encoding="utf-8")
     k = banner + "package com.aivexus.aivexus_pet\nimport android.graphics.Color\ninternal object SpritePresetData {\n"
     k += "val frames = arrayOf(\n" + ",\n".join(f"arrayOf({frames(f)})" for _,f in sprites) + "\n)\n"
@@ -152,6 +159,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
     ) + ")\n}\n"
     k = k[:-2] + "val luffyScenes = arrayOf(" + ",".join("intArrayOf("+ids(s)+")" for s in LUFFY_SCENES) + ")\n}\n"
     k = k[:-2] + "val lamuFlightTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in lamu_track) + ")\n}\n"
+    k = k[:-2] + "const val lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+"\n"
+    k += "val lamuSparkBolts = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in LAMU_SPARKS) + ")\n}\n"
     (kotlin_dir / "SpritePresetData.kt").write_text(k, encoding="utf-8")
     w = banner + "#pragma once\nnamespace pet {\ninline const char* spritePresetFrames[][22] = {\n"
     w += ",\n".join("{"+frames(f)+"}" for _,f in sprites) + "\n};\n"
@@ -167,4 +176,6 @@ def generate_sprite_presets(root, out, kotlin_dir):
         "{"+ids(s)+"}" for s in LUFFY_SCENES
     ) + "};\n}\n"
     w = w[:-2] + "inline constexpr int lamuFlightTrack[][3] = {" + ",".join("{"+ids(row)+"}" for row in lamu_track) + "};\n}\n"
+    w = w[:-2] + "inline constexpr int lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+";\n"
+    w += "inline constexpr int lamuSparkBolts[][8] = {" + ",".join("{"+ids(row)+"}" for row in LAMU_SPARKS) + "};\n}\n"
     (out / "windows/runner/sprite_preset_data.h").write_text(w, encoding="utf-8")

@@ -55,7 +55,7 @@ inline bool wasFullscreen=false;
 inline int x = 0, y = 0, dir = 1, ground = 0;
 inline double phase = 0;
 inline int spriteTicks = 0;
-inline int lamuFlight = -1, lamuDelay = 350, lamuReleaseHeight = 0;
+inline int lamuFlight = -1, lamuDelay = 350, lamuReleaseHeight = 0, lamuSpark = -1;
 inline int luffyScene = -1, luffyBeat = 0;
 inline int64_t lastLuffyRequest = 0;
 inline bool dragging = false;
@@ -345,9 +345,10 @@ inline bool BeginWindowJump(const RECT& work){
 }
 inline int footOffset(){return custom?90:87;}
 inline int LamuFloor(const RECT& work){return (std::max)(int(work.top),int(work.bottom)-size);}
-inline void StartLamuFlight(const RECT& work){
+inline void StartLamuFlight(const RECT& work,bool lifted=false){
   lamuReleaseHeight=std::clamp(LamuFloor(work)-y,0,LamuFloor(work)-int(work.top));
   lamuFlight=0;lamuDelay=350+int(rng()%301);
+  lamuSpark=lifted&&lamuReleaseHeight>size/5&&rng()%5==0?0:-1;
   jumping=false;dropped=false;vy=0;restTicks=0;
 }
 inline void ResetSheepCross(){sheepCrossTicks=0;sheepCrossWindow=nullptr;if(overlay)SetLayeredWindowAttributes(overlay,RGB(255,0,255),255,LWA_COLORKEY|LWA_ALPHA);}
@@ -563,7 +564,7 @@ inline void DrawSpritePreset(HDC dc) {
   const auto& sequence=spritePresetMoves[slot][mode];
   int length=0;
   while(length<10&&sequence[length]>=0)++length;
-  const int index=kind==30&&dragging?7:kind==30&&lamuFlight>=0?lamuFlightTrack[lamuFlight][2]:kind==33&&luffyScene>=0?luffyScenes[luffyScene][luffyBeat/3]:sequence[(spriteTicks/3)%length];
+  const int index=kind==30&&lamuSpark>=0?15:kind==30&&dragging?7:kind==30&&lamuFlight>=0?lamuFlightTrack[lamuFlight][2]:kind==33&&luffyScene>=0?luffyScenes[luffyScene][luffyBeat/3]:sequence[(spriteTicks/3)%length];
   const char* data=spritePresetFrames[slot][index];
   HBRUSH brushes[16]{};
   for(int i=1;i<16;++i)brushes[i]=CreateSolidBrush(spritePresetColors[slot][i]);
@@ -579,6 +580,17 @@ inline void DrawSpritePreset(HDC dc) {
     xx=end;
   }
   for(int i=1;i<16;++i)DeleteObject(brushes[i]);
+  if(kind==30&&lamuSpark>=0){
+    for(int pass=0;pass<2;++pass){
+      HPEN ink=CreatePen(PS_SOLID,pass==0?4:2,pass==0?RGB(137,82,17):RGB(255,235,118));
+      HGDIOBJ oldPen=SelectObject(dc,ink);
+      for(const auto& bolt:lamuSparkBolts){
+        MoveToEx(dc,dir>0?bolt[0]:96-bolt[0],bolt[1],nullptr);
+        for(int p=2;p<8;p+=2)LineTo(dc,dir>0?bolt[p]:96-bolt[p],bolt[p+1]);
+      }
+      SelectObject(dc,oldPen);DeleteObject(ink);
+    }
+  }
 }
 inline void Draw(HWND h) {
   HDC screen=GetDC(nullptr), dc=CreateCompatibleDC(screen);
@@ -816,6 +828,13 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(custom&&kind==30){
         if(lamuFlight<0&&!jumping&&--lamuDelay<=0)StartLamuFlight(work);
         if(lamuFlight>=0){
+          if(lamuSpark>=0){
+            const int floor=LamuFloor(work);
+            y=std::clamp(floor-lamuReleaseHeight,int(work.top),floor);
+            SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);
+            if(++lamuSpark>=lamuSparkTicks)lamuSpark=-1;
+            return 0;
+          }
           const auto& row=lamuFlightTrack[lamuFlight];
           const int floor=LamuFloor(work),left=int(work.left),right=(std::max)(left,int(work.right)-size);
           const int cruise=(std::min)(size*5/3,floor-int(work.top));
@@ -827,7 +846,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
           if(++lamuFlight>=static_cast<int>(std::size(lamuFlightTrack)))lamuFlight=-1;
           return 0;
         }
-      }else{lamuFlight=-1;lamuDelay=350;}
+      }else{lamuFlight=-1;lamuSpark=-1;lamuDelay=350;}
       if(custom&&kind==33&&luffyScene>=0){
         if(++luffyBeat/3<static_cast<int>(std::size(luffyScenes[0]))){Draw(h);return 0;}
         luffyScene=-1;
@@ -906,9 +925,9 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(!custom)phase=std::fmod(phase+(jumping?.12:routine==11&&restTicks?.48:.3*sheepGait),6283.185);else if(!restTicks||routine%3==1||splash||routine>=11)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
     case WM_SETCURSOR:if(LOWORD(lp)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_HAND));return TRUE;}break;
-    case WM_LBUTTONDOWN:lamuFlight=-1;luffyScene=-1;ResetWindowJump();ResetSheepCross();sheepDescending=false;sheepClimbTicks=0;sheepClimbWindow=nullptr;ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;sheepThrowX=0;sheepDragX=0;sheepDragY=0;sheepDragTime=GetTickCount64();SetCapture(h);Draw(h);return 0;
+    case WM_LBUTTONDOWN:lamuFlight=-1;lamuSpark=-1;luffyScene=-1;ResetWindowJump();ResetSheepCross();sheepDescending=false;sheepClimbTicks=0;sheepClimbWindow=nullptr;ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;sheepThrowX=0;sheepDragX=0;sheepDragY=0;sheepDragTime=GetTickCount64();SetCapture(h);Draw(h);return 0;
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;if(!custom){auto now=GetTickCount64();int dt=int((std::max)(8ULL,(std::min)(120ULL,now-sheepDragTime)));sheepDragX=(p.x-last.x)*40/dt;sheepDragY=(p.y-last.y)*40/dt;sheepDragTime=now;}x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);if(!custom)Draw(h);}return 0;
-    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(custom&&kind==30){RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);if(moved||y<LamuFloor(work)-8){StartLamuFlight(work);return 0;}}if(custom&&kind>=30&&!moved){spriteTicks=0;if(kind==32){routine=23;restTicks=27;}else{jumping=true;dropped=false;vy=-17;}PlayPetEffect();}else if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(moved&&!custom&&GetTickCount64()-sheepDragTime<120){sheepThrowX=std::clamp(sheepDragX,-23,23);vy=std::clamp(sheepDragY,-21,19);}if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=kind==3?20+unsigned(rng()%3):20;restTicks=kind==3?150:65;}}return 0;
+    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(custom&&kind==30){RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);if(moved||y<LamuFloor(work)-8){StartLamuFlight(work,moved);return 0;}}if(custom&&kind>=30&&!moved){spriteTicks=0;if(kind==32){routine=23;restTicks=27;}else{jumping=true;dropped=false;vy=-17;}PlayPetEffect();}else if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(moved&&!custom&&GetTickCount64()-sheepDragTime<120){sheepThrowX=std::clamp(sheepDragX,-23,23);vy=std::clamp(sheepDragY,-21,19);}if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=kind==3?20+unsigned(rng()%3):20;restTicks=kind==3?150:65;}}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
     case WM_PAINT:{PAINTSTRUCT ps{};BeginPaint(h,&ps);EndPaint(h,&ps);Draw(h);return 0;}
     case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");AppendMenuW(menu,MF_STRING,3,L"Talk");if(!custom){HMENU scenes=CreatePopupMenu();auto lang=PRIMARYLANGID(GetUserDefaultUILanguage());AppendMenuW(scenes,MF_STRING,100,lang==LANG_ITALIAN?L"Riposo":lang==LANG_FRENCH?L"Repos":lang==LANG_SPANISH?L"Descanso":L"Rest");
