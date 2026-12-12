@@ -572,8 +572,8 @@ inline void DrawWolf(HDC dc,int id,int offset=0,int scale=96,int yOffset=0,bool 
     if(c!='0'){int index=c<='9'?c-'0':c-'a'+10;RECT rr{(dir>0?xx:64-end)*scale/64+offset,yy*scale/64-6*scale/96+yOffset,(dir>0?end:64-xx)*scale/64+offset,(yy+1)*scale/64-6*scale/96+yOffset};FillRect(dc,&rr,brushes[index]);}xx=end;}}
   for(int i=1;i<16;i++)DeleteObject(brushes[i]);
 }
-inline void DrawSpriteCell(HDC dc,int slot,int index,int dx=0,int dy=0,bool flip=false){
-  const char* data=spritePresetFrames[slot][index];
+inline void DrawSpriteCell(HDC dc,int slot,int frameIndex,int dx=0,int dy=0,bool flip=false){
+  const char* data=spritePresetFrames[slot][frameIndex];
   HBRUSH brushes[16]{};
   for(int i=1;i<16;++i)brushes[i]=CreateSolidBrush(spritePresetColors[slot][i]);
   for(int yy=0;yy<64;++yy)for(int xx=0;xx<64;){
