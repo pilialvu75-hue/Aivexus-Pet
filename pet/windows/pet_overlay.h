@@ -60,7 +60,7 @@ inline int luffyScene = -1, luffyBeat = 0;
 inline int64_t lastLuffyRequest = 0;
 inline int64_t lastDuoRequest = 0;
 inline int duoTick = -1, duoHomeX = 0, duoHomeY = 0;
-inline bool duoStage = false;
+inline bool duoStage = false, stageMiku = false;
 inline bool dragging = false;
 inline bool jumping=false,moved=false,dropped=false;
 inline unsigned restTicks=0, walkTicks=0, routine=0;
@@ -429,12 +429,14 @@ inline void ReadAvatar(){
       lastLuffyRequest=when;luffyScene=scene;luffyBeat=0;jumping=false;dropped=false;vy=0;restTicks=0;
     }
   }else luffyScene=-1;
-  if(kind==30||kind==31){
-    std::ifstream request(std::filesystem::path(root)/L"AIVEXUS Pet"/L"lamu-ataru-scene.txt");
+  if(kind>=30&&kind<=32){
+    const bool miku=kind==32;
+    if(duoTick>=0&&stageMiku!=miku)duoTick=-1;
+    std::ifstream request(std::filesystem::path(root)/L"AIVEXUS Pet"/(miku?L"miku-note-scene.txt":L"lamu-ataru-scene.txt"));
     int64_t when=0;
     const auto now=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     if((request>>when)&&when>lastDuoRequest&&when<=now&&when>=now-5000){
-      lastDuoRequest=when;duoTick=0;paused=false;
+      lastDuoRequest=when;duoTick=0;paused=false;stageMiku=miku;
       lamuFlight=-1;lamuSpark=-1;jumping=false;dropped=false;vy=0;restTicks=0;
     }
   }else duoTick=-1;
@@ -615,6 +617,18 @@ inline void DrawDuo(HWND h,int stageWidth){
   HGDIOBJ oldBuffer=SelectObject(dc,buffer);
   RECT bounds{0,0,192,96};HBRUSH bg=CreateSolidBrush(RGB(255,0,255));
   FillRect(dc,&bounds,bg);DeleteObject(bg);
+  if(stageMiku){
+    const auto& row=mikuNoteTrack[duoTick];
+    DrawSpriteCell(dc,2,row[1],row[0],0);
+    if(row[4]==1){
+      const int xNote=row[2],yNote=row[3];const COLORREF color=RGB(184,53,163);
+      HBRUSH brush=CreateSolidBrush(color);HPEN pen=CreatePen(PS_SOLID,2,color);
+      HGDIOBJ oldBrush=SelectObject(dc,brush),oldPen=SelectObject(dc,pen);
+      Ellipse(dc,xNote-4,yNote-2,xNote+3,yNote+3);
+      MoveToEx(dc,xNote+2,yNote,nullptr);LineTo(dc,xNote+2,yNote-9);LineTo(dc,xNote+7,yNote-7);
+      SelectObject(dc,oldPen);SelectObject(dc,oldBrush);DeleteObject(pen);DeleteObject(brush);
+    }
+  }else{
   const auto& row=lamuAtaruDuoTrack[duoTick];
   DrawSpriteCell(dc,0,row[2],row[0],row[1]);
   DrawSpriteCell(dc,1,row[5],row[3],row[4],true);
@@ -625,6 +639,7 @@ inline void DrawDuo(HWND h,int stageWidth){
       HGDIOBJ oldPen=SelectObject(dc,ink);Polyline(dc,ray,6);
       SelectObject(dc,oldPen);DeleteObject(ink);
     }
+  }
   }
   StretchBlt(target,0,0,stageWidth,size,dc,0,0,192,96,SRCCOPY);
   SelectObject(dc,oldBuffer);DeleteObject(buffer);DeleteDC(dc);ReleaseDC(h,target);
@@ -869,7 +884,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen){ResetSheepCross();Silence();}wasFullscreen=full;if(full||paused){if(sheepJumpTarget){ResetWindowJump();jumping=true;dropped=true;vy=0;}if(!custom&&(routine==28||routine==34||routine==35)){if(skyOriginY>=0)y=skyOriginY;else y=ground;restTicks=0;skyOriginY=-1;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}ClearSky();return 0;}
       if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;const bool moving=!jumping&&(!restTicks||routine==11||routine==12||routine==15||sheepClimbTicks);sheepGait+=((moving?1.0:0.0)-sheepGait)*.22;double target=restTicks&&routine==10?9.0:restTicks&&(routine==3||routine==5||routine==6)?std::abs(std::sin(restTicks*.22))*12:0.0;sheepHeadDip+=(target-sheepHeadDip)*.28;}
       if(sheepJumpCooldown)--sheepJumpCooldown;
-      if(custom&&(kind==30||kind==31)&&duoTick>=0){
+      if(custom&&kind>=30&&kind<=32&&duoTick>=0){
         if(!duoStage){duoStage=true;duoHomeX=x;duoHomeY=y;}
         const int sw=std::clamp(int(work.right-work.left),1,size*2);
         const int left=int(work.left),right=(std::max)(left,int(work.right)-sw);
@@ -877,7 +892,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         y=std::clamp(duoHomeY,int(work.top),(std::max)(int(work.top),int(work.bottom)-size));
         SetWindowPos(h,HWND_TOPMOST,x,y,sw,size,SWP_NOACTIVATE);
         DrawDuo(h,sw);
-        if(++duoTick>=static_cast<int>(std::size(lamuAtaruDuoTrack))){EndDuo(h);Draw(h);}
+        if(++duoTick>=static_cast<int>(stageMiku?std::size(mikuNoteTrack):std::size(lamuAtaruDuoTrack))){EndDuo(h);Draw(h);}
         return 0;
       }
       if(duoStage)EndDuo(h);

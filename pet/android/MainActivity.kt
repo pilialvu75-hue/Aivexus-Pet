@@ -54,6 +54,9 @@ class MainActivity : FlutterActivity() {
                                 if (call.argument<Int>("kind") in listOf(30,31) && call.argument<Boolean>("duoScene")==true) {
                                     petIntent.putExtra("duoScene",true)
                                 }
+                                if (call.argument<Int>("kind")==32 && call.argument<Boolean>("mikuScene")==true) {
+                                    petIntent.putExtra("mikuScene",true)
+                                }
                                 if (call.argument<Int>("kind")==33) {
                                     call.argument<Int>("luffyScene")?.takeIf { it in SpritePresetData.luffyScenes.indices }?.let { petIntent.putExtra("luffyScene",it) }
                                 }

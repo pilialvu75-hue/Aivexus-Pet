@@ -66,3 +66,29 @@ class LamuAtaruDuoPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant LamuAtaruDuoPainter oldDelegate)=>oldDelegate.tick!=tick;
 }
+
+
+class MikuNotePainter extends CustomPainter {
+  const MikuNotePainter(this.tick);
+  final int tick;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final row=mikuNoteTrack[tick];
+    canvas.save();
+    canvas.scale(size.width/192,size.height/96);
+    canvas.save();
+    canvas.translate(row[0].toDouble(),0);
+    drawSpritePreset(canvas,2,PetAction.walk,0,frameOverride:row[1]);
+    canvas.restore();
+    if(row[4]==1){
+      final x=row[2].toDouble(), y=row[3].toDouble();
+      final ink=Paint()..color=const Color(0xffb835a3)..strokeWidth=2.5;
+      canvas.drawOval(Rect.fromLTWH(x-4,y-2,7,5),ink);
+      canvas.drawLine(Offset(x+2,y),Offset(x+2,y-9),ink);
+      canvas.drawLine(Offset(x+2,y-9),Offset(x+7,y-7),ink);
+    }
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant MikuNotePainter oldDelegate)=>oldDelegate.tick!=tick;
+}

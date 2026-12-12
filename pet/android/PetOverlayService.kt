@@ -647,7 +647,9 @@ class PetOverlayService : Service() {
     private var hairLength=0
     private var kind=0
     private var spriteTick=0
+    private var stageMiku = false
     private var duoTick = -1
+    private val stageLength get() = if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
     private var duoHomeX = 0
     private var duoHomeY = 0
     private fun startDuo(p: WindowManager.LayoutParams) {
@@ -669,6 +671,18 @@ class PetOverlayService : Service() {
         pet?.let { window?.updateViewLayout(it,p) }
     }
     private fun drawDuo(canvas: Canvas, paint: Paint) {
+        if(stageMiku){
+            val row=SpritePresetData.mikuNoteTrack[duoTick]
+            canvas.save();canvas.translate(row[0].toFloat(),0f);drawSpriteCell(canvas,paint,2,row[1]);canvas.restore()
+            if(row[4]==1){
+                val x=row[2].toFloat();val y=row[3].toFloat();val old=paint.strokeWidth
+                paint.color=Color.rgb(184,53,163);paint.strokeWidth=2.5f
+                canvas.drawOval(x-4,y-2,x+3,y+3,paint)
+                canvas.drawLine(x+2,y,x+2,y-9,paint);canvas.drawLine(x+2,y-9,x+7,y-7,paint)
+                paint.strokeWidth=old
+            }
+            return
+        }
         val row=SpritePresetData.lamuAtaruDuoTrack[duoTick]
         canvas.save()
         canvas.translate(row[0].toFloat(),row[1].toFloat())
@@ -766,13 +780,13 @@ class PetOverlayService : Service() {
             wasAwake=awake
             if (awake && !paused && !dragging) {
                 if(duoTick>=0){
-                    if(++duoTick<SpritePresetData.lamuAtaruDuoTrack.size){
+                    if(++duoTick<stageLength){
                         v.invalidate()
                         handler.postDelayed(this,40)
                         return
                     }
                     // Restore before generic single-pet physics and drawing run.
-                    duoTick=SpritePresetData.lamuAtaruDuoTrack.lastIndex
+                    duoTick=stageLength-1
                     try { finishDuo(p) } catch (_: IllegalArgumentException) { stopSelf(); return }
                 }
                 if(isLamu){
@@ -892,7 +906,8 @@ class PetOverlayService : Service() {
         kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,33)
         luffyScene=if(isSpritePreset && kind==33) (intent?.getIntExtra("luffyScene",-1) ?: -1).takeIf { it in SpritePresetData.luffyScenes.indices } ?: -1 else -1
         luffyBeat=0
-        val initialDuo=custom && kind in 30..31 && intent?.getBooleanExtra("duoScene",false)==true
+        stageMiku=custom && kind==32 && intent?.getBooleanExtra("mikuScene",false)==true
+        val initialDuo=stageMiku || (custom && kind in 30..31 && intent?.getBooleanExtra("duoScene",false)==true)
         lamuFlight=-1;lamuSpark=-1;lamuDelay=kotlin.random.Random.nextInt(275,426)
         if(wasSpritePreset || isSpritePreset){
             clearSky();clearObstacle()
