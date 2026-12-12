@@ -651,13 +651,15 @@ class PetOverlayService : Service() {
     private var chopperMonster = false
     private var chopperNextScene = 0
     private var chopperSceneIndex = 0
+    private var zoroTree = false
+    private var zoroNextTree = true
     private var duoHomeFlags = 0
     private var duoHomeAlpha = 1f
     private val isChopperMonster get() = custom && kind==34 && chopperMonster
     private var duoTick = -1
     private val stageLuffy get() = custom && kind==33 &&
         luffyScene in SpritePresetData.luffyStages.indices && SpritePresetData.luffyStages[luffyScene].isNotEmpty()
-    private val stageLength get() = if(kind==35) SpritePresetData.zoroLostTrack.size*3 else if(isChopperMonster) SpritePresetData.chopperTransformBeats[chopperSceneIndex].size*3 else if(kind==34) SpritePresetData.chopperSceneFrames.size*3 else if(stageLuffy) SpritePresetData.luffyStages[luffyScene].size*3 else if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
+    private val stageLength get() = if(kind==35) (if(zoroTree) ZoroTreeData.track.size else SpritePresetData.zoroLostTrack.size)*3 else if(isChopperMonster) SpritePresetData.chopperTransformBeats[chopperSceneIndex].size*3 else if(kind==34) SpritePresetData.chopperSceneFrames.size*3 else if(stageLuffy) SpritePresetData.luffyStages[luffyScene].size*3 else if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
     private var duoHomeX = 0
     private var duoHomeY = 0
     private fun startDuo(p: WindowManager.LayoutParams) {
@@ -726,8 +728,36 @@ class PetOverlayService : Service() {
         paint.isAntiAlias=aa
     }
 
+    private fun drawZoroTree(canvas: Canvas, paint: Paint) {
+        val row=ZoroTreeData.track[duoTick/3]
+        val split=4+row[3]*6
+        val oldWidth=paint.strokeWidth
+        val oldCap=paint.strokeCap
+        paint.strokeCap=Paint.Cap.ROUND
+        fun commands(start:Int,end:Int) {
+            for(i in start until end step 6){
+                val x0=row[i].toFloat();val y0=row[i+1].toFloat()
+                val x1=row[i+2].toFloat();val y1=row[i+3].toFloat()
+                val stroke=row[i+4].toFloat()
+                paint.color=Color.BLACK or row[i+5]
+                if(x0==x1 && y0==y1)canvas.drawCircle(x0,y0,stroke/2,paint)
+                else {
+                    paint.strokeWidth=stroke
+                    canvas.drawLine(x0,y0,x1,y1,paint)
+                }
+            }
+        }
+        commands(4,split)
+        canvas.save();canvas.translate(row[0].toFloat(),row[1].toFloat())
+        drawSpriteCell(canvas,paint,5,row[2])
+        canvas.restore()
+        commands(split,row.size)
+        paint.strokeWidth=oldWidth;paint.strokeCap=oldCap
+    }
+
     private fun drawDuo(canvas: Canvas, paint: Paint) {
         if(kind==35){
+            if(zoroTree){drawZoroTree(canvas,paint);return}
             val row=SpritePresetData.zoroLostTrack[duoTick/3]
             canvas.save()
             canvas.translate((row[0]+if(row[2]==1) 96 else 0).toFloat(),0f)
@@ -897,6 +927,7 @@ class PetOverlayService : Service() {
                             resetAmbientStageDelay()
                             if(kind!=33 || stageLuffy){
                                 stageMiku=kind==32
+                                if(kind==35){zoroTree=zoroNextTree;zoroNextTree=!zoroNextTree}
                                 if(kind==34){
                                     chopperSceneIndex=chopperNextScene
                                     val count=SpritePresetData.chopperTransformBeats.size
@@ -1033,6 +1064,7 @@ class PetOverlayService : Service() {
         val initialDuo=stageLuffy || stageMiku || (custom && kind in 30..31 && intent?.getBooleanExtra("duoScene",false)==true)
         if(isSpritePreset)resetAmbientStageDelay(first=!initialDuo && luffyScene<0)
         chopperNextScene=0
+        zoroNextTree=true
         lamuFlight=-1;lamuSpark=-1;lamuDelay=kotlin.random.Random.nextInt(275,426)
         if(wasSpritePreset || isSpritePreset){
             clearSky();clearObstacle()
