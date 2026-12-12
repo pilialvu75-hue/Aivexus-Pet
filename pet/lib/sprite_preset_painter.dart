@@ -15,8 +15,8 @@ int spritePresetFrame(int slot, PetAction action, double elapsedMs) {
   return sequence[step % sequence.length];
 }
 
-void drawSpritePreset(Canvas canvas, int slot, PetAction action, double elapsedMs) {
-  final frame = spritePresetFrames[slot][spritePresetFrame(slot, action, elapsedMs)];
+void drawSpritePreset(Canvas canvas, int slot, PetAction action, double elapsedMs, {int? frameOverride}) {
+  final frame = spritePresetFrames[slot][frameOverride ?? spritePresetFrame(slot, action, elapsedMs)];
   final palette = spritePresetColors[slot];
   const pixel = 96 / 64;
   final paint = Paint()..isAntiAlias = false;
@@ -34,4 +34,61 @@ void drawSpritePreset(Canvas canvas, int slot, PetAction action, double elapsedM
       x = end;
     }
   }
+}
+
+
+/// The live shared scene uses two 96-unit slots, not two reduced sprites.
+class LamuAtaruDuoPainter extends CustomPainter {
+  const LamuAtaruDuoPainter(this.tick);
+  final int tick;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final row=lamuAtaruDuoTrack[tick];
+    canvas.save();
+    canvas.scale(size.width/192,size.height/96);
+    canvas.save();
+    canvas.translate(row[0].toDouble(),row[1].toDouble());
+    drawSpritePreset(canvas,0,PetAction.walk,0,frameOverride:row[2]);
+    canvas.restore();
+    canvas.save();
+    canvas.translate(row[3].toDouble()+96,row[4].toDouble());
+    canvas.scale(-1,1);
+    drawSpritePreset(canvas,1,PetAction.walk,0,frameOverride:row[5]);
+    canvas.restore();
+    if(row[6]==1){
+      final path=Path()..moveTo(74,46)..lineTo(88,40)..lineTo(93,49)
+        ..lineTo(106,39)..lineTo(109,46)..lineTo(121,41);
+      canvas.drawPath(path,Paint()..color=const Color(0xff895211)..style=PaintingStyle.stroke..strokeWidth=4);
+      canvas.drawPath(path,Paint()..color=const Color(0xffffeb76)..style=PaintingStyle.stroke..strokeWidth=2);
+    }
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant LamuAtaruDuoPainter oldDelegate)=>oldDelegate.tick!=tick;
+}
+
+
+class MikuNotePainter extends CustomPainter {
+  const MikuNotePainter(this.tick);
+  final int tick;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final row=mikuNoteTrack[tick];
+    canvas.save();
+    canvas.scale(size.width/192,size.height/96);
+    canvas.save();
+    canvas.translate(row[0].toDouble(),0);
+    drawSpritePreset(canvas,2,PetAction.walk,0,frameOverride:row[1]);
+    canvas.restore();
+    if(row[4]==1){
+      final x=row[2].toDouble(), y=row[3].toDouble();
+      final ink=Paint()..color=const Color(0xffb835a3)..strokeWidth=2.5;
+      canvas.drawOval(Rect.fromLTWH(x-4,y-2,7,5),ink);
+      canvas.drawLine(Offset(x+2,y),Offset(x+2,y-9),ink);
+      canvas.drawLine(Offset(x+2,y-9),Offset(x+7,y-7),ink);
+    }
+    canvas.restore();
+  }
+  @override
+  bool shouldRepaint(covariant MikuNotePainter oldDelegate)=>oldDelegate.tick!=tick;
 }

@@ -12,6 +12,8 @@
 #include <sapi.h>
 #include <string>
 #include <random>
+#include <chrono>
+#include <iterator>
 #include "sprite_preset_data.h"
 
 namespace pet {
@@ -53,6 +55,12 @@ inline bool wasFullscreen=false;
 inline int x = 0, y = 0, dir = 1, ground = 0;
 inline double phase = 0;
 inline int spriteTicks = 0;
+inline int lamuFlight = -1, lamuDelay = 350, lamuReleaseHeight = 0, lamuSpark = -1;
+inline int luffyScene = -1, luffyBeat = 0;
+inline int64_t lastLuffyRequest = 0;
+inline int64_t lastDuoRequest = 0;
+inline int duoTick = -1, duoHomeX = 0, duoHomeY = 0;
+inline bool duoStage = false, stageMiku = false;
 inline bool dragging = false;
 inline bool jumping=false,moved=false,dropped=false;
 inline unsigned restTicks=0, walkTicks=0, routine=0;
@@ -339,6 +347,13 @@ inline bool BeginWindowJump(const RECT& work){
   sheepJumpCooldown=180;sheepJumpMiss=(rng()%9==0);sheepEdgeHold=0;jumping=true;dropped=false;vy=-17;return true;
 }
 inline int footOffset(){return custom?90:87;}
+inline int LamuFloor(const RECT& work){return (std::max)(int(work.top),int(work.bottom)-size);}
+inline void StartLamuFlight(const RECT& work,bool lifted=false){
+  lamuReleaseHeight=std::clamp(LamuFloor(work)-y,0,LamuFloor(work)-int(work.top));
+  lamuFlight=0;lamuDelay=350+int(rng()%301);
+  lamuSpark=lifted&&lamuReleaseHeight>size/5&&rng()%5==0?0:-1;
+  jumping=false;dropped=false;vy=0;restTicks=0;
+}
 inline void ResetSheepCross(){sheepCrossTicks=0;sheepCrossWindow=nullptr;if(overlay)SetLayeredWindowAttributes(overlay,RGB(255,0,255),255,LWA_COLORKEY|LWA_ALPHA);}
 inline COLORREF skin{},hair{},outfit{};
 inline unsigned style=0;
@@ -398,14 +413,33 @@ inline void ReadAvatar(){
   hasPortrait=false;
   wchar_t root[32768]{};
   const DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",root,32768);
-  if(!n||n>=32768){custom=false;return;}
+  if(!n||n>=32768){custom=false;luffyScene=-1;duoTick=-1;return;}
   std::ifstream input(std::filesystem::path(root)/L"AIVEXUS Pet"/L"avatar-rig.txt");
   uint32_t a{},b{},c{}; unsigned d{};
-  if(!(input>>a>>b>>c>>d)||d>2){custom=false;std::ifstream sheep(std::filesystem::path(root)/L"AIVEXUS Pet"/L"sheep-style-v2.txt");unsigned s=0;style=(sheep>>s)&&s<=2?s:0;return;}
+  if(!(input>>a>>b>>c>>d)||d>2){custom=false;luffyScene=-1;duoTick=-1;std::ifstream sheep(std::filesystem::path(root)/L"AIVEXUS Pet"/L"sheep-style-v2.txt");unsigned s=0;style=(sheep>>s)&&s<=2?s:0;return;}
   auto rgb=[](uint32_t v){return RGB((v>>16)&255,(v>>8)&255,v&255);};
   skin=rgb(a);hair=rgb(b);outfit=rgb(c);style=d;custom=true;
   int fw=16,es=9,hl=0;if(input>>fw>>es>>hl){faceWidth=std::clamp(fw,13,20);eyeSpacing=std::clamp(es,7,12);hairLength=std::clamp(hl,0,2);}else{faceWidth=16;eyeSpacing=9;hairLength=0;}
-  int k=0;kind=(input>>k)?std::clamp(k,0,32):0;
+  int k=0;kind=(input>>k)?std::clamp(k,0,33):0;
+  if(kind==33){
+    std::ifstream request(std::filesystem::path(root)/L"AIVEXUS Pet"/L"luffy-scene.txt");
+    int64_t when=0; int scene=-1;
+    const auto now=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    if((request>>when>>scene)&&when>lastLuffyRequest&&when<=now&&when>=now-5000&&scene>=0&&scene<3){
+      lastLuffyRequest=when;luffyScene=scene;luffyBeat=0;jumping=false;dropped=false;vy=0;restTicks=0;
+    }
+  }else luffyScene=-1;
+  if(kind>=30&&kind<=32){
+    const bool miku=kind==32;
+    if(duoTick>=0&&stageMiku!=miku)duoTick=-1;
+    std::ifstream request(std::filesystem::path(root)/L"AIVEXUS Pet"/(miku?L"miku-note-scene.txt":L"lamu-ataru-scene.txt"));
+    int64_t when=0;
+    const auto now=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+    if((request>>when)&&when>lastDuoRequest&&when<=now&&when>=now-5000){
+      lastDuoRequest=when;duoTick=0;paused=false;stageMiku=miku;
+      lamuFlight=-1;lamuSpark=-1;jumping=false;dropped=false;vy=0;restTicks=0;
+    }
+  }else duoTick=-1;
   if(kind==0){hasPortrait=true;for(auto& v:portrait){if(!(input>>v)||v>0xffffff){hasPortrait=false;break;}}}
 }
 inline LRESULT CALLBACK BeamProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
@@ -538,13 +572,8 @@ inline void DrawWolf(HDC dc,int id,int offset=0,int scale=96,int yOffset=0,bool 
     if(c!='0'){int index=c<='9'?c-'0':c-'a'+10;RECT rr{(dir>0?xx:64-end)*scale/64+offset,yy*scale/64-6*scale/96+yOffset,(dir>0?end:64-xx)*scale/64+offset,(yy+1)*scale/64-6*scale/96+yOffset};FillRect(dc,&rr,brushes[index]);}xx=end;}}
   for(int i=1;i<16;i++)DeleteObject(brushes[i]);
 }
-inline void DrawSpritePreset(HDC dc) {
-  const int slot=kind-30;
-  const int mode=dragging||jumping?2:restTicks?(routine==0?0:3):1;
-  const auto& sequence=spritePresetMoves[slot][mode];
-  int length=0;
-  while(length<10&&sequence[length]>=0)++length;
-  const char* data=spritePresetFrames[slot][sequence[(spriteTicks/3)%length]];
+inline void DrawSpriteCell(HDC dc,int slot,int frameIndex,int dx=0,int dy=0,bool flip=false){
+  const char* data=spritePresetFrames[slot][frameIndex];
   HBRUSH brushes[16]{};
   for(int i=1;i<16;++i)brushes[i]=CreateSolidBrush(spritePresetColors[slot][i]);
   for(int yy=0;yy<64;++yy)for(int xx=0;xx<64;){
@@ -553,12 +582,74 @@ inline void DrawSpritePreset(HDC dc) {
     while(end<64&&data[yy*64+end]==c)++end;
     if(c!='0'){
       const int index=c<='9'?c-'0':c-'a'+10;
-      RECT r{(dir>0?xx:64-end)*96/64,yy*96/64,(dir>0?end:64-xx)*96/64,(yy+1)*96/64};
+      RECT r{dx+(!flip?xx:64-end)*96/64,dy+yy*96/64,dx+(!flip?end:64-xx)*96/64,dy+(yy+1)*96/64};
       FillRect(dc,&r,brushes[index]);
     }
     xx=end;
   }
   for(int i=1;i<16;++i)DeleteObject(brushes[i]);
+}
+inline void DrawSpritePreset(HDC dc) {
+  const int slot=kind-30;
+  const int mode=dragging||jumping?2:restTicks?(routine==0?0:3):1;
+  const auto& sequence=spritePresetMoves[slot][mode];
+  int length=0;
+  while(length<10&&sequence[length]>=0)++length;
+  const int index=kind==30&&lamuSpark>=0?15:kind==30&&dragging?7:kind==30&&lamuFlight>=0?lamuFlightTrack[lamuFlight][2]:kind==33&&luffyScene>=0?luffyScenes[luffyScene][luffyBeat/3]:sequence[(spriteTicks/3)%length];
+  DrawSpriteCell(dc,slot,index,0,0,dir<0);
+  if(kind==30&&lamuSpark>=0){
+    for(int pass=0;pass<2;++pass){
+      HPEN ink=CreatePen(PS_SOLID,pass==0?4:2,pass==0?RGB(137,82,17):RGB(255,235,118));
+      HGDIOBJ oldPen=SelectObject(dc,ink);
+      for(const auto& bolt:lamuSparkBolts){
+        MoveToEx(dc,dir>0?bolt[0]:96-bolt[0],bolt[1],nullptr);
+        for(int p=2;p<8;p+=2)LineTo(dc,dir>0?bolt[p]:96-bolt[p],bolt[p+1]);
+      }
+      SelectObject(dc,oldPen);DeleteObject(ink);
+    }
+  }
+}
+inline void DrawDuo(HWND h,int stageWidth){
+  if(duoTick<0)return;
+  HDC target=GetDC(h),dc=CreateCompatibleDC(target);
+  HBITMAP buffer=CreateCompatibleBitmap(target,192,96);
+  if(!dc||!buffer){if(buffer)DeleteObject(buffer);if(dc)DeleteDC(dc);ReleaseDC(h,target);return;}
+  HGDIOBJ oldBuffer=SelectObject(dc,buffer);
+  RECT bounds{0,0,192,96};HBRUSH bg=CreateSolidBrush(RGB(255,0,255));
+  FillRect(dc,&bounds,bg);DeleteObject(bg);
+  if(stageMiku){
+    const auto& row=mikuNoteTrack[duoTick];
+    DrawSpriteCell(dc,2,row[1],row[0],0);
+    if(row[4]==1){
+      const int xNote=row[2],yNote=row[3];const COLORREF color=RGB(184,53,163);
+      HBRUSH brush=CreateSolidBrush(color);HPEN pen=CreatePen(PS_SOLID,2,color);
+      HGDIOBJ oldBrush=SelectObject(dc,brush),oldPen=SelectObject(dc,pen);
+      Ellipse(dc,xNote-4,yNote-2,xNote+3,yNote+3);
+      MoveToEx(dc,xNote+2,yNote,nullptr);LineTo(dc,xNote+2,yNote-9);LineTo(dc,xNote+7,yNote-7);
+      SelectObject(dc,oldPen);SelectObject(dc,oldBrush);DeleteObject(pen);DeleteObject(brush);
+    }
+  }else{
+  const auto& row=lamuAtaruDuoTrack[duoTick];
+  DrawSpriteCell(dc,0,row[2],row[0],row[1]);
+  DrawSpriteCell(dc,1,row[5],row[3],row[4],true);
+  if(row[6]==1){
+    const POINT ray[]={{74,46},{88,40},{93,49},{106,39},{109,46},{121,41}};
+    for(int pass=0;pass<2;++pass){
+      HPEN ink=CreatePen(PS_SOLID,pass==0?4:2,pass==0?RGB(137,82,17):RGB(255,235,118));
+      HGDIOBJ oldPen=SelectObject(dc,ink);Polyline(dc,ray,6);
+      SelectObject(dc,oldPen);DeleteObject(ink);
+    }
+  }
+  }
+  StretchBlt(target,0,0,stageWidth,size,dc,0,0,192,96,SRCCOPY);
+  SelectObject(dc,oldBuffer);DeleteObject(buffer);DeleteDC(dc);ReleaseDC(h,target);
+}
+inline void EndDuo(HWND h){
+  duoTick=-1;
+  if(duoStage){
+    duoStage=false;x=duoHomeX;y=duoHomeY;
+    SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);
+  }
 }
 inline void Draw(HWND h) {
   HDC screen=GetDC(nullptr), dc=CreateCompatibleDC(screen);
@@ -781,7 +872,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
   switch(msg) {
     case WM_TIMER:{
       static unsigned ticks=0;
-      if(++ticks%25==1){ReadAvatar();if(paused)Draw(h);}
+      if(++ticks%25==1){ReadAvatar();if(paused&&duoTick<0)Draw(h);}
       if(bubble&&GetTickCount64()>=bubbleUntil){DestroyWindow(bubble);bubble=nullptr;}
       if(dragging)return 0;
       RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
@@ -793,6 +884,44 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen){ResetSheepCross();Silence();}wasFullscreen=full;if(full||paused){if(sheepJumpTarget){ResetWindowJump();jumping=true;dropped=true;vy=0;}if(!custom&&(routine==28||routine==34||routine==35)){if(skyOriginY>=0)y=skyOriginY;else y=ground;restTicks=0;skyOriginY=-1;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}ClearSky();return 0;}
       if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;const bool moving=!jumping&&(!restTicks||routine==11||routine==12||routine==15||sheepClimbTicks);sheepGait+=((moving?1.0:0.0)-sheepGait)*.22;double target=restTicks&&routine==10?9.0:restTicks&&(routine==3||routine==5||routine==6)?std::abs(std::sin(restTicks*.22))*12:0.0;sheepHeadDip+=(target-sheepHeadDip)*.28;}
       if(sheepJumpCooldown)--sheepJumpCooldown;
+      if(custom&&kind>=30&&kind<=32&&duoTick>=0){
+        if(!duoStage){duoStage=true;duoHomeX=x;duoHomeY=y;}
+        const int sw=std::clamp(int(work.right-work.left),1,size*2);
+        const int left=int(work.left),right=(std::max)(left,int(work.right)-sw);
+        x=std::clamp(duoHomeX-(sw-size)/2,left,right);
+        y=std::clamp(duoHomeY,int(work.top),(std::max)(int(work.top),int(work.bottom)-size));
+        SetWindowPos(h,HWND_TOPMOST,x,y,sw,size,SWP_NOACTIVATE);
+        DrawDuo(h,sw);
+        if(++duoTick>=static_cast<int>(stageMiku?std::size(mikuNoteTrack):std::size(lamuAtaruDuoTrack))){EndDuo(h);Draw(h);}
+        return 0;
+      }
+      if(duoStage)EndDuo(h);
+      if(custom&&kind==30){
+        if(lamuFlight<0&&!jumping&&--lamuDelay<=0)StartLamuFlight(work);
+        if(lamuFlight>=0){
+          if(lamuSpark>=0){
+            const int floor=LamuFloor(work);
+            y=std::clamp(floor-lamuReleaseHeight,int(work.top),floor);
+            SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);
+            if(++lamuSpark>=lamuSparkTicks)lamuSpark=-1;
+            return 0;
+          }
+          const auto& row=lamuFlightTrack[lamuFlight];
+          const int floor=LamuFloor(work),left=int(work.left),right=(std::max)(left,int(work.right)-size);
+          const int cruise=(std::min)(size*5/3,floor-int(work.top));
+          y=std::clamp(floor-(cruise*row[0]+lamuReleaseHeight*row[1])/1000,int(work.top),floor);
+          x=std::clamp(x+dir*(std::max)(1,size/25),left,right);
+          if(x==right)dir=-1;
+          if(x==left)dir=1;
+          SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);
+          if(++lamuFlight>=static_cast<int>(std::size(lamuFlightTrack)))lamuFlight=-1;
+          return 0;
+        }
+      }else{lamuFlight=-1;lamuSpark=-1;lamuDelay=350;}
+      if(custom&&kind==33&&luffyScene>=0){
+        if(++luffyBeat/3<static_cast<int>(std::size(luffyScenes[0]))){Draw(h);return 0;}
+        luffyScene=-1;
+      }
       if(custom&&kind>=30)spriteTicks=(spriteTicks+1)%7560;
       if(custom){ResetWindowJump();sheepClimbTicks=0;sheepClimbWindow=nullptr;sheepDescending=false;if(sheepCrossTicks)ResetSheepCross();}
       if(!custom&&sheepJumpTarget){
@@ -867,9 +996,9 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(!custom)phase=std::fmod(phase+(jumping?.12:routine==11&&restTicks?.48:.3*sheepGait),6283.185);else if(!restTicks||routine%3==1||splash||routine>=11)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
     case WM_SETCURSOR:if(LOWORD(lp)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_HAND));return TRUE;}break;
-    case WM_LBUTTONDOWN:ResetWindowJump();ResetSheepCross();sheepDescending=false;sheepClimbTicks=0;sheepClimbWindow=nullptr;ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;sheepThrowX=0;sheepDragX=0;sheepDragY=0;sheepDragTime=GetTickCount64();SetCapture(h);Draw(h);return 0;
+    case WM_LBUTTONDOWN:if(duoStage){EndDuo(h);Draw(h);return 0;}lamuFlight=-1;lamuSpark=-1;luffyScene=-1;ResetWindowJump();ResetSheepCross();sheepDescending=false;sheepClimbTicks=0;sheepClimbWindow=nullptr;ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;sheepThrowX=0;sheepDragX=0;sheepDragY=0;sheepDragTime=GetTickCount64();SetCapture(h);Draw(h);return 0;
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;if(!custom){auto now=GetTickCount64();int dt=int((std::max)(8ULL,(std::min)(120ULL,now-sheepDragTime)));sheepDragX=(p.x-last.x)*40/dt;sheepDragY=(p.y-last.y)*40/dt;sheepDragTime=now;}x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);if(!custom)Draw(h);}return 0;
-    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(custom&&kind>=30&&!moved){spriteTicks=0;if(kind==32){routine=23;restTicks=27;}else{jumping=true;dropped=false;vy=-17;}PlayPetEffect();}else if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(moved&&!custom&&GetTickCount64()-sheepDragTime<120){sheepThrowX=std::clamp(sheepDragX,-23,23);vy=std::clamp(sheepDragY,-21,19);}if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=kind==3?20+unsigned(rng()%3):20;restTicks=kind==3?150:65;}}return 0;
+    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(custom&&kind==30){RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);if(moved||y<LamuFloor(work)-8){StartLamuFlight(work,moved);return 0;}}if(custom&&kind>=30&&!moved){spriteTicks=0;if(kind==32){routine=23;restTicks=27;}else{jumping=true;dropped=false;vy=-17;}PlayPetEffect();}else if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(moved&&!custom&&GetTickCount64()-sheepDragTime<120){sheepThrowX=std::clamp(sheepDragX,-23,23);vy=std::clamp(sheepDragY,-21,19);}if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=kind==3?20+unsigned(rng()%3):20;restTicks=kind==3?150:65;}}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
     case WM_PAINT:{PAINTSTRUCT ps{};BeginPaint(h,&ps);EndPaint(h,&ps);Draw(h);return 0;}
     case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");AppendMenuW(menu,MF_STRING,3,L"Talk");if(!custom){HMENU scenes=CreatePopupMenu();auto lang=PRIMARYLANGID(GetUserDefaultUILanguage());AppendMenuW(scenes,MF_STRING,100,lang==LANG_ITALIAN?L"Riposo":lang==LANG_FRENCH?L"Repos":lang==LANG_SPANISH?L"Descanso":L"Rest");
