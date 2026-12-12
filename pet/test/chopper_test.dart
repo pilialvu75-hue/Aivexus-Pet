@@ -18,15 +18,22 @@ void main() {
     expect(chopperSceneFrames.toSet().containsAll([16,17,18,19,20,21]),isTrue);
   });
 
-  test('Chopper cycles through reindeer and man to full screen and returns to small', () {
-    expect(chopperTransformBeats.first, [0,0]);
-    expect(chopperTransformBeats.last, [0,0]);
-    expect(chopperTransformBeats.map((row)=>row[0]).toSet(), {0,1,2,3});
-    expect(chopperTransformBeats.where((row)=>row[0]==3 && row[1]==1000).length,
-      greaterThanOrEqualTo(8));
-    expect(chopperTransformBeats.indexWhere((row)=>row[0]==1),lessThan(chopperTransformBeats.indexWhere((row)=>row[0]==2)));
-    expect(chopperTransformBeats.indexWhere((row)=>row[0]==2),lessThan(chopperTransformBeats.indexWhere((row)=>row[0]==3)));
-    expect(chopperTransformBeats.every((row)=>row[1]>=0 && row[1]<=1000), isTrue);
+  test('Each transformation has its own action then returns to small', () {
+    expect(chopperTransformBeats,hasLength(3));
+    for (var i=0;i<chopperTransformBeats.length;i++) {
+      final scene=chopperTransformBeats[i];
+      expect(scene.first,[0,0,0,0]);
+      expect(scene.last,[0,0,0,0]);
+      expect(scene.map((row)=>row[0]).toSet(),{0,i+1});
+      final action=scene.where((row)=>row[0]!=0);
+      expect(action.map((row)=>row[3]).toSet().length,greaterThanOrEqualTo(4));
+      expect(action.every((row)=>row[1]>0&&row[1]<=1000&&row[2].abs()<=1000),isTrue);
+    }
+    final stride=chopperTransformBeats[0].where((row)=>row[0]==1);
+    expect(stride.any((row)=>row[2]<-600),isTrue);
+    expect(stride.any((row)=>row[2]>600),isTrue);
+    final stomp=chopperTransformBeats[2].where((row)=>row[1]==1000);
+    expect(stomp.map((row)=>row[3]).toSet(),{9,10,11,12});
   });
 
   testWidgets('Chopper is selectable in the same character picker as Luffy', (tester) async {

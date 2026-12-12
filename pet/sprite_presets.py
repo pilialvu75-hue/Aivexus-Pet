@@ -6,9 +6,9 @@ import struct
 import zlib
 
 if __package__:
-    from .chopper_transform import PALETTE as MONSTER_PALETTE, TRANSFORM_BEATS, monster_pixels
+    from .chopper_transform import PALETTE as MONSTER_PALETTE, TRANSFORM_BEATS, transformation_frames
 else:
-    from chopper_transform import PALETTE as MONSTER_PALETTE, TRANSFORM_BEATS, monster_pixels
+    from chopper_transform import PALETTE as MONSTER_PALETTE, TRANSFORM_BEATS, transformation_frames
 
 # Order is a storage protocol: legacy avatar indices 0 through 29 are unchanged.
 # Each preset defines idle, walk/flight, airborne and reaction frames.
@@ -272,7 +272,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
     d += "const luffySceneFrames = <List<int>>[" + ",".join("["+ids(s)+"]" for s in LUFFY_SCENES) + "];\n"
     luffy_stages = [luffy_stage(i) for i in range(len(LUFFY_SCENES))]
     d += "const luffyStages = <List<List<int>>>[" + ",".join("["+",".join("["+ids(row)+"]" for row in stage)+"]" for stage in luffy_stages) + "];\n"
-    d += "const chopperTransformBeats = <List<int>>[" + ",".join("["+ids(row)+"]" for row in TRANSFORM_BEATS) + "];\n"
+    d += "const chopperTransformBeats = <List<List<int>>>[" + ",".join("["+",".join("["+ids(row)+"]" for row in scene)+"]" for scene in TRANSFORM_BEATS) + "];\n"
+    chopper_art = transformation_frames()
     d += "const chopperSceneFrames = <int>[" + ids(CHOPPER_SCENE) + "];\n"
     lamu_track = lamu_flight_track()
     d += "const lamuFlightTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in lamu_track) + "];\n"
@@ -292,9 +293,9 @@ def generate_sprite_presets(root, out, kotlin_dir):
         nested(("intArrayOf("+ids(s)+")" for s in v), lambda x:"arrayOf("+x+")") for v in moves
     ) + ")\n}\n"
     k = k[:-2] + "val luffyScenes = arrayOf(" + ",".join("intArrayOf("+ids(s)+")" for s in LUFFY_SCENES) + ")\n}\n"
-    k = k[:-2] + "val chopperMonsterFrames = arrayOf("+frames((monster_pixels(reindeer=True),monster_pixels(True),monster_pixels()))+")\n"
+    k = k[:-2] + "val chopperMonsterFrames = arrayOf("+frames(chopper_art)+")\n"
     k += "val chopperMonsterPalette = intArrayOf("+",".join(str(c) for c in MONSTER_PALETTE)+")\n"
-    k += "val chopperTransformBeats = arrayOf("+",".join("intArrayOf("+ids(row)+")" for row in TRANSFORM_BEATS)+")\n}\n"
+    k += "val chopperTransformBeats = arrayOf("+",".join("arrayOf("+",".join("intArrayOf("+ids(row)+")" for row in scene)+")" for scene in TRANSFORM_BEATS)+")\n}\n"
     k = k[:-2] + "val chopperSceneFrames = intArrayOf("+ids(CHOPPER_SCENE)+")\n}\n"
     k = k[:-2] + "val ambientStageTicks = intArrayOf("+ids(AMBIENT_STAGE_TICKS)+")\n}\n"
     k = k[:-2] + "val luffyStages = arrayOf(" + ",".join("arrayOf<IntArray>("+",".join("intArrayOf("+ids(row)+")" for row in stage)+")" for stage in luffy_stages) + ")\n}\n"
@@ -317,9 +318,9 @@ def generate_sprite_presets(root, out, kotlin_dir):
     w = w[:-2] + f"inline constexpr int luffyScenes[][{len(LUFFY_SCENES[0])}] = {{" + ",".join(
         "{"+ids(s)+"}" for s in LUFFY_SCENES
     ) + "};\n}\n"
-    w = w[:-2] + "inline const char* chopperMonsterFrames[] = {"+frames((monster_pixels(reindeer=True),monster_pixels(True),monster_pixels()))+"};\n"
+    w = w[:-2] + "inline const char* chopperMonsterFrames[] = {"+frames(chopper_art)+"};\n"
     w += "inline constexpr int chopperMonsterPalette[] = {"+ids(MONSTER_PALETTE)+"};\n"
-    w += "inline constexpr int chopperTransformBeats[][2] = {"+",".join("{"+ids(row)+"}" for row in TRANSFORM_BEATS)+"};\n}\n"
+    w += f"inline constexpr int chopperTransformBeats[][{len(TRANSFORM_BEATS[0])}][4] = {{" + ",".join("{"+",".join("{"+ids(row)+"}" for row in scene)+"}" for scene in TRANSFORM_BEATS)+"};\n}\n"
     w = w[:-2] + "inline constexpr int chopperSceneFrames[] = {"+ids(CHOPPER_SCENE)+"};\n}\n"
     w = w[:-2] + "inline constexpr int ambientStageTicks[] = {"+ids(AMBIENT_STAGE_TICKS)+"};\n}\n"
     # Stage rows are terminated with a negative x; zero padding is not rendered.
