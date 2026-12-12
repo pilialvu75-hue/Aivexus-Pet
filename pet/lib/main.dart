@@ -300,7 +300,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         return Stack(clipBehavior: Clip.hardEdge, children: [
           if(pair)Positioned(left:width>=gap?(pairX+(partnerRight?gap:-gap)).clamp(0.0,width).toDouble():pairX,bottom:width>=gap?py:py+96,child:IgnorePointer(child:Transform.flip(flipX:chase?!partnerRight:partnerRight,child:CustomPaint(size:const Size(96,96),painter:PairPreviewPainter(black:previewSheepScene==33,chase:chase,elapsed:previewSceneElapsed))))),
           Positioned(left: pair?pairX:px, bottom: py,
-            child: GestureDetector(onTap: () { if(sound&&photo==null) unawaited(playPreviewEffect()); setState((){previewSheepScene=null;previewSheepMarathon=false;motion.jump();}); },
+            child: GestureDetector(onTap: () { if(sound&&photo==null) unawaited(playPreviewEffect()); setState((){previewSheepScene=null;previewSheepMarathon=false;if(photo?.kind==AvatarKind.miku){motion.action=PetAction.stumble;motion.remaining=1.08;}else{motion.jump();}}); },
               onPanStart: (_) { previewSheepScene=null;previewSheepMarathon=false;dragging=true; toss=0; drag.reset(Offset(motion.x,motion.y),now); },
               onPanUpdate: (d) => setState(() {motion.x = (motion.x+d.delta.dx).clamp(0.0,width).toDouble(); track.reset(Offset(motion.x,motion.y),now); drag.add(Offset(motion.x,motion.y),now);}),
               onPanEnd: (_) { toss=drag.tossForce(now).dx.clamp(-18.0,18.0).toDouble(); dragging=false; },
@@ -314,8 +314,8 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
       DropdownButton<AvatarStyle>(value:style,items:AvatarStyle.values.map((s)=>DropdownMenuItem(value:s,child:Text(s.name))).toList(),onChanged:(s){if(s!=null){setState(()=>style=s);unawaited(saveAvatar());}}),
       Row(mainAxisAlignment: MainAxisAlignment.center,children:[
         IconButton(tooltip:exportLabel(['Esporta PNG','Exporter PNG','Export PNG','Exportar PNG']),onPressed:avatarReady&&!exporting?exportCharacter:null,icon:const Icon(Icons.download)),
-        if(photo!=null) IconButton(tooltip:'Customize avatar',onPressed:editAvatar,icon:const Icon(Icons.tune)),
-        IconButton(tooltip:'Preset characters',onPressed:avatarReady?choosePreset:null,icon:const Icon(Icons.groups)),
+        if(photo!=null&&!photo!.isSpritePreset) IconButton(tooltip:'Customize avatar',onPressed:editAvatar,icon:const Icon(Icons.tune)),
+        IconButton(tooltip:exportLabel(['Personaggi','Personnages','Preset characters','Personajes']),onPressed:avatarReady?choosePreset:null,icon:const Icon(Icons.groups)),
         IconButton(tooltip:'Lamù e Ataru',onPressed:()=>Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>const PrivatePetGallery())),icon:const Icon(Icons.bolt)),
         IconButton(tooltip:'Import photo',onPressed:avatarReady?importPhoto:null,icon:const Icon(Icons.add_photo_alternate)),
         IconButton(tooltip:'Restore sheep',onPressed:avatarReady?(){setState(()=>photo=null);unawaited(saveAvatar());}:null,icon:const Icon(Icons.pets)),
