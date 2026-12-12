@@ -6,7 +6,7 @@ import 'pet_motion.dart';
 import 'wolf_master.dart';
 import 'sprite_preset_painter.dart';
 
-enum AvatarKind { human, fox, scientist, wolf, cat, dog, spider, butterfly, snail, ants, crocodile, cockroach, dragon, chameleon, penguin, squirrel, hamster, elfWoman, elfMan, fantasyWoman, fantasyMan, fantasyDog, fantasyCat, fantasyRabbit, animeGirl, animeWarrior, animeRival, animeIdol, animeDetective, animeSwordsman, lamu, ataru, miku, luffy }
+enum AvatarKind { human, fox, scientist, wolf, cat, dog, spider, butterfly, snail, ants, crocodile, cockroach, dragon, chameleon, penguin, squirrel, hamster, elfWoman, elfMan, fantasyWoman, fantasyMan, fantasyDog, fantasyCat, fantasyRabbit, animeGirl, animeWarrior, animeRival, animeIdol, animeDetective, animeSwordsman, lamu, ataru, miku, luffy, chopper }
 
 enum AvatarStyle { chibi, cartoon, amigurumi }
 

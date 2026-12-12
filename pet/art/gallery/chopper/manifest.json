@@ -1,0 +1,95 @@
+{
+  "character": "chopper",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columnCount": 8,
+  "frameCount": 22,
+  "facing": "right",
+  "encoding": "4bpp high nibble first / row-major",
+  "transparentIndex": 0,
+  "drawnPoseCount": 16,
+  "palette": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      24,
+      19,
+      34
+    ],
+    [
+      64,
+      35,
+      39
+    ],
+    [
+      113,
+      72,
+      49
+    ],
+    [
+      163,
+      99,
+      53
+    ],
+    [
+      215,
+      148,
+      85
+    ],
+    [
+      247,
+      200,
+      140
+    ],
+    [
+      255,
+      241,
+      200
+    ],
+    [
+      111,
+      36,
+      56
+    ],
+    [
+      173,
+      59,
+      85
+    ],
+    [
+      232,
+      95,
+      122
+    ],
+    [
+      255,
+      171,
+      194
+    ],
+    [
+      18,
+      47,
+      88
+    ],
+    [
+      33,
+      104,
+      149
+    ],
+    [
+      54,
+      167,
+      199
+    ],
+    [
+      221,
+      230,
+      238
+    ]
+  ],
+  "rawSha256": "f38979f11aa557234b771e76b89f0f1fd6783ad818b37a418733cac5e80bdb3e",
+  "source": "Original fan-art sprite made for this app. No frames extracted from the anime or a game."
+}

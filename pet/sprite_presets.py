@@ -5,6 +5,11 @@ import math
 import struct
 import zlib
 
+if __package__:
+    from .chopper_transform import PALETTE as MONSTER_PALETTE, TRANSFORM_BEATS, monster_pixels
+else:
+    from chopper_transform import PALETTE as MONSTER_PALETTE, TRANSFORM_BEATS, monster_pixels
+
 # Order is a storage protocol: legacy avatar indices 0 through 29 are unchanged.
 # Each preset defines idle, walk/flight, airborne and reaction frames.
 PRESETS = {
@@ -12,6 +17,7 @@ PRESETS = {
     "ataru": ((0, 0, 1, 2, 2, 3, 3), (18, 19, 20, 21), (4, 5, 6, 7, 8, 9, 10, 11), (14, 15, 16, 14)),
     "miku": ((7, 7, 7, 19, 7, 7, 21), (0, 9, 2, 11), (12, 12, 17, 7), (3, 12, 13, 14, 15, 15, 17, 18, 7)),
     "luffy": ((0, 0, 1, 0, 1, 1), (2, 12, 3, 13), (4, 5, 14, 15, 4), (6, 8, 11, 0)),
+    "chopper": ((0, 0, 1, 0, 2, 0), (3, 4, 5, 6, 7, 8), (9, 10, 11, 12, 13), (0, 14, 15, 0)),
 }
 # One authored frame per beat (120ms); repeat to hold a pose.
 LUFFY_SCENES = (
@@ -19,6 +25,79 @@ LUFFY_SCENES = (
     (0, 0, 4, 15, 18, 18, 19, 9, 9, 9, 10, 10, 20, 0, 0),
     (0, 0, 6, 8, 11, 11, 11, 21, 21, 11, 11, 21, 1, 1, 0),
 )
+
+
+# Both native overlays tick every 40 ms. First cue after 25–45 s, then every 55–95 s.
+AMBIENT_STAGE_TICKS = (625, 1125, 1375, 2375)
+# Discovers a cotton candy, lifts it, takes a bite, then hops with delight.
+CHOPPER_SCENE = (0,0,1,1,16,16,16,17,17,17,18,18,19,19,20,20,21,21,10,11,13,21,21,0,0)
+
+
+def luffy_stage(scene):
+    """192x96 stage. Rows: sprite x, frame, crop, then flat x/y/w/h/RGB commands."""
+    if scene not in (0, 2):
+        return ()
+    rows = []
+    wood, dark, gold, light = 0x9E5125, 0x4C261A, 0xEFAD38, 0xFFDE72
+    for beat in range(28):
+        rects = []
+        def rect(x, y, w, h, color):
+            rects.extend((x, y, w, h, color))
+        crop = 64
+        if scene == 0:
+            x, frame = 0, 0
+            reach = (0,0,0,0,97,128,158,179,184,184,184,184,184,180,158,127,99,0,0,0,0,0,0,0,0,0,0,0)[beat]
+            if reach:
+                frame, crop = 7, 48
+                rect(69, 50, reach-69, 8, 0x3F2215)
+                rect(69, 52, reach-69, 4, 0xF7C788)
+                rect(69, 52, reach-69, 1, 0xF8DEBA)
+                rect(reach-5, 47, 10, 13, 0x3F2215)
+                rect(reach-7, 50, 14, 8, 0x3F2215)
+                rect(reach-4, 49, 8, 9, 0xDFA462)
+                rect(reach-2, 49, 5, 5, 0xF8DEBA)
+                if 7 <= beat <= 9:
+                    rect(reach-34, 45, 22, 1, 0xE2BC83)
+                    rect(reach-48, 61, 29, 1, 0xE2BC83)
+            elif beat in (2,3):
+                frame = 6
+            elif 17 <= beat < 20:
+                frame = 8
+        else:
+            x = (0,0,0,5,12,22,32,42,52,60,67,70,70,70,70,70,70,70,70,70,70,70,70,66,50,33,16,0)[beat]
+            frame = (0,0,1,2,12,3,13,2,12,3,13,4,15,4,1,1,10,10,10,10,10,0,0,2,12,3,13,0)[beat]
+            if 1 <= beat <= 25:
+                rect(121, 71, 35, 18, dark)
+                rect(123, 73, 31, 14, wood)
+                rect(124, 84, 29, 2, 0x773C22)
+                for band in (125, 150):
+                    rect(band, 72, 3, 15, gold)
+                opened = 14 <= beat <= 22
+                if opened:
+                    rect(122, 59, 33, 12, dark)
+                    rect(124, 61, 29, 7, wood)
+                    rect(124, 69, 29, 4, gold)
+                    rect(132, 67, 12, 4, light)
+                else:
+                    rect(122, 65, 33, 9, dark)
+                    rect(124, 67, 29, 5, 0xB46A34)
+                rect(135, 73, 7, 6, gold)
+                rect(138, 75, 1, 3, dark)
+                if 14 <= beat <= 22:
+                    t = beat-14
+                    for i, velocity in enumerate((-3, -1, 1, 3)):
+                        tt = t-i
+                        if tt < 0:
+                            continue
+                        cx = 137 + velocity * (tt+1)
+                        cy = 67 - 9*tt + tt*tt
+                        rect(cx, cy, 5, 5, gold)
+                        rect(cx+1, cy, 2, 4, light)
+                    if 15 <= beat <= 18:
+                        rect(139, 34, 2, 10, light)
+                        rect(135, 38, 10, 2, light)
+        rows.append((x, frame, crop, *rects))
+    return rows
 
 
 # Two small zig-zag rays beside the sprite (one pulse, not a screen flash).
@@ -191,6 +270,10 @@ def generate_sprite_presets(root, out, kotlin_dir):
         nested(("["+ids(s)+"]" for s in v), lambda x:"["+x+"]") for v in moves
     ) + "];\n"
     d += "const luffySceneFrames = <List<int>>[" + ",".join("["+ids(s)+"]" for s in LUFFY_SCENES) + "];\n"
+    luffy_stages = [luffy_stage(i) for i in range(len(LUFFY_SCENES))]
+    d += "const luffyStages = <List<List<int>>>[" + ",".join("["+",".join("["+ids(row)+"]" for row in stage)+"]" for stage in luffy_stages) + "];\n"
+    d += "const chopperTransformBeats = <List<int>>[" + ",".join("["+ids(row)+"]" for row in TRANSFORM_BEATS) + "];\n"
+    d += "const chopperSceneFrames = <int>[" + ids(CHOPPER_SCENE) + "];\n"
     lamu_track = lamu_flight_track()
     d += "const lamuFlightTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in lamu_track) + "];\n"
     d += "const lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+";\n"
@@ -209,6 +292,12 @@ def generate_sprite_presets(root, out, kotlin_dir):
         nested(("intArrayOf("+ids(s)+")" for s in v), lambda x:"arrayOf("+x+")") for v in moves
     ) + ")\n}\n"
     k = k[:-2] + "val luffyScenes = arrayOf(" + ",".join("intArrayOf("+ids(s)+")" for s in LUFFY_SCENES) + ")\n}\n"
+    k = k[:-2] + "val chopperMonsterFrames = arrayOf("+frames((monster_pixels(reindeer=True),monster_pixels(True),monster_pixels()))+")\n"
+    k += "val chopperMonsterPalette = intArrayOf("+",".join(str(c) for c in MONSTER_PALETTE)+")\n"
+    k += "val chopperTransformBeats = arrayOf("+",".join("intArrayOf("+ids(row)+")" for row in TRANSFORM_BEATS)+")\n}\n"
+    k = k[:-2] + "val chopperSceneFrames = intArrayOf("+ids(CHOPPER_SCENE)+")\n}\n"
+    k = k[:-2] + "val ambientStageTicks = intArrayOf("+ids(AMBIENT_STAGE_TICKS)+")\n}\n"
+    k = k[:-2] + "val luffyStages = arrayOf(" + ",".join("arrayOf<IntArray>("+",".join("intArrayOf("+ids(row)+")" for row in stage)+")" for stage in luffy_stages) + ")\n}\n"
     k = k[:-2] + "val lamuFlightTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in lamu_track) + ")\n}\n"
     k = k[:-2] + "const val lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+"\n"
     k += "val lamuSparkBolts = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in LAMU_SPARKS) + ")\n}\n"
@@ -227,6 +316,16 @@ def generate_sprite_presets(root, out, kotlin_dir):
     assert len({len(s) for s in LUFFY_SCENES}) == 1
     w = w[:-2] + f"inline constexpr int luffyScenes[][{len(LUFFY_SCENES[0])}] = {{" + ",".join(
         "{"+ids(s)+"}" for s in LUFFY_SCENES
+    ) + "};\n}\n"
+    w = w[:-2] + "inline const char* chopperMonsterFrames[] = {"+frames((monster_pixels(reindeer=True),monster_pixels(True),monster_pixels()))+"};\n"
+    w += "inline constexpr int chopperMonsterPalette[] = {"+ids(MONSTER_PALETTE)+"};\n"
+    w += "inline constexpr int chopperTransformBeats[][2] = {"+",".join("{"+ids(row)+"}" for row in TRANSFORM_BEATS)+"};\n}\n"
+    w = w[:-2] + "inline constexpr int chopperSceneFrames[] = {"+ids(CHOPPER_SCENE)+"};\n}\n"
+    w = w[:-2] + "inline constexpr int ambientStageTicks[] = {"+ids(AMBIENT_STAGE_TICKS)+"};\n}\n"
+    # Stage rows are terminated with a negative x; zero padding is not rendered.
+    width = max(len(row) for stage in luffy_stages for row in stage) + 1
+    w = w[:-2] + f"inline constexpr int luffyStages[3][{len(luffy_stages[0])}][{width}] = {{" + ",".join(
+        "{"+",".join("{"+ids((*row,-1))+"}" for row in stage)+"}" for stage in luffy_stages
     ) + "};\n}\n"
     w = w[:-2] + "inline constexpr int lamuFlightTrack[][3] = {" + ",".join("{"+ids(row)+"}" for row in lamu_track) + "};\n}\n"
     w = w[:-2] + "inline constexpr int lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+";\n"
