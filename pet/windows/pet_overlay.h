@@ -62,6 +62,7 @@ inline int64_t lastDuoRequest = 0;
 inline int duoTick = -1, duoHomeX = 0, duoHomeY = 0;
 inline bool duoStage = false, stageMiku = false, chopperMonster = false;
 inline int chopperNextScene = 0, chopperSceneIndex = 0;
+inline bool zoroTree = false, zoroNextTree = true;
 inline bool dragging = false;
 inline bool jumping=false,moved=false,dropped=false;
 inline unsigned restTicks=0, walkTicks=0, routine=0;
@@ -441,7 +442,7 @@ inline void ReadAvatar(){
   int k=0;kind=(input>>k)?std::clamp(k,0,35):0;
   if(kind!=previousKind&&kind>=30){
     ResetAmbientStageDelay(true);
-    luffyLastScene=-1;duoTick=-1;chopperNextScene=0;chopperMonster=false;
+    luffyLastScene=-1;duoTick=-1;chopperNextScene=0;chopperMonster=false;zoroNextTree=true;
   }
   if(kind==33){
     std::ifstream request(std::filesystem::path(root)/L"AIVEXUS Pet"/L"luffy-scene.txt");
@@ -671,6 +672,31 @@ inline void DrawChopperTransform(HWND h,int stageWidth,int stageHeight){
   }
   SelectObject(dc,oldBuffer);DeleteObject(buffer);DeleteDC(dc);ReleaseDC(h,target);
 }
+inline void DrawZoroTree(HDC dc){
+  const auto& row=zoroTreeTrack[duoTick/3];
+  const size_t split=4+static_cast<size_t>(row[3])*6;
+  auto commands=[&](size_t start,size_t end){
+    for(size_t i=start;i+5<end&&row[i]!=-1;i+=6){
+      const int rgb=row[i+5],thickness=row[i+4];
+      const COLORREF color=RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255);
+      if(row[i]==row[i+2]&&row[i+1]==row[i+3]){
+        HBRUSH disk=CreateSolidBrush(color);
+        HGDIOBJ oldBrush=SelectObject(dc,disk),oldPen=SelectObject(dc,GetStockObject(NULL_PEN));
+        const int radius=(thickness+1)/2;
+        Ellipse(dc,row[i]-radius,row[i+1]-radius,row[i]+radius,row[i+1]+radius);
+        SelectObject(dc,oldPen);SelectObject(dc,oldBrush);DeleteObject(disk);
+      }else{
+        HPEN stroke=CreatePen(PS_SOLID,thickness,color);
+        HGDIOBJ oldPen=SelectObject(dc,stroke);
+        MoveToEx(dc,row[i],row[i+1],nullptr);LineTo(dc,row[i+2],row[i+3]);
+        SelectObject(dc,oldPen);DeleteObject(stroke);
+      }
+    }
+  };
+  commands(4,split);
+  DrawSpriteCell(dc,5,row[2],row[0],row[1]);
+  commands(split,std::size(row));
+}
 inline void DrawDuo(HWND h,int stageWidth){
   if(duoTick<0)return;
   HDC target=GetDC(h),dc=CreateCompatibleDC(target);
@@ -680,8 +706,11 @@ inline void DrawDuo(HWND h,int stageWidth){
   RECT bounds{0,0,192,96};HBRUSH bg=CreateSolidBrush(RGB(255,0,255));
   FillRect(dc,&bounds,bg);DeleteObject(bg);
   if(kind==35){
-    const auto& row=zoroLostTrack[duoTick/3];
-    DrawSpriteCell(dc,5,row[1],row[0],0,row[2]==1);
+    if(zoroTree)DrawZoroTree(dc);
+    else {
+      const auto& row=zoroLostTrack[duoTick/3];
+      DrawSpriteCell(dc,5,row[1],row[0],0,row[2]==1);
+    }
   }else if(kind==34){
     DrawSpriteCell(dc,4,chopperSceneFrames[duoTick/3],48);
   }else if(StageLuffy()){
@@ -967,6 +996,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         if(ambientStageDelay>0)--ambientStageDelay;
         if(ambientStageDelay==0){
           if(kind!=33){
+            if(kind==35){zoroTree=zoroNextTree;zoroNextTree=!zoroNextTree;}
             if(kind==34){
               chopperSceneIndex=chopperNextScene;
               constexpr int count=static_cast<int>(std::size(chopperTransformBeats));
@@ -995,7 +1025,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         y=giant?int(work.top):std::clamp(duoHomeY,int(work.top),(std::max)(int(work.top),int(work.bottom)-size));
         SetWindowPos(h,HWND_TOPMOST,x,y,sw,sh,SWP_NOACTIVATE);
         if(giant)DrawChopperTransform(h,sw,sh);else DrawDuo(h,sw);
-        const auto limit=kind==35?std::size(zoroLostTrack)*3:giant?std::size(chopperTransformBeats[0])*3:kind==34?std::size(chopperSceneFrames)*3:
+        const auto limit=kind==35?(zoroTree?std::size(zoroTreeTrack):std::size(zoroLostTrack))*3:giant?std::size(chopperTransformBeats[0])*3:kind==34?std::size(chopperSceneFrames)*3:
           StageLuffy()?std::size(luffyStages[0])*3:stageMiku?std::size(mikuNoteTrack):std::size(lamuAtaruDuoTrack);
         if(++duoTick>=static_cast<int>(limit)){EndDuo(h);Draw(h);}
         return 0;

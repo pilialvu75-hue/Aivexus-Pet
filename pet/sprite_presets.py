@@ -6,8 +6,10 @@ import struct
 import zlib
 
 if __package__:
+    from .zoro_tree import zoro_tree_track
     from .chopper_transform import PALETTE as MONSTER_PALETTE, TRANSFORM_BEATS, transformation_frames
 else:
+    from zoro_tree import zoro_tree_track
     from chopper_transform import PALETTE as MONSTER_PALETTE, TRANSFORM_BEATS, transformation_frames
 
 # Order is a storage protocol: legacy avatar indices 0 through 29 are unchanged.
@@ -286,6 +288,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
     d += "const luffyStages = <List<List<int>>>[" + ",".join("["+",".join("["+ids(row)+"]" for row in stage)+"]" for stage in luffy_stages) + "];\n"
     d += "const chopperTransformBeats = <List<List<int>>>[" + ",".join("["+",".join("["+ids(row)+"]" for row in scene)+"]" for scene in TRANSFORM_BEATS) + "];\n"
     chopper_art = transformation_frames()
+    zoro_tree = zoro_tree_track()
+    d += "const zoroTreeTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in zoro_tree) + "];\n"
     d += "const zoroLostTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in ZORO_LOST_TRACK) + "];\n"
     d += "const chopperSceneFrames = <int>[" + ids(CHOPPER_SCENE) + "];\n"
     lamu_track = lamu_flight_track()
@@ -318,6 +322,9 @@ def generate_sprite_presets(root, out, kotlin_dir):
     k += "val lamuSparkBolts = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in LAMU_SPARKS) + ")\n}\n"
     k = k[:-2] + "val lamuAtaruDuoTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in duo) + ")\n}\n"
     k = k[:-2] + "val mikuNoteTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in note) + ")\n}\n"
+    z = banner + "package com.aivexus.aivexus_pet\ninternal object ZoroTreeData {\n"
+    z += "val track = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in zoro_tree) + ")\n}\n"
+    (kotlin_dir / "ZoroTreeData.kt").write_text(z, encoding="utf-8")
     (kotlin_dir / "SpritePresetData.kt").write_text(k, encoding="utf-8")
     w = banner + "#pragma once\nnamespace pet {\ninline const char* spritePresetFrames[][22] = {\n"
     w += ",\n".join("{"+frames(f)+"}" for _,f in sprites) + "\n};\n"
@@ -348,4 +355,6 @@ def generate_sprite_presets(root, out, kotlin_dir):
     w += "inline constexpr int lamuSparkBolts[][8] = {" + ",".join("{"+ids(row)+"}" for row in LAMU_SPARKS) + "};\n}\n"
     w = w[:-2] + "inline constexpr int lamuAtaruDuoTrack[][7] = {" + ",".join("{"+ids(row)+"}" for row in duo) + "};\n}\n"
     w = w[:-2] + "inline constexpr int mikuNoteTrack[][5] = {" + ",".join("{"+ids(row)+"}" for row in note) + "};\n}\n"
+    size = max(map(len,zoro_tree))+1
+    w = w[:-2] + f"inline constexpr int zoroTreeTrack[][{size}] = {{" + ",".join("{"+ids((*row,-1))+"}" for row in zoro_tree) + "};\n}\n"
     (out / "windows/runner/sprite_preset_data.h").write_text(w, encoding="utf-8")
