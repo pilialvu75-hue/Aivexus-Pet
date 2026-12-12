@@ -735,12 +735,12 @@ class PetOverlayService : Service() {
     }
     private var luffyScene = -1
     private var luffyBeat = 0
-    private var luffyDelay = 0
+    private var ambientStageDelay = 0
     private var luffyLastScene = -1
-    private fun resetLuffyDelay(first: Boolean=false) {
+    private fun resetAmbientStageDelay(first: Boolean=false) {
         val interval=if(first) 0 else 2
-        val limits=SpritePresetData.luffyAmbientTicks
-        luffyDelay=kotlin.random.Random.nextInt(limits[interval],limits[interval+1]+1)
+        val limits=SpritePresetData.ambientStageTicks
+        ambientStageDelay=kotlin.random.Random.nextInt(limits[interval],limits[interval+1]+1)
     }
     private val isSpritePreset get() = custom && kind in 30..33
     private fun drawSpritePreset(canvas: Canvas, paint: Paint) {
@@ -813,6 +813,30 @@ class PetOverlayService : Service() {
                     duoTick=stageLength-1
                     try { finishDuo(p) } catch (_: IllegalArgumentException) { stopSelf(); return }
                 }
+                // Only the free overlay schedules scenes. Leave pause, drag, jump and Lamù's flight alone.
+                if(isSpritePreset && luffyScene<0 && !jumping && !dropped && lamuFlight<0 && lamuSpark<0){
+                    if(ambientStageDelay>0)--ambientStageDelay
+                    if(ambientStageDelay==0){
+                        val width=screenArea().width()
+                        if(kind!=33 || p.x+size*2<=width || width<size*2){
+                            if(kind==33){
+                                val offset=kotlin.random.Random.nextInt(1,SpritePresetData.luffyScenes.size)
+                                luffyScene=if(luffyLastScene<0) kotlin.random.Random.nextInt(SpritePresetData.luffyScenes.size)
+                                    else (luffyLastScene+offset)%SpritePresetData.luffyScenes.size
+                                luffyLastScene=luffyScene
+                                luffyBeat=0
+                            }
+                            resetAmbientStageDelay()
+                            if(kind!=33 || stageLuffy){
+                                stageMiku=kind==32
+                                try { startDuo(p) } catch (_: IllegalArgumentException) { stopSelf(); return }
+                            }
+                            v.invalidate()
+                            handler.postDelayed(this,40)
+                            return
+                        }
+                    }
+                }
                 if(isLamu){
                     val area = screenArea()
                     floorY = (area.height()-size).coerceAtLeast(0)
@@ -836,26 +860,6 @@ class PetOverlayService : Service() {
                         lamuFlight=if(lamuFlight+1<SpritePresetData.lamuFlightTrack.size)lamuFlight+1 else -1
                         handler.postDelayed(this,40)
                         return
-                    }
-                }
-                if(custom && kind==33 && luffyScene<0 && !jumping && !dropped){
-                    if(luffyDelay>0)--luffyDelay
-                    if(luffyDelay==0){
-                        val width=screenArea().width()
-                        if(p.x+size*2<=width || width<size*2){
-                            val offset=kotlin.random.Random.nextInt(1,SpritePresetData.luffyScenes.size)
-                            luffyScene=if(luffyLastScene<0) kotlin.random.Random.nextInt(SpritePresetData.luffyScenes.size)
-                                else (luffyLastScene+offset)%SpritePresetData.luffyScenes.size
-                            luffyLastScene=luffyScene
-                            luffyBeat=0
-                            resetLuffyDelay()
-                            if(stageLuffy){
-                                try { startDuo(p) } catch (_: IllegalArgumentException) { stopSelf(); return }
-                            }
-                            v.invalidate()
-                            handler.postDelayed(this,40)
-                            return
-                        }
                     }
                 }
                 if(luffyScene>=0){
@@ -950,12 +954,10 @@ class PetOverlayService : Service() {
         kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,33)
         luffyScene=if(isSpritePreset && kind==33) (intent?.getIntExtra("luffyScene",-1) ?: -1).takeIf { it in SpritePresetData.luffyScenes.indices } ?: -1 else -1
         luffyBeat=0
-        if(custom && kind==33){
-            if(luffyScene>=0)luffyLastScene=luffyScene
-            resetLuffyDelay(first=luffyScene<0)
-        }else luffyLastScene=-1
+        if(luffyScene>=0)luffyLastScene=luffyScene else if(kind!=33)luffyLastScene=-1
         stageMiku=custom && kind==32 && intent?.getBooleanExtra("mikuScene",false)==true
         val initialDuo=stageLuffy || stageMiku || (custom && kind in 30..31 && intent?.getBooleanExtra("duoScene",false)==true)
+        if(isSpritePreset)resetAmbientStageDelay(first=!initialDuo && luffyScene<0)
         lamuFlight=-1;lamuSpark=-1;lamuDelay=kotlin.random.Random.nextInt(275,426)
         if(wasSpritePreset || isSpritePreset){
             clearSky();clearObstacle()

@@ -56,7 +56,7 @@ inline int x = 0, y = 0, dir = 1, ground = 0;
 inline double phase = 0;
 inline int spriteTicks = 0;
 inline int lamuFlight = -1, lamuDelay = 350, lamuReleaseHeight = 0, lamuSpark = -1;
-inline int luffyScene = -1, luffyBeat = 0, luffyDelay = 0, luffyLastScene = -1;
+inline int luffyScene = -1, luffyBeat = 0, ambientStageDelay = 0, luffyLastScene = -1;
 inline int64_t lastLuffyRequest = 0;
 inline int64_t lastDuoRequest = 0;
 inline int duoTick = -1, duoHomeX = 0, duoHomeY = 0;
@@ -412,16 +412,21 @@ inline void Talk(){
 inline bool StageLuffy(){
   return custom&&kind==33&&(luffyScene==0||luffyScene==2);
 }
-inline void ResetLuffyDelay(bool first=false){
+inline void ResetAmbientStageDelay(bool first=false){
   const int offset=first?0:2;
-  luffyDelay=std::uniform_int_distribution<int>(luffyAmbientTicks[offset],luffyAmbientTicks[offset+1])(rng);
+  ambientStageDelay=std::uniform_int_distribution<int>(ambientStageTicks[offset],ambientStageTicks[offset+1])(rng);
 }
 inline void StartLuffy(int scene){
   luffyScene=scene;luffyLastScene=scene;luffyBeat=0;duoTick=StageLuffy()?0:-1;
-  jumping=false;dropped=false;vy=0;restTicks=0;ResetLuffyDelay();
+  jumping=false;dropped=false;vy=0;restTicks=0;ResetAmbientStageDelay();
+}
+inline void StartLiveStage(bool miku){
+  duoTick=0;stageMiku=miku;
+  lamuFlight=-1;lamuSpark=-1;jumping=false;dropped=false;vy=0;restTicks=0;
+  ResetAmbientStageDelay();
 }
 inline void ReadAvatar(){
-  const bool wasLuffy=custom&&kind==33;
+  const int previousKind=custom?kind:-1;
   hasPortrait=false;
   wchar_t root[32768]{};
   const DWORD n=GetEnvironmentVariableW(L"LOCALAPPDATA",root,32768);
@@ -433,8 +438,11 @@ inline void ReadAvatar(){
   skin=rgb(a);hair=rgb(b);outfit=rgb(c);style=d;custom=true;
   int fw=16,es=9,hl=0;if(input>>fw>>es>>hl){faceWidth=std::clamp(fw,13,20);eyeSpacing=std::clamp(es,7,12);hairLength=std::clamp(hl,0,2);}else{faceWidth=16;eyeSpacing=9;hairLength=0;}
   int k=0;kind=(input>>k)?std::clamp(k,0,33):0;
+  if(kind!=previousKind&&kind>=30){
+    ResetAmbientStageDelay(true);
+    luffyLastScene=-1;duoTick=-1;
+  }
   if(kind==33){
-    if(!wasLuffy){luffyLastScene=-1;ResetLuffyDelay(true);}
     std::ifstream request(std::filesystem::path(root)/L"AIVEXUS Pet"/L"luffy-scene.txt");
     int64_t when=0; int scene=-1;
     const auto now=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
@@ -449,8 +457,7 @@ inline void ReadAvatar(){
     int64_t when=0;
     const auto now=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     if((request>>when)&&when>lastDuoRequest&&when<=now&&when>=now-5000){
-      lastDuoRequest=when;duoTick=0;paused=false;stageMiku=miku;
-      lamuFlight=-1;lamuSpark=-1;jumping=false;dropped=false;vy=0;restTicks=0;
+      lastDuoRequest=when;paused=false;StartLiveStage(miku);
     }
   }else if(!StageLuffy())duoTick=-1;
   if(kind==0){hasPortrait=true;for(auto& v:portrait){if(!(input>>v)||v>0xffffff){hasPortrait=false;break;}}}
@@ -907,13 +914,17 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen){ResetSheepCross();Silence();}wasFullscreen=full;if(full||paused){if(sheepJumpTarget){ResetWindowJump();jumping=true;dropped=true;vy=0;}if(!custom&&(routine==28||routine==34||routine==35)){if(skyOriginY>=0)y=skyOriginY;else y=ground;restTicks=0;skyOriginY=-1;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}ClearSky();return 0;}
       if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;const bool moving=!jumping&&(!restTicks||routine==11||routine==12||routine==15||sheepClimbTicks);sheepGait+=((moving?1.0:0.0)-sheepGait)*.22;double target=restTicks&&routine==10?9.0:restTicks&&(routine==3||routine==5||routine==6)?std::abs(std::sin(restTicks*.22))*12:0.0;sheepHeadDip+=(target-sheepHeadDip)*.28;}
       if(sheepJumpCooldown)--sheepJumpCooldown;
-      if(custom&&kind==33&&luffyScene<0&&!jumping&&!dropped){
-        if(luffyDelay>0)--luffyDelay;
-        if(luffyDelay==0&&(x+size*2<=work.right||work.right-work.left<size*2)){
-          const int scene=luffyLastScene<0?std::uniform_int_distribution<int>(0,2)(rng):
-            (luffyLastScene+std::uniform_int_distribution<int>(1,2)(rng))%3;
-          StartLuffy(scene);
-          if(!StageLuffy()){Draw(h);return 0;}
+      // Free overlay only. An in-progress stage, flight, pause or drag never starts another scene.
+      if(custom&&kind>=30&&kind<=33&&duoTick<0&&luffyScene<0&&!jumping&&!dropped&&lamuFlight<0&&lamuSpark<0){
+        if(ambientStageDelay>0)--ambientStageDelay;
+        if(ambientStageDelay==0){
+          if(kind!=33)StartLiveStage(kind==32);
+          else if(x+size*2<=work.right||work.right-work.left<size*2){
+            const int scene=luffyLastScene<0?std::uniform_int_distribution<int>(0,2)(rng):
+              (luffyLastScene+std::uniform_int_distribution<int>(1,2)(rng))%3;
+            StartLuffy(scene);
+            if(!StageLuffy()){Draw(h);return 0;}
+          }
         }
       }
       if(custom&&kind>=30&&kind<=33&&duoTick>=0){
