@@ -644,8 +644,8 @@ inline void DrawChopperTransform(HWND h,int stageWidth,int stageHeight){
   FillRect(target,&screenBox,bg);FillRect(dc,&smallBox,bg);DeleteObject(bg);
   if(row[0]==0){
     DrawSpriteCell(dc,4,0);
-    const int small=(std::min)({size,stageWidth,stageHeight});
-    StretchBlt(target,(stageWidth-small)/2,stageHeight-small,small,small,dc,0,0,96,96,SRCCOPY);
+    const int miniExtent=(std::min)({size,stageWidth,stageHeight});
+    StretchBlt(target,(stageWidth-miniExtent)/2,stageHeight-miniExtent,miniExtent,miniExtent,dc,0,0,96,96,SRCCOPY);
   }else{
     const char* data=chopperMonsterFrames[row[0]-1];
     HBRUSH ink[16]{};

@@ -7,7 +7,8 @@ on:
   workflow_dispatch:
 concurrency:
   group: pet-build-${{ github.ref }}
-  cancel-in-progress: false
+  # A newer PR commit supersedes older candidates, but never interrupt publication on main.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
