@@ -647,6 +647,16 @@ class PetOverlayService : Service() {
     private var hairLength=0
     private var kind=0
     private var spriteTick=0
+    private var lamuFlight = -1
+    private var lamuDelay = 350
+    private var lamuReleaseHeight = 0
+    private val isLamu get() = custom && kind == 30
+    private fun startLamuFlight(p: WindowManager.LayoutParams) {
+        lamuReleaseHeight = (floorY-p.y).coerceIn(0,floorY.coerceAtLeast(0))
+        lamuFlight = 0
+        lamuDelay = kotlin.random.Random.nextInt(350,651)
+        jumping=false;dropped=false;verticalSpeed=0f;restTicks=0
+    }
     private var luffyScene = -1
     private var luffyBeat = 0
     private val isSpritePreset get() = custom && kind in 30..33
@@ -654,7 +664,12 @@ class PetOverlayService : Service() {
         val slot=kind-30
         val mode=when { dragging || jumping -> 2; restTicks>0 && routine!=0 -> 3; restTicks>0 -> 0; else -> 1 }
         val sequence=SpritePresetData.moves[slot][mode]
-        val index=if(kind==33 && luffyScene>=0) SpritePresetData.luffyScenes[luffyScene][luffyBeat/3] else sequence[(spriteTick/3)%sequence.size]
+        val index=when {
+            isLamu && dragging -> 7
+            isLamu && lamuFlight>=0 -> SpritePresetData.lamuFlightTrack[lamuFlight][2]
+            kind==33 && luffyScene>=0 -> SpritePresetData.luffyScenes[luffyScene][luffyBeat/3]
+            else -> sequence[(spriteTick/3)%sequence.size]
+        }
         val data=SpritePresetData.frames[slot][index]
         val colors=SpritePresetData.colors[slot]
         val aa=paint.isAntiAlias
@@ -688,6 +703,24 @@ class PetOverlayService : Service() {
             if(!awake&&wasAwake){clearSky();if(!custom&&routine in intArrayOf(28,34,35)){restTicks=0;skyOriginY=-1};silence();clearObstacle();sheepThrowX=0f}
             wasAwake=awake
             if (awake && !paused && !dragging) {
+                if(isLamu){
+                    val area = screenArea()
+                    floorY = (area.height()-size).coerceAtLeast(0)
+                    if(lamuFlight<0 && !jumping && --lamuDelay<=0)startLamuFlight(p)
+                    if(lamuFlight>=0){
+                        val row=SpritePresetData.lamuFlightTrack[lamuFlight]
+                        val limit=(area.width()-size).coerceAtLeast(0)
+                        val cruise=(size*5/3).coerceAtMost(floorY)
+                        p.y=(floorY-(cruise*row[0]+lamuReleaseHeight*row[1])/1000).coerceIn(0,floorY)
+                        p.x=(p.x+direction*max(1,size/25)).coerceIn(0,limit)
+                        if(p.x==limit) direction=-1
+                        if(p.x==0) direction=1
+                        try { w.updateViewLayout(v,p); v.invalidate() } catch (_: IllegalArgumentException) { stopSelf(); return }
+                        lamuFlight=if(lamuFlight+1<SpritePresetData.lamuFlightTrack.size)lamuFlight+1 else -1
+                        handler.postDelayed(this,40)
+                        return
+                    }
+                }
                 if(luffyScene>=0){
                     if(++luffyBeat/3<SpritePresetData.luffyScenes[luffyScene].size){
                         v.invalidate()
@@ -779,6 +812,7 @@ class PetOverlayService : Service() {
         kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,33)
         luffyScene=if(isSpritePreset && kind==33) (intent?.getIntExtra("luffyScene",-1) ?: -1).takeIf { it in SpritePresetData.luffyScenes.indices } ?: -1 else -1
         luffyBeat=0
+        lamuFlight=-1;lamuDelay=kotlin.random.Random.nextInt(275,426)
         if(wasSpritePreset || isSpritePreset){
             clearSky();clearObstacle()
             jumping=false;dropped=false;verticalSpeed=0f;restTicks=0;walkTicks=0;routine=0;spriteTick=0
@@ -1093,15 +1127,15 @@ class PetOverlayService : Service() {
         val slop=ViewConfiguration.get(this).scaledTouchSlop
         v.setOnTouchListener { _,e ->
             when(e.actionMasked){
-                MotionEvent.ACTION_DOWN -> { luffyScene=-1;clearSky();skyOriginY=-1;hideBubble();clearObstacle();dragging=true;jumping=false;dropped=false;restTicks=0;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;sheepThrowX=0f;sheepDragX=0f;sheepDragY=0f;sheepDragTime=android.os.SystemClock.uptimeMillis();v.invalidate();true }
+                MotionEvent.ACTION_DOWN -> { lamuFlight=-1;luffyScene=-1;clearSky();skyOriginY=-1;hideBubble();clearObstacle();dragging=true;jumping=false;dropped=false;restTicks=0;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;sheepThrowX=0f;sheepDragX=0f;sheepDragY=0f;sheepDragTime=android.os.SystemClock.uptimeMillis();v.invalidate();true }
                 MotionEvent.ACTION_MOVE -> {
                     if(hypot(e.rawX-downX,e.rawY-downY)>slop)moved=true
                     p.x=(p.x+(e.rawX-lastX).toInt()).coerceIn(0,(screenArea().width()-size).coerceAtLeast(0))
                     p.y=(p.y+(e.rawY-lastY).toInt()).coerceIn(0,(screenArea().height()-size).coerceAtLeast(0))
-                    if(!custom){val now=android.os.SystemClock.uptimeMillis();val dt=(now-sheepDragTime).coerceIn(8L,120L).toFloat();sheepDragX=(e.rawX-lastX)*40f/dt;sheepDragY=(e.rawY-lastY)*40f/dt;sheepDragTime=now;v.invalidate()};lastX=e.rawX;lastY=e.rawY;window?.updateViewLayout(v,p);true
+                    if(!custom){val now=android.os.SystemClock.uptimeMillis();val dt=(now-sheepDragTime).coerceIn(8L,120L).toFloat();sheepDragX=(e.rawX-lastX)*40f/dt;sheepDragY=(e.rawY-lastY)*40f/dt;sheepDragTime=now;v.invalidate()};lastX=e.rawX;lastY=e.rawY;window?.updateViewLayout(v,p);if(isLamu)v.invalidate();true
                 }
-                MotionEvent.ACTION_UP -> {dragging=false;if(moved&&!paused){jumping=true;dropped=true;val recent=!custom&&android.os.SystemClock.uptimeMillis()-sheepDragTime<120;sheepThrowX=if(recent)sheepDragX.coerceIn(-size*.24f,size*.24f) else 0f;verticalSpeed=if(recent)sheepDragY.coerceIn(-size*.22f,size*.20f) else 0f};if(!moved&&!paused){if(isSpritePreset){spriteTick=0;if(kind==32){routine=23;restTicks=27}else{jumping=true;verticalSpeed=-size*.16f};playJumpEffect()}else if(!custom){jumping=true;verticalSpeed=-size*.16f;playJumpEffect()}else if(vocalAnimal()){routine=if(kind==3)20+kotlin.random.Random.nextInt(3) else 20;restTicks=if(kind==3)150 else 65}};true}
-                MotionEvent.ACTION_CANCEL -> {dragging=false;jumping=true;sheepThrowX=0f;verticalSpeed=0f;true}
+                MotionEvent.ACTION_UP -> {dragging=false;if(isLamu&&!paused&&(moved||p.y<floorY)){startLamuFlight(p);return@setOnTouchListener true};if(moved&&!paused){jumping=true;dropped=true;val recent=!custom&&android.os.SystemClock.uptimeMillis()-sheepDragTime<120;sheepThrowX=if(recent)sheepDragX.coerceIn(-size*.24f,size*.24f) else 0f;verticalSpeed=if(recent)sheepDragY.coerceIn(-size*.22f,size*.20f) else 0f};if(!moved&&!paused){if(isSpritePreset){spriteTick=0;if(kind==32){routine=23;restTicks=27}else{jumping=true;verticalSpeed=-size*.16f};playJumpEffect()}else if(!custom){jumping=true;verticalSpeed=-size*.16f;playJumpEffect()}else if(vocalAnimal()){routine=if(kind==3)20+kotlin.random.Random.nextInt(3) else 20;restTicks=if(kind==3)150 else 65}};true}
+                MotionEvent.ACTION_CANCEL -> {dragging=false;if(isLamu&&!paused){startLamuFlight(p);return@setOnTouchListener true};jumping=true;sheepThrowX=0f;verticalSpeed=0f;true}
                 else -> false
             }
         }

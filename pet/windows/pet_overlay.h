@@ -55,6 +55,7 @@ inline bool wasFullscreen=false;
 inline int x = 0, y = 0, dir = 1, ground = 0;
 inline double phase = 0;
 inline int spriteTicks = 0;
+inline int lamuFlight = -1, lamuDelay = 350, lamuReleaseHeight = 0;
 inline int luffyScene = -1, luffyBeat = 0;
 inline int64_t lastLuffyRequest = 0;
 inline bool dragging = false;
@@ -343,6 +344,12 @@ inline bool BeginWindowJump(const RECT& work){
   sheepJumpCooldown=180;sheepJumpMiss=(rng()%9==0);sheepEdgeHold=0;jumping=true;dropped=false;vy=-17;return true;
 }
 inline int footOffset(){return custom?90:87;}
+inline int LamuFloor(const RECT& work){return (std::max)(int(work.top),int(work.bottom)-size);}
+inline void StartLamuFlight(const RECT& work){
+  lamuReleaseHeight=std::clamp(LamuFloor(work)-y,0,LamuFloor(work)-int(work.top));
+  lamuFlight=0;lamuDelay=350+int(rng()%301);
+  jumping=false;dropped=false;vy=0;restTicks=0;
+}
 inline void ResetSheepCross(){sheepCrossTicks=0;sheepCrossWindow=nullptr;if(overlay)SetLayeredWindowAttributes(overlay,RGB(255,0,255),255,LWA_COLORKEY|LWA_ALPHA);}
 inline COLORREF skin{},hair{},outfit{};
 inline unsigned style=0;
@@ -556,7 +563,7 @@ inline void DrawSpritePreset(HDC dc) {
   const auto& sequence=spritePresetMoves[slot][mode];
   int length=0;
   while(length<10&&sequence[length]>=0)++length;
-  const int index=kind==33&&luffyScene>=0?luffyScenes[luffyScene][luffyBeat/3]:sequence[(spriteTicks/3)%length];
+  const int index=kind==30&&dragging?7:kind==30&&lamuFlight>=0?lamuFlightTrack[lamuFlight][2]:kind==33&&luffyScene>=0?luffyScenes[luffyScene][luffyBeat/3]:sequence[(spriteTicks/3)%length];
   const char* data=spritePresetFrames[slot][index];
   HBRUSH brushes[16]{};
   for(int i=1;i<16;++i)brushes[i]=CreateSolidBrush(spritePresetColors[slot][i]);
@@ -806,6 +813,21 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       ShowWindow(h,full?SW_HIDE:SW_SHOWNOACTIVATE);if(full&&!wasFullscreen){ResetSheepCross();Silence();}wasFullscreen=full;if(full||paused){if(sheepJumpTarget){ResetWindowJump();jumping=true;dropped=true;vy=0;}if(!custom&&(routine==28||routine==34||routine==35)){if(skyOriginY>=0)y=skyOriginY;else y=ground;restTicks=0;skyOriginY=-1;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);}ClearSky();return 0;}
       if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;const bool moving=!jumping&&(!restTicks||routine==11||routine==12||routine==15||sheepClimbTicks);sheepGait+=((moving?1.0:0.0)-sheepGait)*.22;double target=restTicks&&routine==10?9.0:restTicks&&(routine==3||routine==5||routine==6)?std::abs(std::sin(restTicks*.22))*12:0.0;sheepHeadDip+=(target-sheepHeadDip)*.28;}
       if(sheepJumpCooldown)--sheepJumpCooldown;
+      if(custom&&kind==30){
+        if(lamuFlight<0&&!jumping&&--lamuDelay<=0)StartLamuFlight(work);
+        if(lamuFlight>=0){
+          const auto& row=lamuFlightTrack[lamuFlight];
+          const int floor=LamuFloor(work),left=int(work.left),right=(std::max)(left,int(work.right)-size);
+          const int cruise=(std::min)(size*5/3,floor-int(work.top));
+          y=std::clamp(floor-(cruise*row[0]+lamuReleaseHeight*row[1])/1000,int(work.top),floor);
+          x=std::clamp(x+dir*(std::max)(1,size/25),left,right);
+          if(x==right)dir=-1;
+          if(x==left)dir=1;
+          SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);
+          if(++lamuFlight>=static_cast<int>(std::size(lamuFlightTrack)))lamuFlight=-1;
+          return 0;
+        }
+      }else{lamuFlight=-1;lamuDelay=350;}
       if(custom&&kind==33&&luffyScene>=0){
         if(++luffyBeat/3<static_cast<int>(std::size(luffyScenes[0]))){Draw(h);return 0;}
         luffyScene=-1;
@@ -884,9 +906,9 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(!custom)phase=std::fmod(phase+(jumping?.12:routine==11&&restTicks?.48:.3*sheepGait),6283.185);else if(!restTicks||routine%3==1||splash||routine>=11)phase+=.3;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);Draw(h);return 0;
     }
     case WM_SETCURSOR:if(LOWORD(lp)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_HAND));return TRUE;}break;
-    case WM_LBUTTONDOWN:luffyScene=-1;ResetWindowJump();ResetSheepCross();sheepDescending=false;sheepClimbTicks=0;sheepClimbWindow=nullptr;ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;sheepThrowX=0;sheepDragX=0;sheepDragY=0;sheepDragTime=GetTickCount64();SetCapture(h);Draw(h);return 0;
+    case WM_LBUTTONDOWN:lamuFlight=-1;luffyScene=-1;ResetWindowJump();ResetSheepCross();sheepDescending=false;sheepClimbTicks=0;sheepClimbWindow=nullptr;ClearProp();if(bubble){DestroyWindow(bubble);bubble=nullptr;}dragging=true;jumping=false;dropped=false;restTicks=0;vy=0;moved=false;GetCursorPos(&last);down=last;sheepThrowX=0;sheepDragX=0;sheepDragY=0;sheepDragTime=GetTickCount64();SetCapture(h);Draw(h);return 0;
     case WM_MOUSEMOVE:if(dragging){POINT p{};GetCursorPos(&p);if(std::abs(p.x-down.x)>4||std::abs(p.y-down.y)>4)moved=true;if(!custom){auto now=GetTickCount64();int dt=int((std::max)(8ULL,(std::min)(120ULL,now-sheepDragTime)));sheepDragX=(p.x-last.x)*40/dt;sheepDragY=(p.y-last.y)*40/dt;sheepDragTime=now;}x+=p.x-last.x;y+=p.y-last.y;last=p;SetWindowPos(h,HWND_TOPMOST,x,y,size,size,SWP_NOACTIVATE);if(!custom)Draw(h);}return 0;
-    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(custom&&kind>=30&&!moved){spriteTicks=0;if(kind==32){routine=23;restTicks=27;}else{jumping=true;dropped=false;vy=-17;}PlayPetEffect();}else if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(moved&&!custom&&GetTickCount64()-sheepDragTime<120){sheepThrowX=std::clamp(sheepDragX,-23,23);vy=std::clamp(sheepDragY,-21,19);}if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=kind==3?20+unsigned(rng()%3):20;restTicks=kind==3?150:65;}}return 0;
+    case WM_LBUTTONUP:dragging=false;ReleaseCapture();if(!paused){if(custom&&kind==30){RECT work{};SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);if(moved||y<LamuFloor(work)-8){StartLamuFlight(work);return 0;}}if(custom&&kind>=30&&!moved){spriteTicks=0;if(kind==32){routine=23;restTicks=27;}else{jumping=true;dropped=false;vy=-17;}PlayPetEffect();}else if(moved||!custom){jumping=true;dropped=moved;vy=moved?0:-17;if(moved&&!custom&&GetTickCount64()-sheepDragTime<120){sheepThrowX=std::clamp(sheepDragX,-23,23);vy=std::clamp(sheepDragY,-21,19);}if(!moved)PlayPetEffect();}else if(VocalAnimal()){routine=kind==3?20+unsigned(rng()%3):20;restTicks=kind==3?150:65;}}return 0;
     case WM_CAPTURECHANGED:dragging=false;return 0;
     case WM_PAINT:{PAINTSTRUCT ps{};BeginPaint(h,&ps);EndPaint(h,&ps);Draw(h);return 0;}
     case kTray:if(lp==WM_RBUTTONUP||lp==WM_LBUTTONUP){POINT p{};GetCursorPos(&p);HMENU menu=CreatePopupMenu();AppendMenuW(menu,MF_STRING,1,paused?L"Resume":L"Pause");AppendMenuW(menu,MF_STRING,2,L"Stop");AppendMenuW(menu,MF_STRING,3,L"Talk");if(!custom){HMENU scenes=CreatePopupMenu();auto lang=PRIMARYLANGID(GetUserDefaultUILanguage());AppendMenuW(scenes,MF_STRING,100,lang==LANG_ITALIAN?L"Riposo":lang==LANG_FRENCH?L"Repos":lang==LANG_SPANISH?L"Descanso":L"Rest");

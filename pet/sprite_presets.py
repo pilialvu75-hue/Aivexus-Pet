@@ -1,6 +1,7 @@
 """Generate native render tables from the same transparent PNGs as the gallery."""
 import hashlib
 import json
+import math
 import struct
 import zlib
 
@@ -18,6 +19,26 @@ LUFFY_SCENES = (
     (0, 0, 4, 15, 18, 18, 19, 9, 9, 9, 10, 10, 20, 0, 0),
     (0, 0, 6, 8, 11, 11, 11, 21, 21, 11, 11, 21, 1, 1, 0),
 )
+
+
+def lamu_flight_track():
+    """Columns: altitude and release-altitude weight in permille, sprite frame."""
+    def ease(t):
+        return t*t*(3-2*t)
+    flight = (6, 7, 8, 9, 20, 17)
+    track = []
+    for t in range(113):
+        if t < 18:
+            a = ease(t/18)
+            row = (round(1000*a), round(1000*(1-a)), (4,5,6,7)[t//5])
+        elif t < 90:
+            a = 1 - .09*math.sin(math.pi*(t-18)/72)**2*math.sin(math.pi*(t-18)/24)**2
+            row = (round(1000*a), 0, flight[((t-18)//3)%len(flight)])
+        else:
+            a = 1-ease((t-90)/22)
+            row = (round(1000*a), 0, (10,12,11,13)[min(3,(t-90)//6)])
+        track.append(row)
+    return track
 
 
 def decode_rgba(path):
@@ -118,6 +139,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
         nested(("["+ids(s)+"]" for s in v), lambda x:"["+x+"]") for v in moves
     ) + "];\n"
     d += "const luffySceneFrames = <List<int>>[" + ",".join("["+ids(s)+"]" for s in LUFFY_SCENES) + "];\n"
+    lamu_track = lamu_flight_track()
+    d += "const lamuFlightTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in lamu_track) + "];\n"
     (out / "lib/sprite_preset_data.dart").write_text(d, encoding="utf-8")
     k = banner + "package com.aivexus.aivexus_pet\nimport android.graphics.Color\ninternal object SpritePresetData {\n"
     k += "val frames = arrayOf(\n" + ",\n".join(f"arrayOf({frames(f)})" for _,f in sprites) + "\n)\n"
@@ -128,6 +151,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
         nested(("intArrayOf("+ids(s)+")" for s in v), lambda x:"arrayOf("+x+")") for v in moves
     ) + ")\n}\n"
     k = k[:-2] + "val luffyScenes = arrayOf(" + ",".join("intArrayOf("+ids(s)+")" for s in LUFFY_SCENES) + ")\n}\n"
+    k = k[:-2] + "val lamuFlightTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in lamu_track) + ")\n}\n"
     (kotlin_dir / "SpritePresetData.kt").write_text(k, encoding="utf-8")
     w = banner + "#pragma once\nnamespace pet {\ninline const char* spritePresetFrames[][22] = {\n"
     w += ",\n".join("{"+frames(f)+"}" for _,f in sprites) + "\n};\n"
@@ -142,4 +166,5 @@ def generate_sprite_presets(root, out, kotlin_dir):
     w = w[:-2] + f"inline constexpr int luffyScenes[][{len(LUFFY_SCENES[0])}] = {{" + ",".join(
         "{"+ids(s)+"}" for s in LUFFY_SCENES
     ) + "};\n}\n"
+    w = w[:-2] + "inline constexpr int lamuFlightTrack[][3] = {" + ",".join("{"+ids(row)+"}" for row in lamu_track) + "};\n}\n"
     (out / "windows/runner/sprite_preset_data.h").write_text(w, encoding="utf-8")
