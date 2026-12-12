@@ -51,6 +51,9 @@ class MainActivity : FlutterActivity() {
                                 petIntent.putExtra("outfit",call.argument<Int>("outfit") ?: skin)
                                 petIntent.putExtra("style",call.argument<String>("style") ?: "chibi")
                                 for (key in listOf("faceWidth","eyeSpacing","hairLength","kind")) call.argument<Int>(key)?.let { petIntent.putExtra(key,it) }
+                                if (call.argument<Int>("kind")==33) {
+                                    call.argument<Int>("luffyScene")?.takeIf { it in SpritePresetData.luffyScenes.indices }?.let { petIntent.putExtra("luffyScene",it) }
+                                }
                                 call.argument<IntArray>("portrait")?.takeIf { it.size==144 && it.all { c -> c in 0..0xffffff } }?.let { petIntent.putExtra("portrait",it) }
                             }
                             startForegroundService(petIntent)

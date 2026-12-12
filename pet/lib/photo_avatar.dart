@@ -6,7 +6,7 @@ import 'pet_motion.dart';
 import 'wolf_master.dart';
 import 'sprite_preset_painter.dart';
 
-enum AvatarKind { human, fox, scientist, wolf, cat, dog, spider, butterfly, snail, ants, crocodile, cockroach, dragon, chameleon, penguin, squirrel, hamster, elfWoman, elfMan, fantasyWoman, fantasyMan, fantasyDog, fantasyCat, fantasyRabbit, animeGirl, animeWarrior, animeRival, animeIdol, animeDetective, animeSwordsman, lamu, ataru, miku }
+enum AvatarKind { human, fox, scientist, wolf, cat, dog, spider, butterfly, snail, ants, crocodile, cockroach, dragon, chameleon, penguin, squirrel, hamster, elfWoman, elfMan, fantasyWoman, fantasyMan, fantasyDog, fantasyCat, fantasyRabbit, animeGirl, animeWarrior, animeRival, animeIdol, animeDetective, animeSwordsman, lamu, ataru, miku, luffy }
 
 enum AvatarStyle { chibi, cartoon, amigurumi }
 
@@ -94,7 +94,8 @@ class PhotoAvatar {
 }
 
 class AvatarPainter extends CustomPainter {
-  AvatarPainter(this.avatar,this.style,this.phase,this.action,{this.speaking=false});
+  AvatarPainter(this.avatar,this.style,this.phase,this.action,{this.speaking=false,this.spriteFrame});
+  final int? spriteFrame;
   final bool speaking;
   final PhotoAvatar avatar;
   final AvatarStyle style;
@@ -113,7 +114,7 @@ class AvatarPainter extends CustomPainter {
       canvas.restore();
     }
     if (avatar.isSpritePreset) {
-      drawSpritePreset(canvas, avatar.kind.index - AvatarKind.lamu.index, action, phase);
+      drawSpritePreset(canvas, avatar.kind.index - AvatarKind.lamu.index, action, phase, frameOverride:spriteFrame);
       canvas.restore();
       return;
     }
@@ -199,7 +200,7 @@ class AvatarPainter extends CustomPainter {
     canvas.restore();
   }
   @override
-  bool shouldRepaint(covariant AvatarPainter oldDelegate)=>oldDelegate.phase!=phase||oldDelegate.avatar!=avatar||oldDelegate.style!=style||oldDelegate.action!=action||oldDelegate.speaking!=speaking;
+  bool shouldRepaint(covariant AvatarPainter oldDelegate)=>oldDelegate.phase!=phase||oldDelegate.avatar!=avatar||oldDelegate.style!=style||oldDelegate.action!=action||oldDelegate.speaking!=speaking||oldDelegate.spriteFrame!=spriteFrame;
 }
 
 // Shared geometry catalog; indices stable across native renderers.

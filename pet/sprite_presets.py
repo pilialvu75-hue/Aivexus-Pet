@@ -10,7 +10,14 @@ PRESETS = {
     "lamu": ((0, 0, 1, 2, 2, 3, 3), (6, 7, 8, 9, 20, 17), (4, 5, 6, 7, 8, 9), (15, 16, 21, 15)),
     "ataru": ((0, 0, 1, 2, 2, 3, 3), (18, 19, 20, 21), (4, 5, 6, 7, 8, 9, 10, 11), (14, 15, 16, 14)),
     "miku": ((7, 7, 7, 19, 7, 7, 21), (0, 9, 2, 11), (12, 12, 17, 7), (3, 12, 13, 14, 15, 15, 17, 18, 7)),
+    "luffy": ((0, 0, 1, 0, 1, 1), (2, 12, 3, 13), (4, 5, 14, 15, 4), (6, 8, 11, 0)),
 }
+# One authored frame per beat (120ms); repeat to hold a pose.
+LUFFY_SCENES = (
+    (0, 0, 1, 1, 6, 6, 16, 7, 7, 17, 8, 8, 1, 0, 0),
+    (0, 0, 4, 15, 18, 18, 19, 9, 9, 9, 10, 10, 20, 0, 0),
+    (0, 0, 6, 8, 11, 11, 11, 21, 21, 11, 11, 21, 1, 1, 0),
+)
 
 
 def decode_rgba(path):
@@ -110,6 +117,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     d += "const spritePresetMoves = <List<List<int>>>[" + ",".join(
         nested(("["+ids(s)+"]" for s in v), lambda x:"["+x+"]") for v in moves
     ) + "];\n"
+    d += "const luffySceneFrames = <List<int>>[" + ",".join("["+ids(s)+"]" for s in LUFFY_SCENES) + "];\n"
     (out / "lib/sprite_preset_data.dart").write_text(d, encoding="utf-8")
     k = banner + "package com.aivexus.aivexus_pet\nimport android.graphics.Color\ninternal object SpritePresetData {\n"
     k += "val frames = arrayOf(\n" + ",\n".join(f"arrayOf({frames(f)})" for _,f in sprites) + "\n)\n"
@@ -119,6 +127,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     k += "val moves = arrayOf(" + ",".join(
         nested(("intArrayOf("+ids(s)+")" for s in v), lambda x:"arrayOf("+x+")") for v in moves
     ) + ")\n}\n"
+    k = k[:-2] + "val luffyScenes = arrayOf(" + ",".join("intArrayOf("+ids(s)+")" for s in LUFFY_SCENES) + ")\n}\n"
     (kotlin_dir / "SpritePresetData.kt").write_text(k, encoding="utf-8")
     w = banner + "#pragma once\nnamespace pet {\ninline const char* spritePresetFrames[][22] = {\n"
     w += ",\n".join("{"+frames(f)+"}" for _,f in sprites) + "\n};\n"
@@ -128,5 +137,9 @@ def generate_sprite_presets(root, out, kotlin_dir):
     # Pad the native timeline rows with -1; runtime trims at the first sentinel.
     w += "inline constexpr int spritePresetMoves[][4][10] = {" + ",".join(
         nested(("{"+ids((*s,*([-1]*(10-len(s)))))+"}" for s in v), lambda x:"{"+x+"}") for v in moves
+    ) + "};\n}\n"
+    assert len({len(s) for s in LUFFY_SCENES}) == 1
+    w = w[:-2] + f"inline constexpr int luffyScenes[][{len(LUFFY_SCENES[0])}] = {{" + ",".join(
+        "{"+ids(s)+"}" for s in LUFFY_SCENES
     ) + "};\n}\n"
     (out / "windows/runner/sprite_preset_data.h").write_text(w, encoding="utf-8")

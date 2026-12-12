@@ -1,0 +1,95 @@
+{
+  "character": "luffy",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columnCount": 8,
+  "frameCount": 22,
+  "facing": "right",
+  "encoding": "4bpp high nibble first / row-major",
+  "transparentIndex": 0,
+  "drawnPoseCount": 12,
+  "palette": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      248,
+      222,
+      186
+    ],
+    [
+      247,
+      199,
+      136
+    ],
+    [
+      243,
+      181,
+      102
+    ],
+    [
+      208,
+      171,
+      124
+    ],
+    [
+      206,
+      146,
+      83
+    ],
+    [
+      192,
+      122,
+      57
+    ],
+    [
+      153,
+      123,
+      88
+    ],
+    [
+      132,
+      96,
+      60
+    ],
+    [
+      118,
+      73,
+      41
+    ],
+    [
+      151,
+      30,
+      29
+    ],
+    [
+      74,
+      63,
+      61
+    ],
+    [
+      63,
+      34,
+      21
+    ],
+    [
+      36,
+      41,
+      65
+    ],
+    [
+      28,
+      24,
+      20
+    ],
+    [
+      14,
+      10,
+      9
+    ]
+  ],
+  "rawSha256": "1e936ba12d8184566c9b06d3b49fea7bb15af622e9d8c7ee6cd2ddca35612f6c",
+  "source": "Original fan-art sprite sheet generated for this app; not extracted from the show or a game."
+}

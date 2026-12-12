@@ -15,8 +15,8 @@ int spritePresetFrame(int slot, PetAction action, double elapsedMs) {
   return sequence[step % sequence.length];
 }
 
-void drawSpritePreset(Canvas canvas, int slot, PetAction action, double elapsedMs) {
-  final frame = spritePresetFrames[slot][spritePresetFrame(slot, action, elapsedMs)];
+void drawSpritePreset(Canvas canvas, int slot, PetAction action, double elapsedMs, {int? frameOverride}) {
+  final frame = spritePresetFrames[slot][frameOverride ?? spritePresetFrame(slot, action, elapsedMs)];
   final palette = spritePresetColors[slot];
   const pixel = 96 / 64;
   final paint = Paint()..isAntiAlias = false;

@@ -20,6 +20,7 @@ import 'avatar_editor.dart';
 import 'portrait_crop.dart';
 import 'pet_export.dart';
 import 'pet_presets.dart';
+import 'sprite_preset_data.dart';
 import 'pet_roles.dart';
 import 'pet_activities.dart';
 import 'pet_sound_settings.dart';
@@ -200,7 +201,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   Future<void> choosePreset() async {
     final selected=await Navigator.of(context).push<PhotoAvatar>(MaterialPageRoute(
       builder:(_)=>PresetPicker(style:style)));
-    if(selected!=null&&mounted){setState(()=>photo=selected);await saveAvatar();}
+    if(selected!=null&&mounted){setState((){photo=selected;_luffyScene=null;});await saveAvatar();}
   }
   Future<void> editAvatar() async {
     final current=photo;
@@ -242,6 +243,46 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     }finally{if(mounted)setState(()=>exporting=false);}
   }
   double width = 0, phase = 0;
+  int? _luffyScene;
+  int _luffyElapsed = 0;
+  static const _luffyLabels = [
+    ['Il braccio di gomma','Le bras élastique','Gum-Gum reach','El brazo elástico'],
+    ['Il cappello al vento','Le chapeau au vent','Hat in the wind','El sombrero al viento'],
+    ['Il bottino del pirata','Le butin du pirate','Pirate’s prize','El botín pirata'],
+  ];
+
+  int? get _luffyFrame {
+    if (photo?.kind != AvatarKind.luffy || _luffyScene == null) return null;
+    return luffySceneFrames[_luffyScene!][_luffyElapsed ~/ 120];
+  }
+
+  Future<void> _chooseLuffyScene() async {
+    final scene = await showDialog<int>(context:context,builder:(ctx)=>SimpleDialog(
+      title:Text(exportLabel(['Teatrini di Luffy','Scènes de Luffy','Luffy scenes','Escenas de Luffy'])),
+      children:[for(var i=0;i<_luffyLabels.length;i++)
+        SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,i),child:Text(exportLabel(_luffyLabels[i])))],
+    ));
+    if(scene==null||!mounted||photo?.kind!=AvatarKind.luffy)return;
+    setState((){_luffyScene=scene;_luffyElapsed=0;motion.paused=false;toss=0;});
+    if(Platform.isAndroid) {
+      await overlay('start', luffyScene:scene);
+    } else if(Platform.isWindows) {
+      try {
+        await syncWindowsAvatar();
+        final root=Platform.environment['LOCALAPPDATA'];
+        if(root!=null){
+          final dir=Directory('$root\\AIVEXUS Pet');
+          final f=File('${dir.path}\\luffy-scene.txt');
+          final tmp=File('${f.path}.tmp');
+          await tmp.writeAsString('${DateTime.now().millisecondsSinceEpoch} $scene',flush:true);
+          await tmp.rename(f.path);
+        }
+      } on FileSystemException {
+        record(DiagnosticComponent.storage,DiagnosticEvent.failed);
+      }
+    }
+  }
+
   int? previewSheepScene;
   double previewSceneElapsed=0;
   bool previewSheepMarathon=false;
@@ -264,6 +305,14 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
       setState(() {
         if(photo==null&&previewSheepScene!=null){previewSceneElapsed+=40;if(previewSheepScene==28&&previewSceneElapsed==5840&&sound)unawaited(playPreviewEffect(howl:true));if(previewSceneElapsed>=SheepPainter.sceneDuration(previewSheepScene!)){final next=previewSheepMarathon?nextSheepScene(previewSheepScene!):null;previewSheepScene=next;previewSceneElapsed=0;if(next!=null){lastPreviewSheepScene=next;}else{previewSheepMarathon=false;}}phase=now;return;}
         previewSheepScene=null;previewSheepMarathon=false;
+        if (_luffyScene != null) {
+          if (photo?.kind != AvatarKind.luffy) { _luffyScene = null; }
+          else {
+            _luffyElapsed += 40;
+            if (_luffyElapsed < luffySceneFrames[_luffyScene!].length * 120) return;
+            _luffyScene = null;
+          }
+        }
         motion.tick(.04, width);
         motion.x = (motion.x + toss).clamp(0.0,width).toDouble();
         toss *= .82;
@@ -274,9 +323,9 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   }
   @override
   void dispose() {WidgetsBinding.instance.removeObserver(this);timer?.cancel(); final player=previewAudio;if(player!=null)unawaited(player.dispose()); updater?.manager.state.removeListener(updateChanged); updater?.dispose(); super.dispose();}
-  Future<void> overlay(String method) async {
+  Future<void> overlay(String method, {int? luffyScene}) async {
     try {
-      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? <String,Object>{'style':style.name} : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name,'faceWidth':photo!.faceWidth,'eyeSpacing':photo!.eyeSpacing,'hairLength':photo!.hairLength,'kind':photo!.kind.index,'portrait':Int32List.fromList(photo!.portrait)});
+      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? <String,Object>{'style':style.name} : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name,'faceWidth':photo!.faceWidth,'eyeSpacing':photo!.eyeSpacing,'hairLength':photo!.hairLength,'kind':photo!.kind.index,if(luffyScene!=null)'luffyScene':luffyScene,'portrait':Int32List.fromList(photo!.portrait)});
       if (!mounted) return;
       if (ok == false) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(exportLabel(['Autorizza la visualizzazione sopra le app, torna qui e premi Mostra sullo schermo.','Autorisez la superposition, revenez et appuyez sur Afficher.','Allow display over other apps, return and press Show on screen.','Autoriza la superposición, vuelve y pulsa Mostrar en pantalla.']))));
     } on PlatformException catch (e) {
@@ -300,13 +349,13 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         return Stack(clipBehavior: Clip.hardEdge, children: [
           if(pair)Positioned(left:width>=gap?(pairX+(partnerRight?gap:-gap)).clamp(0.0,width).toDouble():pairX,bottom:width>=gap?py:py+96,child:IgnorePointer(child:Transform.flip(flipX:chase?!partnerRight:partnerRight,child:CustomPaint(size:const Size(96,96),painter:PairPreviewPainter(black:previewSheepScene==33,chase:chase,elapsed:previewSceneElapsed))))),
           Positioned(left: pair?pairX:px, bottom: py,
-            child: GestureDetector(onTap: () { if(sound&&photo==null) unawaited(playPreviewEffect()); setState((){previewSheepScene=null;previewSheepMarathon=false;if(photo?.kind==AvatarKind.miku){motion.action=PetAction.stumble;motion.remaining=1.08;}else{motion.jump();}}); },
-              onPanStart: (_) { previewSheepScene=null;previewSheepMarathon=false;dragging=true; toss=0; drag.reset(Offset(motion.x,motion.y),now); },
+            child: GestureDetector(onTap: () { if(sound&&photo==null) unawaited(playPreviewEffect()); setState((){previewSheepScene=null;previewSheepMarathon=false;_luffyScene=null;if(photo?.kind==AvatarKind.miku){motion.action=PetAction.stumble;motion.remaining=1.08;}else{motion.jump();}}); },
+              onPanStart: (_) { previewSheepScene=null;previewSheepMarathon=false;_luffyScene=null;dragging=true; toss=0; drag.reset(Offset(motion.x,motion.y),now); },
               onPanUpdate: (d) => setState(() {motion.x = (motion.x+d.delta.dx).clamp(0.0,width).toDouble(); track.reset(Offset(motion.x,motion.y),now); drag.add(Offset(motion.x,motion.y),now);}),
               onPanEnd: (_) { toss=drag.tossForce(now).dx.clamp(-18.0,18.0).toDouble(); dragging=false; },
               onPanCancel: () { dragging=false; toss=0; },
               child: Transform.flip(flipX: pair?(chase?partnerRight:!partnerRight):motion.direction < 0,
-                child: photo == null ? CustomPaint(size: const Size(96,96), painter: SheepPainter(phase, motion.action,style:style,scene:previewSheepScene,elapsed:previewSceneElapsed)) : CustomPaint(size:const Size(96,96),painter:AvatarPainter(photo!,style,phase,motion.action)))),
+                child: photo == null ? CustomPaint(size: const Size(96,96), painter: SheepPainter(phase, motion.action,style:style,scene:previewSheepScene,elapsed:previewSceneElapsed)) : CustomPaint(size:const Size(96,96),painter:AvatarPainter(photo!,style,phase,motion.action,spriteFrame:_luffyFrame)))),
           ),
         ]);
       })),
@@ -321,6 +370,9 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         IconButton(tooltip:'Restore sheep',onPressed:avatarReady?(){setState(()=>photo=null);unawaited(saveAvatar());}:null,icon:const Icon(Icons.pets)),
         IconButton(tooltip:effectsLabel(Localizations.localeOf(context).languageCode),onPressed:avatarReady?toggleEffects:null,icon:Icon(sound?Icons.volume_up:Icons.volume_off)),
       ]),
+      if(photo?.kind==AvatarKind.luffy) TextButton.icon(
+        onPressed:_chooseLuffyScene,icon:const Icon(Icons.theater_comedy),
+        label:Text(exportLabel(['Teatrini di Luffy','Scènes de Luffy','Luffy scenes','Escenas de Luffy']))),
       if (photo==null) TextButton.icon(onPressed:avatarReady?chooseSheepScene:null,icon:const Icon(Icons.theater_comedy),label:Text(exportLabel(['Prova teatrino','Tester une scène','Test scene','Probar escena']))),
       if(photo==null) Wrap(alignment:WrapAlignment.center,children:[TextButton.icon(onPressed:avatarReady?()=>setState((){if(previewSheepMarathon){previewSheepMarathon=false;previewSheepScene=null;}else{previewSheepMarathon=true;previewSheepScene=sheepScenes.keys.first;lastPreviewSheepScene=previewSheepScene;previewSceneElapsed=0;motion.paused=false;}}):null,icon:Icon(previewSheepMarathon?Icons.stop:Icons.playlist_play),label:Text(previewSheepMarathon?exportLabel(['Ferma sequenza','Arrêter la séquence','Stop sequence','Detener secuencia']):exportLabel(['Prova tutti','Tout essayer','Play all','Probar todos']))),if(lastPreviewSheepScene!=null) TextButton.icon(onPressed:()=>setState((){previewSheepMarathon=false;previewSheepScene=lastPreviewSheepScene;previewSceneElapsed=0;motion.paused=false;}),icon:const Icon(Icons.replay),label:Text(exportLabel(['Ripeti','Rejouer','Replay','Repetir']))) ]),
       if(Platform.isAndroid&&photo==null&&lastPreviewSheepScene!=null) TextButton(onPressed:() async {final id=previewSheepScene??lastPreviewSheepScene;if(id==null)return;try{final ok=await const MethodChannel('aivexus/pet').invokeMethod<bool>('startSheepScene',{'scene':id,'style':style.name});if(!context.mounted)return;if(ok!=true)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(exportLabel(['Autorizza la sovrapposizione e riprova','Autorisez la superposition et réessayez','Allow overlay and retry','Autoriza la superposición y reintenta']))));}on PlatformException catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.message??e.code)));}},child:Text(exportLabel(['Riproduci sullo schermo','Jouer à l’écran','Play on screen','Reproducir en pantalla']))),

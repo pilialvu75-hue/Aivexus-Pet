@@ -647,12 +647,15 @@ class PetOverlayService : Service() {
     private var hairLength=0
     private var kind=0
     private var spriteTick=0
-    private val isSpritePreset get() = custom && kind in 30..32
+    private var luffyScene = -1
+    private var luffyBeat = 0
+    private val isSpritePreset get() = custom && kind in 30..33
     private fun drawSpritePreset(canvas: Canvas, paint: Paint) {
         val slot=kind-30
         val mode=when { dragging || jumping -> 2; restTicks>0 && routine!=0 -> 3; restTicks>0 -> 0; else -> 1 }
         val sequence=SpritePresetData.moves[slot][mode]
-        val data=SpritePresetData.frames[slot][sequence[(spriteTick/3)%sequence.size]]
+        val index=if(kind==33 && luffyScene>=0) SpritePresetData.luffyScenes[luffyScene][luffyBeat/3] else sequence[(spriteTick/3)%sequence.size]
+        val data=SpritePresetData.frames[slot][index]
         val colors=SpritePresetData.colors[slot]
         val aa=paint.isAntiAlias
         paint.isAntiAlias=false
@@ -685,6 +688,14 @@ class PetOverlayService : Service() {
             if(!awake&&wasAwake){clearSky();if(!custom&&routine in intArrayOf(28,34,35)){restTicks=0;skyOriginY=-1};silence();clearObstacle();sheepThrowX=0f}
             wasAwake=awake
             if (awake && !paused && !dragging) {
+                if(luffyScene>=0){
+                    if(++luffyBeat/3<SpritePresetData.luffyScenes[luffyScene].size){
+                        v.invalidate()
+                        handler.postDelayed(this,40)
+                        return
+                    }
+                    luffyScene=-1
+                }
                 if(isSpritePreset)spriteTick=(spriteTick+1)%7560
                 if(!custom)sheepFrame=(sheepFrame+1)%10000
                 val area=screenArea()
@@ -765,7 +776,9 @@ class PetOverlayService : Service() {
         faceWidth=(intent?.getIntExtra("faceWidth",16) ?: 16).coerceIn(13,20)
         eyeSpacing=(intent?.getIntExtra("eyeSpacing",9) ?: 9).coerceIn(7,12)
         hairLength=(intent?.getIntExtra("hairLength",0) ?: 0).coerceIn(0,2)
-        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,32)
+        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,33)
+        luffyScene=if(isSpritePreset && kind==33) (intent?.getIntExtra("luffyScene",-1) ?: -1).takeIf { it in SpritePresetData.luffyScenes.indices } ?: -1 else -1
+        luffyBeat=0
         if(wasSpritePreset || isSpritePreset){
             clearSky();clearObstacle()
             jumping=false;dropped=false;verticalSpeed=0f;restTicks=0;walkTicks=0;routine=0;spriteTick=0
@@ -1080,7 +1093,7 @@ class PetOverlayService : Service() {
         val slop=ViewConfiguration.get(this).scaledTouchSlop
         v.setOnTouchListener { _,e ->
             when(e.actionMasked){
-                MotionEvent.ACTION_DOWN -> { clearSky();skyOriginY=-1;hideBubble();clearObstacle();dragging=true;jumping=false;dropped=false;restTicks=0;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;sheepThrowX=0f;sheepDragX=0f;sheepDragY=0f;sheepDragTime=android.os.SystemClock.uptimeMillis();v.invalidate();true }
+                MotionEvent.ACTION_DOWN -> { luffyScene=-1;clearSky();skyOriginY=-1;hideBubble();clearObstacle();dragging=true;jumping=false;dropped=false;restTicks=0;verticalSpeed=0f;lastX=e.rawX;lastY=e.rawY;downX=lastX;downY=lastY;moved=false;sheepThrowX=0f;sheepDragX=0f;sheepDragY=0f;sheepDragTime=android.os.SystemClock.uptimeMillis();v.invalidate();true }
                 MotionEvent.ACTION_MOVE -> {
                     if(hypot(e.rawX-downX,e.rawY-downY)>slop)moved=true
                     p.x=(p.x+(e.rawX-lastX).toInt()).coerceIn(0,(screenArea().width()-size).coerceAtLeast(0))
