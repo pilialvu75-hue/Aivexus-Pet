@@ -651,7 +651,7 @@ class PetOverlayService : Service() {
     private var duoTick = -1
     private val stageLuffy get() = custom && kind==33 &&
         luffyScene in SpritePresetData.luffyStages.indices && SpritePresetData.luffyStages[luffyScene].isNotEmpty()
-    private val stageLength get() = if(stageLuffy) SpritePresetData.luffyStages[luffyScene].size*3 else if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
+    private val stageLength get() = if(kind==34) SpritePresetData.chopperSceneFrames.size*3 else if(stageLuffy) SpritePresetData.luffyStages[luffyScene].size*3 else if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
     private var duoHomeX = 0
     private var duoHomeY = 0
     private fun startDuo(p: WindowManager.LayoutParams) {
@@ -674,6 +674,12 @@ class PetOverlayService : Service() {
         pet?.let { window?.updateViewLayout(it,p) }
     }
     private fun drawDuo(canvas: Canvas, paint: Paint) {
+        if(kind==34){
+            canvas.save();canvas.translate(48f,0f)
+            drawSpriteCell(canvas,paint,4,SpritePresetData.chopperSceneFrames[duoTick/3])
+            canvas.restore()
+            return
+        }
         if(stageLuffy){
             val row=SpritePresetData.luffyStages[luffyScene][duoTick/3]
             val aa=paint.isAntiAlias
@@ -742,7 +748,7 @@ class PetOverlayService : Service() {
         val limits=SpritePresetData.ambientStageTicks
         ambientStageDelay=kotlin.random.Random.nextInt(limits[interval],limits[interval+1]+1)
     }
-    private val isSpritePreset get() = custom && kind in 30..33
+    private val isSpritePreset get() = custom && kind in 30..34
     private fun drawSpritePreset(canvas: Canvas, paint: Paint) {
         val slot=kind-30
         val mode=when { dragging || jumping -> 2; restTicks>0 && routine!=0 -> 3; restTicks>0 -> 0; else -> 1 }
@@ -951,7 +957,7 @@ class PetOverlayService : Service() {
         faceWidth=(intent?.getIntExtra("faceWidth",16) ?: 16).coerceIn(13,20)
         eyeSpacing=(intent?.getIntExtra("eyeSpacing",9) ?: 9).coerceIn(7,12)
         hairLength=(intent?.getIntExtra("hairLength",0) ?: 0).coerceIn(0,2)
-        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,33)
+        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,34)
         luffyScene=if(isSpritePreset && kind==33) (intent?.getIntExtra("luffyScene",-1) ?: -1).takeIf { it in SpritePresetData.luffyScenes.indices } ?: -1 else -1
         luffyBeat=0
         if(luffyScene>=0)luffyLastScene=luffyScene else if(kind!=33)luffyLastScene=-1

@@ -437,7 +437,7 @@ inline void ReadAvatar(){
   auto rgb=[](uint32_t v){return RGB((v>>16)&255,(v>>8)&255,v&255);};
   skin=rgb(a);hair=rgb(b);outfit=rgb(c);style=d;custom=true;
   int fw=16,es=9,hl=0;if(input>>fw>>es>>hl){faceWidth=std::clamp(fw,13,20);eyeSpacing=std::clamp(es,7,12);hairLength=std::clamp(hl,0,2);}else{faceWidth=16;eyeSpacing=9;hairLength=0;}
-  int k=0;kind=(input>>k)?std::clamp(k,0,33):0;
+  int k=0;kind=(input>>k)?std::clamp(k,0,34):0;
   if(kind!=previousKind&&kind>=30){
     ResetAmbientStageDelay(true);
     luffyLastScene=-1;duoTick=-1;
@@ -459,7 +459,7 @@ inline void ReadAvatar(){
     if((request>>when)&&when>lastDuoRequest&&when<=now&&when>=now-5000){
       lastDuoRequest=when;paused=false;StartLiveStage(miku);
     }
-  }else if(!StageLuffy())duoTick=-1;
+  }else if(kind!=34&&!StageLuffy())duoTick=-1;
   if(kind==0){hasPortrait=true;for(auto& v:portrait){if(!(input>>v)||v>0xffffff){hasPortrait=false;break;}}}
 }
 inline LRESULT CALLBACK BeamProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
@@ -637,7 +637,9 @@ inline void DrawDuo(HWND h,int stageWidth){
   HGDIOBJ oldBuffer=SelectObject(dc,buffer);
   RECT bounds{0,0,192,96};HBRUSH bg=CreateSolidBrush(RGB(255,0,255));
   FillRect(dc,&bounds,bg);DeleteObject(bg);
-  if(StageLuffy()){
+  if(kind==34){
+    DrawSpriteCell(dc,4,chopperSceneFrames[duoTick/3],48);
+  }else if(StageLuffy()){
     const auto& row=luffyStages[luffyScene][duoTick/3];
     for(size_t i=3;i+4<std::size(row)&&row[i]>=0;i+=5){
       const int rgb=row[i+4];
@@ -915,7 +917,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;const bool moving=!jumping&&(!restTicks||routine==11||routine==12||routine==15||sheepClimbTicks);sheepGait+=((moving?1.0:0.0)-sheepGait)*.22;double target=restTicks&&routine==10?9.0:restTicks&&(routine==3||routine==5||routine==6)?std::abs(std::sin(restTicks*.22))*12:0.0;sheepHeadDip+=(target-sheepHeadDip)*.28;}
       if(sheepJumpCooldown)--sheepJumpCooldown;
       // Free overlay only. An in-progress stage, flight, pause or drag never starts another scene.
-      if(custom&&kind>=30&&kind<=33&&duoTick<0&&luffyScene<0&&!jumping&&!dropped&&lamuFlight<0&&lamuSpark<0){
+      if(custom&&kind>=30&&kind<=34&&duoTick<0&&luffyScene<0&&!jumping&&!dropped&&lamuFlight<0&&lamuSpark<0){
         if(ambientStageDelay>0)--ambientStageDelay;
         if(ambientStageDelay==0){
           if(kind!=33)StartLiveStage(kind==32);
@@ -927,7 +929,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
           }
         }
       }
-      if(custom&&kind>=30&&kind<=33&&duoTick>=0){
+      if(custom&&kind>=30&&kind<=34&&duoTick>=0){
         if(!duoStage){duoStage=true;duoHomeX=x;duoHomeY=y;}
         const int sw=std::clamp(int(work.right-work.left),1,size*2);
         const int left=int(work.left),right=(std::max)(left,int(work.right)-sw);
@@ -935,7 +937,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         y=std::clamp(duoHomeY,int(work.top),(std::max)(int(work.top),int(work.bottom)-size));
         SetWindowPos(h,HWND_TOPMOST,x,y,sw,size,SWP_NOACTIVATE);
         DrawDuo(h,sw);
-        if(++duoTick>=static_cast<int>(StageLuffy()?std::size(luffyStages[0])*3:stageMiku?std::size(mikuNoteTrack):std::size(lamuAtaruDuoTrack))){EndDuo(h);Draw(h);}
+        if(++duoTick>=static_cast<int>(kind==34?std::size(chopperSceneFrames)*3:StageLuffy()?std::size(luffyStages[0])*3:stageMiku?std::size(mikuNoteTrack):std::size(lamuAtaruDuoTrack))){EndDuo(h);Draw(h);}
         return 0;
       }
       if(duoStage)EndDuo(h);

@@ -12,6 +12,7 @@ PRESETS = {
     "ataru": ((0, 0, 1, 2, 2, 3, 3), (18, 19, 20, 21), (4, 5, 6, 7, 8, 9, 10, 11), (14, 15, 16, 14)),
     "miku": ((7, 7, 7, 19, 7, 7, 21), (0, 9, 2, 11), (12, 12, 17, 7), (3, 12, 13, 14, 15, 15, 17, 18, 7)),
     "luffy": ((0, 0, 1, 0, 1, 1), (2, 12, 3, 13), (4, 5, 14, 15, 4), (6, 8, 11, 0)),
+    "chopper": ((0, 0, 1, 0, 2, 0), (3, 4, 5, 6, 7, 8), (9, 10, 11, 12, 13), (0, 14, 15, 0)),
 }
 # One authored frame per beat (120ms); repeat to hold a pose.
 LUFFY_SCENES = (
@@ -23,6 +24,8 @@ LUFFY_SCENES = (
 
 # Both native overlays tick every 40 ms. First cue after 25–45 s, then every 55–95 s.
 AMBIENT_STAGE_TICKS = (625, 1125, 1375, 2375)
+# Discovers a cotton candy, lifts it, takes a bite, then hops with delight.
+CHOPPER_SCENE = (0,0,1,1,16,16,16,17,17,17,18,18,19,19,20,20,21,21,10,11,13,21,21,0,0)
 
 
 def luffy_stage(scene):
@@ -264,6 +267,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     d += "const luffySceneFrames = <List<int>>[" + ",".join("["+ids(s)+"]" for s in LUFFY_SCENES) + "];\n"
     luffy_stages = [luffy_stage(i) for i in range(len(LUFFY_SCENES))]
     d += "const luffyStages = <List<List<int>>>[" + ",".join("["+",".join("["+ids(row)+"]" for row in stage)+"]" for stage in luffy_stages) + "];\n"
+    d += "const chopperSceneFrames = <int>[" + ids(CHOPPER_SCENE) + "];\n"
     lamu_track = lamu_flight_track()
     d += "const lamuFlightTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in lamu_track) + "];\n"
     d += "const lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+";\n"
@@ -282,6 +286,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
         nested(("intArrayOf("+ids(s)+")" for s in v), lambda x:"arrayOf("+x+")") for v in moves
     ) + ")\n}\n"
     k = k[:-2] + "val luffyScenes = arrayOf(" + ",".join("intArrayOf("+ids(s)+")" for s in LUFFY_SCENES) + ")\n}\n"
+    k = k[:-2] + "val chopperSceneFrames = intArrayOf("+ids(CHOPPER_SCENE)+")\n}\n"
     k = k[:-2] + "val ambientStageTicks = intArrayOf("+ids(AMBIENT_STAGE_TICKS)+")\n}\n"
     k = k[:-2] + "val luffyStages = arrayOf(" + ",".join("arrayOf<IntArray>("+",".join("intArrayOf("+ids(row)+")" for row in stage)+")" for stage in luffy_stages) + ")\n}\n"
     k = k[:-2] + "val lamuFlightTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in lamu_track) + ")\n}\n"
@@ -303,6 +308,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     w = w[:-2] + f"inline constexpr int luffyScenes[][{len(LUFFY_SCENES[0])}] = {{" + ",".join(
         "{"+ids(s)+"}" for s in LUFFY_SCENES
     ) + "};\n}\n"
+    w = w[:-2] + "inline constexpr int chopperSceneFrames[] = {"+ids(CHOPPER_SCENE)+"};\n}\n"
     w = w[:-2] + "inline constexpr int ambientStageTicks[] = {"+ids(AMBIENT_STAGE_TICKS)+"};\n}\n"
     # Stage rows are terminated with a negative x; zero padding is not rendered.
     width = max(len(row) for stage in luffy_stages for row in stage) + 1

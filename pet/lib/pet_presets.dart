@@ -32,6 +32,7 @@ const petPresets=[
   PetPreset('ataru',['Ataru','Ataru','Ataru','Ataru'],PhotoAvatar(Color(0xffffecd5),Color(0xff795142),Color(0xffeeeee8),kind:AvatarKind.ataru)),
   PetPreset('miku',['Miku','Miku','Miku','Miku'],PhotoAvatar(Color(0xffffecd5),Color(0xff27afa7),Color(0xff36414d),kind:AvatarKind.miku)),
   PetPreset('luffy',['Luffy (One Piece)','Luffy (One Piece)','Luffy (One Piece)','Luffy (One Piece)'],PhotoAvatar(Color(0xffffecd5),Color(0xff251d26),Color(0xffcf402d),kind:AvatarKind.luffy)),
+  PetPreset('chopper',['Tony Tony Chopper','Tony Tony Chopper','Tony Tony Chopper','Tony Tony Chopper'],PhotoAvatar(Color(0xfff7c88c),Color(0xff714831),Color(0xffe85f7a),kind:AvatarKind.chopper)),
   PetPreset('cat',["Gatto","Chat","Cat","Gato"],PhotoAvatar(Color(0xffffecd5),Color(0xffdf9147),Color(0xffa7c7a2),kind:AvatarKind.cat)),
   PetPreset('dog',["Cane","Chien","Dog","Perro"],PhotoAvatar(Color(0xffffecd5),Color(0xffa87852),Color(0xffa7c7a2),kind:AvatarKind.dog)),
   PetPreset('spider',["Ragno","Araignée","Spider","Araña"],PhotoAvatar(Color(0xffffecd5),Color(0xff635267),Color(0xffa7c7a2),kind:AvatarKind.spider)),
