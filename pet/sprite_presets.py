@@ -21,6 +21,10 @@ LUFFY_SCENES = (
 )
 
 
+# Both native overlays tick every 40 ms. First cue after 25–45 s, then every 55–95 s.
+LUFFY_AMBIENT_TICKS = (625, 1125, 1375, 2375)
+
+
 def luffy_stage(scene):
     """192x96 stage. Rows: sprite x, frame, crop, then flat x/y/w/h/RGB commands."""
     if scene not in (0, 2):
@@ -278,6 +282,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
         nested(("intArrayOf("+ids(s)+")" for s in v), lambda x:"arrayOf("+x+")") for v in moves
     ) + ")\n}\n"
     k = k[:-2] + "val luffyScenes = arrayOf(" + ",".join("intArrayOf("+ids(s)+")" for s in LUFFY_SCENES) + ")\n}\n"
+    k = k[:-2] + "val luffyAmbientTicks = intArrayOf("+ids(LUFFY_AMBIENT_TICKS)+")\n}\n"
     k = k[:-2] + "val luffyStages = arrayOf(" + ",".join("arrayOf<IntArray>("+",".join("intArrayOf("+ids(row)+")" for row in stage)+")" for stage in luffy_stages) + ")\n}\n"
     k = k[:-2] + "val lamuFlightTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in lamu_track) + ")\n}\n"
     k = k[:-2] + "const val lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+"\n"
@@ -298,6 +303,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     w = w[:-2] + f"inline constexpr int luffyScenes[][{len(LUFFY_SCENES[0])}] = {{" + ",".join(
         "{"+ids(s)+"}" for s in LUFFY_SCENES
     ) + "};\n}\n"
+    w = w[:-2] + "inline constexpr int luffyAmbientTicks[] = {"+ids(LUFFY_AMBIENT_TICKS)+"};\n}\n"
     # Stage rows are terminated with a negative x; zero padding is not rendered.
     width = max(len(row) for stage in luffy_stages for row in stage) + 1
     w = w[:-2] + f"inline constexpr int luffyStages[3][{len(luffy_stages[0])}][{width}] = {{" + ",".join(
