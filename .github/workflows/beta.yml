@@ -33,6 +33,23 @@ jobs:
           ref: c67b930440d7edc948246edd59a358b16732af79
           path: library
           fetch-depth: 0
+      - name: Provide ZIP extraction on Windows runners
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if command -v unzip >/dev/null 2>&1; then exit 0; fi
+          tool_dir="$(cygpath -u "$RUNNER_TEMP")/pet-zip-tools"
+          mkdir -p "$tool_dir"
+          cat >"$tool_dir/unzip" <<'ZIP_SHIM'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          # flutter-action's Windows SDK ZIP extraction: unzip -q -o ZIP -d DIR.
+          [[ $# -eq 5 && "$1" == -q && "$2" == -o && "$4" == -d ]]
+          "$(cygpath -u "$WINDIR")/System32/tar.exe" -xf "$(cygpath -w "$3")" -C "$(cygpath -w "$5")"
+          ZIP_SHIM
+          chmod +x "$tool_dir/unzip"
+          cygpath -w "$tool_dir" >> "$GITHUB_PATH"
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.35.7'
