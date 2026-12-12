@@ -60,7 +60,8 @@ inline int luffyScene = -1, luffyBeat = 0, ambientStageDelay = 0, luffyLastScene
 inline int64_t lastLuffyRequest = 0;
 inline int64_t lastDuoRequest = 0;
 inline int duoTick = -1, duoHomeX = 0, duoHomeY = 0;
-inline bool duoStage = false, stageMiku = false, chopperMonster = false, chopperNextMonster = true;
+inline bool duoStage = false, stageMiku = false, chopperMonster = false;
+inline int chopperNextScene = 0, chopperSceneIndex = 0;
 inline bool dragging = false;
 inline bool jumping=false,moved=false,dropped=false;
 inline unsigned restTicks=0, walkTicks=0, routine=0;
@@ -413,7 +414,7 @@ inline bool StageLuffy(){
   return custom&&kind==33&&(luffyScene==0||luffyScene==2);
 }
 inline void ResetAmbientStageDelay(bool first=false){
-  const int offset=first?0:2;
+  const int offset=(first||kind==34)?0:2;
   ambientStageDelay=std::uniform_int_distribution<int>(ambientStageTicks[offset],ambientStageTicks[offset+1])(rng);
 }
 inline void StartLuffy(int scene){
@@ -437,10 +438,10 @@ inline void ReadAvatar(){
   auto rgb=[](uint32_t v){return RGB((v>>16)&255,(v>>8)&255,v&255);};
   skin=rgb(a);hair=rgb(b);outfit=rgb(c);style=d;custom=true;
   int fw=16,es=9,hl=0;if(input>>fw>>es>>hl){faceWidth=std::clamp(fw,13,20);eyeSpacing=std::clamp(es,7,12);hairLength=std::clamp(hl,0,2);}else{faceWidth=16;eyeSpacing=9;hairLength=0;}
-  int k=0;kind=(input>>k)?std::clamp(k,0,34):0;
+  int k=0;kind=(input>>k)?std::clamp(k,0,35):0;
   if(kind!=previousKind&&kind>=30){
     ResetAmbientStageDelay(true);
-    luffyLastScene=-1;duoTick=-1;chopperNextMonster=true;chopperMonster=false;
+    luffyLastScene=-1;duoTick=-1;chopperNextScene=0;chopperMonster=false;
   }
   if(kind==33){
     std::ifstream request(std::filesystem::path(root)/L"AIVEXUS Pet"/L"luffy-scene.txt");
@@ -459,7 +460,7 @@ inline void ReadAvatar(){
     if((request>>when)&&when>lastDuoRequest&&when<=now&&when>=now-5000){
       lastDuoRequest=when;paused=false;StartLiveStage(miku);
     }
-  }else if(kind!=34&&!StageLuffy())duoTick=-1;
+  }else if(kind!=34&&kind!=35&&!StageLuffy())duoTick=-1;
   if(kind==0){hasPortrait=true;for(auto& v:portrait){if(!(input>>v)||v>0xffffff){hasPortrait=false;break;}}}
 }
 inline LRESULT CALLBACK BeamProc(HWND h,UINT msg,WPARAM wp,LPARAM lp){
@@ -631,7 +632,7 @@ inline void DrawSpritePreset(HDC dc) {
 }
 inline bool IsChopperMonster(){return custom&&kind==34&&chopperMonster;}
 inline void DrawChopperTransform(HWND h,int stageWidth,int stageHeight){
-  const auto& row=chopperTransformBeats[duoTick/3];
+  const auto& row=chopperTransformBeats[chopperSceneIndex][duoTick/3];
   HDC target=GetDC(h);
   if(!target)return;
   // This layered window uses a color key and is click-through during the effect.
@@ -647,7 +648,7 @@ inline void DrawChopperTransform(HWND h,int stageWidth,int stageHeight){
     const int miniExtent=(std::min)({size,stageWidth,stageHeight});
     StretchBlt(target,(stageWidth-miniExtent)/2,stageHeight-miniExtent,miniExtent,miniExtent,dc,0,0,96,96,SRCCOPY);
   }else{
-    const char* data=chopperMonsterFrames[row[0]-1];
+    const char* data=chopperMonsterFrames[row[3]];
     HBRUSH ink[16]{};
     for(size_t i=1;i<std::size(ink);++i){
       const int rgb=chopperMonsterPalette[i];
@@ -666,7 +667,7 @@ inline void DrawChopperTransform(HWND h,int stageWidth,int stageHeight){
     for(size_t i=1;i<std::size(ink);++i)DeleteObject(ink[i]);
     const int tall=(std::max)(1,stageHeight*row[1]/1000);
     const int wide=(std::min)(stageWidth,(std::max)(1,tall*2/3));
-    StretchBlt(target,(stageWidth-wide)/2,stageHeight-tall,wide,tall,dc,0,0,64,96,SRCCOPY);
+    StretchBlt(target,(stageWidth-wide)*(1000+row[2])/2000,stageHeight-tall,wide,tall,dc,0,0,64,96,SRCCOPY);
   }
   SelectObject(dc,oldBuffer);DeleteObject(buffer);DeleteDC(dc);ReleaseDC(h,target);
 }
@@ -678,7 +679,10 @@ inline void DrawDuo(HWND h,int stageWidth){
   HGDIOBJ oldBuffer=SelectObject(dc,buffer);
   RECT bounds{0,0,192,96};HBRUSH bg=CreateSolidBrush(RGB(255,0,255));
   FillRect(dc,&bounds,bg);DeleteObject(bg);
-  if(kind==34){
+  if(kind==35){
+    const auto& row=zoroLostTrack[duoTick/3];
+    DrawSpriteCell(dc,5,row[1],row[0],0,row[2]==1);
+  }else if(kind==34){
     DrawSpriteCell(dc,4,chopperSceneFrames[duoTick/3],48);
   }else if(StageLuffy()){
     const auto& row=luffyStages[luffyScene][duoTick/3];
@@ -959,11 +963,16 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;const bool moving=!jumping&&(!restTicks||routine==11||routine==12||routine==15||sheepClimbTicks);sheepGait+=((moving?1.0:0.0)-sheepGait)*.22;double target=restTicks&&routine==10?9.0:restTicks&&(routine==3||routine==5||routine==6)?std::abs(std::sin(restTicks*.22))*12:0.0;sheepHeadDip+=(target-sheepHeadDip)*.28;}
       if(sheepJumpCooldown)--sheepJumpCooldown;
       // Free overlay only. An in-progress stage, flight, pause or drag never starts another scene.
-      if(custom&&kind>=30&&kind<=34&&duoTick<0&&luffyScene<0&&!jumping&&!dropped&&lamuFlight<0&&lamuSpark<0){
+      if(custom&&kind>=30&&kind<=35&&duoTick<0&&luffyScene<0&&!jumping&&!dropped&&lamuFlight<0&&lamuSpark<0){
         if(ambientStageDelay>0)--ambientStageDelay;
         if(ambientStageDelay==0){
           if(kind!=33){
-            if(kind==34){chopperMonster=chopperNextMonster;chopperNextMonster=!chopperNextMonster;}
+            if(kind==34){
+              chopperSceneIndex=chopperNextScene;
+              constexpr int count=static_cast<int>(std::size(chopperTransformBeats));
+              chopperMonster=chopperSceneIndex<count;
+              chopperNextScene=(chopperNextScene+1)%(count+1);
+            }
             StartLiveStage(kind==32);
           }else if(x+size*2<=work.right||work.right-work.left<size*2){
             const int scene=luffyLastScene<0?std::uniform_int_distribution<int>(0,2)(rng):
@@ -973,7 +982,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
           }
         }
       }
-      if(custom&&kind>=30&&kind<=34&&duoTick>=0){
+      if(custom&&kind>=30&&kind<=35&&duoTick>=0){
         const bool giant=IsChopperMonster();
         if(!duoStage){duoStage=true;duoHomeX=x;duoHomeY=y;}
         const LONG_PTR ex=GetWindowLongPtrW(h,GWL_EXSTYLE);
@@ -986,7 +995,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         y=giant?int(work.top):std::clamp(duoHomeY,int(work.top),(std::max)(int(work.top),int(work.bottom)-size));
         SetWindowPos(h,HWND_TOPMOST,x,y,sw,sh,SWP_NOACTIVATE);
         if(giant)DrawChopperTransform(h,sw,sh);else DrawDuo(h,sw);
-        const auto limit=giant?std::size(chopperTransformBeats)*3:kind==34?std::size(chopperSceneFrames)*3:
+        const auto limit=kind==35?std::size(zoroLostTrack)*3:giant?std::size(chopperTransformBeats[0])*3:kind==34?std::size(chopperSceneFrames)*3:
           StageLuffy()?std::size(luffyStages[0])*3:stageMiku?std::size(mikuNoteTrack):std::size(lamuAtaruDuoTrack);
         if(++duoTick>=static_cast<int>(limit)){EndDuo(h);Draw(h);}
         return 0;

@@ -1,0 +1,95 @@
+{
+  "character": "zoro",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columnCount": 8,
+  "frameCount": 22,
+  "facing": "right",
+  "encoding": "4bpp high nibble first / row-major",
+  "transparentIndex": 0,
+  "drawnPoseCount": 19,
+  "palette": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      24,
+      24,
+      34
+    ],
+    [
+      41,
+      45,
+      37
+    ],
+    [
+      61,
+      73,
+      52
+    ],
+    [
+      80,
+      116,
+      73
+    ],
+    [
+      118,
+      161,
+      91
+    ],
+    [
+      164,
+      194,
+      111
+    ],
+    [
+      255,
+      240,
+      193
+    ],
+    [
+      111,
+      65,
+      41
+    ],
+    [
+      171,
+      112,
+      71
+    ],
+    [
+      220,
+      168,
+      119
+    ],
+    [
+      248,
+      200,
+      146
+    ],
+    [
+      204,
+      99,
+      63
+    ],
+    [
+      233,
+      187,
+      96
+    ],
+    [
+      121,
+      219,
+      221
+    ],
+    [
+      253,
+      245,
+      236
+    ]
+  ],
+  "rawSha256": "c82b1905400bb8e78f8f46d1c40f052929c583a2bf76e8874eb5bff1996291bf",
+  "source": "Original fan-art sprite made for this app. No frames extracted from the anime or a game."
+}

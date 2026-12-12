@@ -649,14 +649,15 @@ class PetOverlayService : Service() {
     private var spriteTick=0
     private var stageMiku = false
     private var chopperMonster = false
-    private var chopperNextMonster = true
+    private var chopperNextScene = 0
+    private var chopperSceneIndex = 0
     private var duoHomeFlags = 0
     private var duoHomeAlpha = 1f
     private val isChopperMonster get() = custom && kind==34 && chopperMonster
     private var duoTick = -1
     private val stageLuffy get() = custom && kind==33 &&
         luffyScene in SpritePresetData.luffyStages.indices && SpritePresetData.luffyStages[luffyScene].isNotEmpty()
-    private val stageLength get() = if(isChopperMonster) SpritePresetData.chopperTransformBeats.size*3 else if(kind==34) SpritePresetData.chopperSceneFrames.size*3 else if(stageLuffy) SpritePresetData.luffyStages[luffyScene].size*3 else if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
+    private val stageLength get() = if(kind==35) SpritePresetData.zoroLostTrack.size*3 else if(isChopperMonster) SpritePresetData.chopperTransformBeats[chopperSceneIndex].size*3 else if(kind==34) SpritePresetData.chopperSceneFrames.size*3 else if(stageLuffy) SpritePresetData.luffyStages[luffyScene].size*3 else if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
     private var duoHomeX = 0
     private var duoHomeY = 0
     private fun startDuo(p: WindowManager.LayoutParams) {
@@ -691,7 +692,7 @@ class PetOverlayService : Service() {
         pet?.let { window?.updateViewLayout(it,p) }
     }
     private fun drawChopperTransform(canvas: Canvas, paint: Paint, w: Int, h: Int) {
-        val row=SpritePresetData.chopperTransformBeats[duoTick/3]
+        val row=SpritePresetData.chopperTransformBeats[chopperSceneIndex][duoTick/3]
         if(row[0]==0){
             canvas.save()
             canvas.translate((w-size)/2f,(h-size).toFloat())
@@ -702,11 +703,11 @@ class PetOverlayService : Service() {
         }
         val goal=(h*row[1]/1000).coerceAtLeast(1)
         val artWidth=minOf(w,maxOf(1,goal*2/3))
-        val data=SpritePresetData.chopperMonsterFrames[row[0]-1]
+        val data=SpritePresetData.chopperMonsterFrames[row[3]]
         val aa=paint.isAntiAlias
         paint.isAntiAlias=false
         canvas.save()
-        canvas.translate((w-artWidth)/2f,(h-goal).toFloat())
+        canvas.translate((w-artWidth)*(1000+row[2])/2000f,(h-goal).toFloat())
         canvas.scale(artWidth/64f,goal/96f)
         for(y in 0 until 96){
             var x=0
@@ -726,6 +727,15 @@ class PetOverlayService : Service() {
     }
 
     private fun drawDuo(canvas: Canvas, paint: Paint) {
+        if(kind==35){
+            val row=SpritePresetData.zoroLostTrack[duoTick/3]
+            canvas.save()
+            canvas.translate((row[0]+if(row[2]==1) 96 else 0).toFloat(),0f)
+            if(row[2]==1)canvas.scale(-1f,1f)
+            drawSpriteCell(canvas,paint,5,row[1])
+            canvas.restore()
+            return
+        }
         if(kind==34){
             canvas.save();canvas.translate(48f,0f)
             drawSpriteCell(canvas,paint,4,SpritePresetData.chopperSceneFrames[duoTick/3])
@@ -796,11 +806,11 @@ class PetOverlayService : Service() {
     private var ambientStageDelay = 0
     private var luffyLastScene = -1
     private fun resetAmbientStageDelay(first: Boolean=false) {
-        val interval=if(first) 0 else 2
+        val interval=if(first || kind==34) 0 else 2
         val limits=SpritePresetData.ambientStageTicks
         ambientStageDelay=kotlin.random.Random.nextInt(limits[interval],limits[interval+1]+1)
     }
-    private val isSpritePreset get() = custom && kind in 30..34
+    private val isSpritePreset get() = custom && kind in 30..35
     private fun drawSpritePreset(canvas: Canvas, paint: Paint) {
         val slot=kind-30
         val mode=when { dragging || jumping -> 2; restTicks>0 && routine!=0 -> 3; restTicks>0 -> 0; else -> 1 }
@@ -887,7 +897,12 @@ class PetOverlayService : Service() {
                             resetAmbientStageDelay()
                             if(kind!=33 || stageLuffy){
                                 stageMiku=kind==32
-                                if(kind==34){chopperMonster=chopperNextMonster;chopperNextMonster=!chopperNextMonster}
+                                if(kind==34){
+                                    chopperSceneIndex=chopperNextScene
+                                    val count=SpritePresetData.chopperTransformBeats.size
+                                    chopperMonster=chopperSceneIndex<count
+                                    chopperNextScene=(chopperNextScene+1)%(count+1)
+                                }
                                 try { startDuo(p) } catch (_: IllegalArgumentException) { stopSelf(); return }
                             }
                             v.invalidate()
@@ -1010,14 +1025,14 @@ class PetOverlayService : Service() {
         faceWidth=(intent?.getIntExtra("faceWidth",16) ?: 16).coerceIn(13,20)
         eyeSpacing=(intent?.getIntExtra("eyeSpacing",9) ?: 9).coerceIn(7,12)
         hairLength=(intent?.getIntExtra("hairLength",0) ?: 0).coerceIn(0,2)
-        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,34)
+        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,35)
         luffyScene=if(isSpritePreset && kind==33) (intent?.getIntExtra("luffyScene",-1) ?: -1).takeIf { it in SpritePresetData.luffyScenes.indices } ?: -1 else -1
         luffyBeat=0
         if(luffyScene>=0)luffyLastScene=luffyScene else if(kind!=33)luffyLastScene=-1
         stageMiku=custom && kind==32 && intent?.getBooleanExtra("mikuScene",false)==true
         val initialDuo=stageLuffy || stageMiku || (custom && kind in 30..31 && intent?.getBooleanExtra("duoScene",false)==true)
         if(isSpritePreset)resetAmbientStageDelay(first=!initialDuo && luffyScene<0)
-        chopperNextMonster=true
+        chopperNextScene=0
         lamuFlight=-1;lamuSpark=-1;lamuDelay=kotlin.random.Random.nextInt(275,426)
         if(wasSpritePreset || isSpritePreset){
             clearSky();clearObstacle()
