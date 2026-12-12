@@ -1,3 +1,4 @@
+import 'private_pet_gallery.dart';
 import 'sheep_master_frames.dart';
 import 'wolf_master.dart';
 import 'dart:async';
@@ -315,6 +316,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
         IconButton(tooltip:exportLabel(['Esporta PNG','Exporter PNG','Export PNG','Exportar PNG']),onPressed:avatarReady&&!exporting?exportCharacter:null,icon:const Icon(Icons.download)),
         if(photo!=null) IconButton(tooltip:'Customize avatar',onPressed:editAvatar,icon:const Icon(Icons.tune)),
         IconButton(tooltip:'Preset characters',onPressed:avatarReady?choosePreset:null,icon:const Icon(Icons.groups)),
+        IconButton(tooltip:'Lamù e Ataru',onPressed:()=>Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>const PrivatePetGallery())),icon:const Icon(Icons.bolt)),
         IconButton(tooltip:'Import photo',onPressed:avatarReady?importPhoto:null,icon:const Icon(Icons.add_photo_alternate)),
         IconButton(tooltip:'Restore sheep',onPressed:avatarReady?(){setState(()=>photo=null);unawaited(saveAvatar());}:null,icon:const Icon(Icons.pets)),
         IconButton(tooltip:effectsLabel(Localizations.localeOf(context).languageCode),onPressed:avatarReady?toggleEffects:null,icon:Icon(sound?Icons.volume_up:Icons.volume_off)),

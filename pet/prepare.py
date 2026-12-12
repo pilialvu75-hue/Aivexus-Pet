@@ -59,6 +59,13 @@ for name, license_name in (("openpets", "LICENSE"), ("esheep", "LICENSE.md")):
     shutil.copyfile(root.parent / "third_party" / name / license_name, notices / (name + ".txt"))
 config = pubspec.read_text(encoding="utf-8")
 config = config.replace("\nflutter:\n", "\nflutter:\n  assets:\n    - assets/third_party/\n", 1)
+# Bundle the original scene-gallery assets; the existing OTA path and
+# application identity do not change.
+gallery = out / "assets/private_pet"
+shutil.copytree(root / "art/gallery", gallery, dirs_exist_ok=True)
+for path in ("assets/private_pet/", "assets/private_pet/lamu/", "assets/private_pet/ataru/"):
+    config = config.replace("    - assets/third_party/\n",
+                            f"    - assets/third_party/\n    - {path}\n", 1)
 pubspec.write_text(config, encoding="utf-8")
 
 # Original updater dependency; pin the reviewed Library revision.
