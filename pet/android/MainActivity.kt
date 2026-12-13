@@ -54,6 +54,9 @@ class MainActivity : FlutterActivity() {
                                 if (call.argument<Int>("kind") in listOf(30,31) && call.argument<Boolean>("duoScene")==true) {
                                     petIntent.putExtra("duoScene",true)
                                 }
+                                if (call.argument<Int>("kind") in listOf(36,37) && call.argument<Boolean>("ranmaScene")==true) {
+                                    petIntent.putExtra("ranmaScene",true)
+                                }
                                 if (call.argument<Int>("kind")==32 && call.argument<Boolean>("mikuScene")==true) {
                                     petIntent.putExtra("mikuScene",true)
                                 }
