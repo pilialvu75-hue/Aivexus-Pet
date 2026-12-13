@@ -416,7 +416,7 @@ inline void Talk(){
   }
 }
 inline bool StageLuffy(){
-  return custom&&kind==33&&(luffyScene==0||luffyScene==2);
+  return custom&&kind==33&&luffyScene>=0&&luffyScene!=1&&luffyScene<static_cast<int>(std::size(luffyStages));
 }
 inline void ResetAmbientStageDelay(bool first=false){
   const int offset=(first||kind==34)?0:2;
@@ -455,7 +455,7 @@ inline void ReadAvatar(){
     std::ifstream request(std::filesystem::path(root)/L"AIVEXUS Pet"/L"luffy-scene.txt");
     int64_t when=0; int scene=-1;
     const auto now=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-    if((request>>when>>scene)&&when>lastLuffyRequest&&when<=now&&when>=now-5000&&scene>=0&&scene<3){
+    if((request>>when>>scene)&&when>lastLuffyRequest&&when<=now&&when>=now-5000&&scene>=0&&scene<static_cast<int>(std::size(luffyScenes))){
       lastLuffyRequest=when;paused=false;StartLuffy(scene);
     }
   }else luffyScene=-1;
@@ -731,7 +731,8 @@ inline void DrawDuo(HWND h,int stageWidth){
       RECT box{row[i],row[i+1],row[i]+row[i+2],row[i+1]+row[i+3]};
       FillRect(dc,&box,ink);DeleteObject(ink);
     }
-    DrawSpriteCell(dc,3,row[1],row[0],0,false,row[2]);
+    const int pose=row[1];
+    DrawSpriteCell(dc,pose<0?luffyStageSlots[luffyScene]:3,pose<0?-pose-1:pose,row[0],0,false,row[2]);
   }else if(stageMiku){
     const auto& row=mikuNoteTrack[duoTick];
     DrawSpriteCell(dc,2,row[1],row[0],0);
@@ -1022,8 +1023,9 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
             }
             StartLiveStage(kind==32);
           }else if(x+size*2<=work.right||work.right-work.left<size*2){
-            const int scene=luffyLastScene<0?std::uniform_int_distribution<int>(0,2)(rng):
-              (luffyLastScene+std::uniform_int_distribution<int>(1,2)(rng))%3;
+            const auto first=std::begin(luffyAmbientOrder), last=std::end(luffyAmbientOrder);
+            auto it=std::find(first,last,luffyLastScene);
+            const int scene=(it==last||++it==last)?*first:*it;
             StartLuffy(scene);
             if(!StageLuffy()){Draw(h);return 0;}
           }

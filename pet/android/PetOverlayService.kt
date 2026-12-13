@@ -783,7 +783,9 @@ class PetOverlayService : Service() {
             }
             paint.isAntiAlias=aa
             canvas.save();canvas.translate(row[0].toFloat(),0f)
-            drawSpriteCell(canvas,paint,3,row[1],row[2]);canvas.restore()
+            val pose=row[1]
+            drawSpriteCell(canvas,paint,if(pose<0) SpritePresetData.luffyStageSlots[luffyScene] else 3,if(pose<0) -pose-1 else pose,row[2])
+            canvas.restore()
             return
         }
         if(stageMiku){
@@ -931,9 +933,8 @@ class PetOverlayService : Service() {
                         val width=screenArea().width()
                         if(kind!=33 || p.x+size*2<=width || width<size*2){
                             if(kind==33){
-                                val offset=kotlin.random.Random.nextInt(1,SpritePresetData.luffyScenes.size)
-                                luffyScene=if(luffyLastScene<0) kotlin.random.Random.nextInt(SpritePresetData.luffyScenes.size)
-                                    else (luffyLastScene+offset)%SpritePresetData.luffyScenes.size
+                                val order=SpritePresetData.luffyAmbientOrder
+                                luffyScene=order[(order.indexOf(luffyLastScene)+1)%order.size]
                                 luffyLastScene=luffyScene
                                 luffyBeat=0
                             }

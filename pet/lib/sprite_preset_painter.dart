@@ -93,7 +93,7 @@ class MikuNotePainter extends CustomPainter {
   bool shouldRepaint(covariant MikuNotePainter oldDelegate)=>oldDelegate.tick!=tick;
 }
 
-/// Two wide scenes share the exact sprite and prop commands with Android and Windows.
+/// Wide Luffy scenes share the exact sprite and prop commands on every platform.
 class LuffyStagePainter extends CustomPainter {
   const LuffyStagePainter(this.scene, this.beat);
   final int scene;
@@ -111,7 +111,9 @@ class LuffyStagePainter extends CustomPainter {
         row[i+2].toDouble(), row[i+3].toDouble()), paint);
     }
     canvas.translate(row[0].toDouble(), 0);
-    drawSpritePreset(canvas, 3, PetAction.walk, 0, frameOverride:row[1], cropRight:row[2]);
+    final pose = row[1];
+    drawSpritePreset(canvas, pose < 0 ? luffyStageSlots[scene] : 3, PetAction.walk, 0,
+      frameOverride:pose < 0 ? -pose-1 : pose, cropRight:row[2]);
     canvas.restore();
   }
 

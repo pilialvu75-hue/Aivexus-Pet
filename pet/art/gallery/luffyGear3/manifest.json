@@ -1,0 +1,94 @@
+{
+  "character": "luffyGear3",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columnCount": 8,
+  "frameCount": 22,
+  "facing": "right",
+  "encoding": "4bpp high nibble first / row-major",
+  "transparentIndex": 0,
+  "palette": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      248,
+      222,
+      186
+    ],
+    [
+      247,
+      199,
+      136
+    ],
+    [
+      243,
+      181,
+      102
+    ],
+    [
+      208,
+      171,
+      124
+    ],
+    [
+      206,
+      146,
+      83
+    ],
+    [
+      192,
+      122,
+      57
+    ],
+    [
+      153,
+      123,
+      88
+    ],
+    [
+      132,
+      96,
+      60
+    ],
+    [
+      118,
+      73,
+      41
+    ],
+    [
+      151,
+      30,
+      29
+    ],
+    [
+      74,
+      63,
+      61
+    ],
+    [
+      63,
+      34,
+      21
+    ],
+    [
+      36,
+      41,
+      65
+    ],
+    [
+      28,
+      24,
+      20
+    ],
+    [
+      14,
+      10,
+      9
+    ]
+  ],
+  "rawSha256": "7d5468d02c43a5b2d6f18073d7d04f4f3001a97b5c4885b4e06b6b610aabc8d3",
+  "source": "Original Gear 3 fan art using AIVEXUS Pet's in-project Luffy poses; no external pixels reused."
+}
