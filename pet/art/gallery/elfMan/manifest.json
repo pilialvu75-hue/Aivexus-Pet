@@ -1,0 +1,94 @@
+{
+  "character": "elfMan",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columnCount": 8,
+  "frameCount": 22,
+  "facing": "right",
+  "encoding": "4bpp high nibble first / row-major",
+  "transparentIndex": 0,
+  "palette": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      32,
+      43,
+      48
+    ],
+    [
+      75,
+      57,
+      68
+    ],
+    [
+      148,
+      105,
+      79
+    ],
+    [
+      38,
+      63,
+      83
+    ],
+    [
+      61,
+      108,
+      120
+    ],
+    [
+      123,
+      174,
+      174
+    ],
+    [
+      153,
+      97,
+      76
+    ],
+    [
+      200,
+      138,
+      96
+    ],
+    [
+      237,
+      182,
+      132
+    ],
+    [
+      72,
+      60,
+      71
+    ],
+    [
+      116,
+      113,
+      131
+    ],
+    [
+      179,
+      172,
+      186
+    ],
+    [
+      234,
+      197,
+      123
+    ],
+    [
+      242,
+      205,
+      122
+    ],
+    [
+      255,
+      240,
+      188
+    ]
+  ],
+  "rawSha256": "4158eb0799f7bc3a23c89b7b56ad34874042f18fde68e2ff541312320a2e8168",
+  "source": "Original pixel art by AIVEXUS Pet; no third-party sprite pixels."
+}

@@ -840,9 +840,12 @@ class PetOverlayService : Service() {
         val limits=SpritePresetData.ambientStageTicks
         ambientStageDelay=kotlin.random.Random.nextInt(limits[interval],limits[interval+1]+1)
     }
-    private val isSpritePreset get() = custom && kind in 30..35
+    private val isElfSprite get() = custom && kind in 17..18
+    private val isSpritePreset get() = isElfSprite || (custom && kind in 30..35)
+    private val elfSceneTicks get() = SpritePresetData.elfSceneFrames.size*3
+    private val elfSceneRoutine = 24
     private fun drawSpritePreset(canvas: Canvas, paint: Paint) {
-        val slot=kind-30
+        val slot=if(isElfSprite) kind-17+6 else kind-30
         val mode=when { dragging || jumping -> 2; restTicks>0 && routine!=0 -> 3; restTicks>0 -> 0; else -> 1 }
         val sequence=SpritePresetData.moves[slot][mode]
         val index=when {
@@ -850,6 +853,8 @@ class PetOverlayService : Service() {
             isLamu && dragging -> 7
             isLamu && lamuFlight>=0 -> SpritePresetData.lamuFlightTrack[lamuFlight][2]
             kind==33 && luffyScene>=0 -> SpritePresetData.luffyScenes[luffyScene][luffyBeat/3]
+            isElfSprite && routine==elfSceneRoutine && restTicks>0 && mode==3 ->
+                SpritePresetData.elfSceneFrames[(elfSceneTicks-restTicks).coerceIn(0,elfSceneTicks-1)/3]
             else -> sequence[(spriteTick/3)%sequence.size]
         }
         drawSpriteCell(canvas,paint,slot,index)
@@ -912,7 +917,15 @@ class PetOverlayService : Service() {
                     try { finishDuo(p) } catch (_: IllegalArgumentException) { stopSelf(); return }
                 }
                 // Only the free overlay schedules scenes. Leave pause, drag, jump and Lamù's flight alone.
-                if(isSpritePreset && luffyScene<0 && !jumping && !dropped && lamuFlight<0 && lamuSpark<0){
+                if(isElfSprite && !jumping && !dropped && restTicks==0){
+                    if(ambientStageDelay>0)--ambientStageDelay
+                    if(ambientStageDelay==0){
+                        routine=elfSceneRoutine
+                        restTicks=elfSceneTicks+1
+                        resetAmbientStageDelay()
+                    }
+                }
+                if(custom && kind in 30..35 && luffyScene<0 && !jumping && !dropped && lamuFlight<0 && lamuSpark<0){
                     if(ambientStageDelay>0)--ambientStageDelay
                     if(ambientStageDelay==0){
                         val width=screenArea().width()

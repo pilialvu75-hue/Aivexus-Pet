@@ -1,0 +1,94 @@
+{
+  "character": "elfWoman",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columnCount": 8,
+  "frameCount": 22,
+  "facing": "right",
+  "encoding": "4bpp high nibble first / row-major",
+  "transparentIndex": 0,
+  "palette": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      38,
+      35,
+      42
+    ],
+    [
+      79,
+      56,
+      64
+    ],
+    [
+      137,
+      96,
+      79
+    ],
+    [
+      23,
+      68,
+      57
+    ],
+    [
+      46,
+      117,
+      97
+    ],
+    [
+      114,
+      174,
+      131
+    ],
+    [
+      173,
+      98,
+      76
+    ],
+    [
+      219,
+      149,
+      107
+    ],
+    [
+      249,
+      195,
+      147
+    ],
+    [
+      84,
+      34,
+      55
+    ],
+    [
+      150,
+      61,
+      75
+    ],
+    [
+      232,
+      120,
+      97
+    ],
+    [
+      234,
+      188,
+      99
+    ],
+    [
+      119,
+      226,
+      194
+    ],
+    [
+      213,
+      255,
+      226
+    ]
+  ],
+  "rawSha256": "7ec72ced02c9cf1e33e579e70a4fe8ae863efeb679e0f45915f2acc2fab61729",
+  "source": "Original pixel art by AIVEXUS Pet; no third-party sprite pixels."
+}

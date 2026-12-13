@@ -17,7 +17,13 @@ class PhotoAvatar {
   final List<int> portrait;
   static const portraitSide=12;
   final AvatarKind kind;
-  bool get isSpritePreset => kind.index >= AvatarKind.lamu.index;
+  int? get spritePresetSlot => switch (kind) {
+    AvatarKind.elfWoman => 6,
+    AvatarKind.elfMan => 7,
+    _ => kind.index >= AvatarKind.lamu.index
+        ? kind.index - AvatarKind.lamu.index : null,
+  };
+  bool get isSpritePreset => spritePresetSlot != null;
   final Color skin, hair, outfit;
   final int faceWidth, eyeSpacing, hairLength;
   List<String> toStorage()=>[skin.toARGB32(),hair.toARGB32(),outfit.toARGB32(),faceWidth,eyeSpacing,hairLength,kind.index,...portrait].map((v)=>v.toString()).toList();
@@ -113,8 +119,9 @@ class AvatarPainter extends CustomPainter {
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(-4,0,8,length),const Radius.circular(4)),p(color));
       canvas.restore();
     }
-    if (avatar.isSpritePreset) {
-      drawSpritePreset(canvas, avatar.kind.index - AvatarKind.lamu.index, action, phase, frameOverride:spriteFrame);
+    final spriteSlot = avatar.spritePresetSlot;
+    if (spriteSlot != null) {
+      drawSpritePreset(canvas, spriteSlot, action, phase, frameOverride:spriteFrame);
       canvas.restore();
       return;
     }

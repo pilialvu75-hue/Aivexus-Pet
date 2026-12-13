@@ -21,7 +21,14 @@ PRESETS = {
     "luffy": ((0, 0, 1, 0, 1, 1), (2, 12, 3, 13), (4, 5, 14, 15, 4), (6, 8, 11, 0)),
     "chopper": ((0, 0, 1, 0, 2, 0), (3, 4, 5, 6, 7, 8), (9, 10, 11, 12, 13), (0, 14, 15, 0)),
     "zoro": ((0,0,1,2,1,0), (3,4,5,6,7,8), (9,10,11,12), (13,14,15,0)),
+    # Existing storage IDs 17 and 18, appended render slots 6 and 7.
+    "elfWoman": ((0,0,1,0,2,0), (4,5,6,7,8,9), (10,11,12,13), (14,15,3,0)),
+    "elfMan": ((0,1,0,0,2,0), (4,5,6,7,8,9), (10,11,12,13), (15,14,3,0)),
 }
+# A unique action per elf, driven by one shared beat track on both overlays:
+# Elfa grows a seed into a mote; Elfo lifts a lantern and a firefly escapes.
+ELF_SCENE = (0,0,16,16,17,17,17,18,18,18,18,19,19,19,19,20,20,20,20,21,21,3,0,0)
+
 # One authored frame per beat (120ms); repeat to hold a pose.
 LUFFY_SCENES = (
     (0, 0, 1, 1, 6, 6, 16, 7, 7, 17, 8, 8, 1, 0, 0),
@@ -283,6 +290,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     d += "const spritePresetMoves = <List<List<int>>>[" + ",".join(
         nested(("["+ids(s)+"]" for s in v), lambda x:"["+x+"]") for v in moves
     ) + "];\n"
+    d += "const elfSceneFrames = <int>[" + ids(ELF_SCENE) + "];\n"
     d += "const luffySceneFrames = <List<int>>[" + ",".join("["+ids(s)+"]" for s in LUFFY_SCENES) + "];\n"
     luffy_stages = [luffy_stage(i) for i in range(len(LUFFY_SCENES))]
     d += "const luffyStages = <List<List<int>>>[" + ",".join("["+",".join("["+ids(row)+"]" for row in stage)+"]" for stage in luffy_stages) + "];\n"
@@ -315,6 +323,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     k += "val chopperTransformBeats = arrayOf("+",".join("arrayOf("+",".join("intArrayOf("+ids(row)+")" for row in scene)+")" for scene in TRANSFORM_BEATS)+")\n}\n"
     k = k[:-2] + "val zoroLostTrack = arrayOf("+",".join("intArrayOf("+ids(row)+")" for row in ZORO_LOST_TRACK)+")\n}\n"
     k = k[:-2] + "val chopperSceneFrames = intArrayOf("+ids(CHOPPER_SCENE)+")\n}\n"
+    k = k[:-2] + "val elfSceneFrames = intArrayOf("+ids(ELF_SCENE)+")\n}\n"
     k = k[:-2] + "val ambientStageTicks = intArrayOf("+ids(AMBIENT_STAGE_TICKS)+")\n}\n"
     k = k[:-2] + "val luffyStages = arrayOf(" + ",".join("arrayOf<IntArray>("+",".join("intArrayOf("+ids(row)+")" for row in stage)+")" for stage in luffy_stages) + ")\n}\n"
     k = k[:-2] + "val lamuFlightTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in lamu_track) + ")\n}\n"
@@ -344,6 +353,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     w += f"inline constexpr int chopperTransformBeats[][{len(TRANSFORM_BEATS[0])}][4] = {{" + ",".join("{"+",".join("{"+ids(row)+"}" for row in scene)+"}" for scene in TRANSFORM_BEATS)+"};\n}\n"
     w = w[:-2] + "inline constexpr int zoroLostTrack[][3] = {"+",".join("{"+ids(row)+"}" for row in ZORO_LOST_TRACK)+"};\n}\n"
     w = w[:-2] + "inline constexpr int chopperSceneFrames[] = {"+ids(CHOPPER_SCENE)+"};\n}\n"
+    w = w[:-2] + "inline constexpr int elfSceneFrames[] = {"+ids(ELF_SCENE)+"};\n}\n"
     w = w[:-2] + "inline constexpr int ambientStageTicks[] = {"+ids(AMBIENT_STAGE_TICKS)+"};\n}\n"
     # Stage rows are terminated with a negative x; zero padding is not rendered.
     width = max(len(row) for stage in luffy_stages for row in stage) + 1
