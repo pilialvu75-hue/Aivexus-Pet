@@ -659,7 +659,8 @@ class PetOverlayService : Service() {
     private var duoTick = -1
     private val stageLuffy get() = custom && kind==33 &&
         luffyScene in SpritePresetData.luffyStages.indices && SpritePresetData.luffyStages[luffyScene].isNotEmpty()
-    private val stageLength get() = if(kind==35) (if(zoroTree) ZoroTreeData.track.size else SpritePresetData.zoroLostTrack.size)*3 else if(isChopperMonster) SpritePresetData.chopperTransformBeats[chopperSceneIndex].size*3 else if(kind==34) SpritePresetData.chopperSceneFrames.size*3 else if(stageLuffy) SpritePresetData.luffyStages[luffyScene].size*3 else if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
+    private val isRanmaPair get() = custom && kind in 36..37
+    private val stageLength get() = if(isRanmaPair) SpritePresetData.ranmaAkaneTrack.size*3 else if(kind==35) (if(zoroTree) ZoroTreeData.track.size else SpritePresetData.zoroLostTrack.size)*3 else if(isChopperMonster) SpritePresetData.chopperTransformBeats[chopperSceneIndex].size*3 else if(kind==34) SpritePresetData.chopperSceneFrames.size*3 else if(stageLuffy) SpritePresetData.luffyStages[luffyScene].size*3 else if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
     private var duoHomeX = 0
     private var duoHomeY = 0
     private fun startDuo(p: WindowManager.LayoutParams) {
@@ -801,6 +802,27 @@ class PetOverlayService : Service() {
             }
             return
         }
+        if(isRanmaPair){
+            val row=SpritePresetData.ranmaAkaneTrack[duoTick/3]
+            canvas.save()
+            canvas.translate(row[0].toFloat(),row[1].toFloat())
+            drawSpriteCell(canvas,paint,row[3],row[2])
+            canvas.restore()
+            canvas.save()
+            canvas.translate(row[4].toFloat()+96f,row[5].toFloat())
+            canvas.scale(-1f,1f)
+            drawSpriteCell(canvas,paint,13,row[6])
+            canvas.restore()
+            val oldAA=paint.isAntiAlias
+            paint.isAntiAlias=false
+            for(i in 7 until row.size step 5){
+                paint.color=Color.BLACK or row[i+4]
+                canvas.drawRect(row[i].toFloat(),row[i+1].toFloat(),
+                    (row[i]+row[i+2]).toFloat(),(row[i+1]+row[i+3]).toFloat(),paint)
+            }
+            paint.isAntiAlias=oldAA
+            return
+        }
         val row=SpritePresetData.lamuAtaruDuoTrack[duoTick]
         canvas.save()
         canvas.translate(row[0].toFloat(),row[1].toFloat())
@@ -844,11 +866,11 @@ class PetOverlayService : Service() {
         ambientStageDelay=kotlin.random.Random.nextInt(limits[interval],limits[interval+1]+1)
     }
     private val isElfSprite get() = custom && kind in 17..18
-    private val isSpritePreset get() = isElfSprite || (custom && kind in 30..35)
+    private val isSpritePreset get() = isElfSprite || (custom && kind in 30..37)
     private val elfSceneTicks get() = SpritePresetData.elfSceneFrames.size*3
     private val elfSceneRoutine = 24
     private fun drawSpritePreset(canvas: Canvas, paint: Paint) {
-        val slot=if(isElfSprite) kind-17+6 else kind-30
+        val slot=if(isElfSprite) kind-17+6 else if(isRanmaPair) kind-36+12 else kind-30
         val mode=when { dragging || jumping -> 2; restTicks>0 && routine!=0 -> 3; restTicks>0 -> 0; else -> 1 }
         val sequence=SpritePresetData.moves[slot][mode]
         val index=when {
@@ -928,7 +950,7 @@ class PetOverlayService : Service() {
                         resetAmbientStageDelay()
                     }
                 }
-                if(custom && kind in 30..35 && luffyScene<0 && !jumping && !dropped && lamuFlight<0 && lamuSpark<0){
+                if(custom && kind in 30..37 && luffyScene<0 && !jumping && !dropped && lamuFlight<0 && lamuSpark<0){
                     if(ambientStageDelay>0)--ambientStageDelay
                     if(ambientStageDelay==0){
                         val width=screenArea().width()
@@ -1071,12 +1093,12 @@ class PetOverlayService : Service() {
         faceWidth=(intent?.getIntExtra("faceWidth",16) ?: 16).coerceIn(13,20)
         eyeSpacing=(intent?.getIntExtra("eyeSpacing",9) ?: 9).coerceIn(7,12)
         hairLength=(intent?.getIntExtra("hairLength",0) ?: 0).coerceIn(0,2)
-        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,35)
+        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,37)
         luffyScene=if(isSpritePreset && kind==33) (intent?.getIntExtra("luffyScene",-1) ?: -1).takeIf { it in SpritePresetData.luffyScenes.indices } ?: -1 else -1
         luffyBeat=0
         if(luffyScene>=0)luffyLastScene=luffyScene else if(kind!=33)luffyLastScene=-1
         stageMiku=custom && kind==32 && intent?.getBooleanExtra("mikuScene",false)==true
-        val initialDuo=stageLuffy || stageMiku || (custom && kind in 30..31 && intent?.getBooleanExtra("duoScene",false)==true)
+        val initialDuo=stageLuffy || stageMiku || (isRanmaPair && intent?.getBooleanExtra("ranmaScene",false)==true) || (custom && kind in 30..31 && intent?.getBooleanExtra("duoScene",false)==true)
         if(isSpritePreset)resetAmbientStageDelay(first=!initialDuo && luffyScene<0)
         chopperNextScene=0
         zoroNextTree=true

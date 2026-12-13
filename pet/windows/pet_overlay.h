@@ -431,6 +431,7 @@ inline void StartLiveStage(bool miku){
   lamuFlight=-1;lamuSpark=-1;jumping=false;dropped=false;vy=0;restTicks=0;
   ResetAmbientStageDelay();
 }
+inline bool IsRanmaPair(){return custom&&(kind==36||kind==37);}
 inline void ReadAvatar(){
   const int previousKind=custom?kind:-1;
   hasPortrait=false;
@@ -443,7 +444,7 @@ inline void ReadAvatar(){
   auto rgb=[](uint32_t v){return RGB((v>>16)&255,(v>>8)&255,v&255);};
   skin=rgb(a);hair=rgb(b);outfit=rgb(c);style=d;custom=true;
   int fw=16,es=9,hl=0;if(input>>fw>>es>>hl){faceWidth=std::clamp(fw,13,20);eyeSpacing=std::clamp(es,7,12);hairLength=std::clamp(hl,0,2);}else{faceWidth=16;eyeSpacing=9;hairLength=0;}
-  int k=0;kind=(input>>k)?std::clamp(k,0,35):0;
+  int k=0;kind=(input>>k)?std::clamp(k,0,37):0;
   if(kind!=previousKind&&(IsElfKind(kind)||IsElfKind(previousKind))){
     restTicks=0;routine=0;walkTicks=0;spriteTicks=0;
   }
@@ -459,10 +460,10 @@ inline void ReadAvatar(){
       lastLuffyRequest=when;paused=false;StartLuffy(scene);
     }
   }else luffyScene=-1;
-  if(kind>=30&&kind<=32){
+  if((kind>=30&&kind<=32)||IsRanmaPair()){
     const bool miku=kind==32;
     if(duoTick>=0&&stageMiku!=miku)duoTick=-1;
-    std::ifstream request(std::filesystem::path(root)/L"AIVEXUS Pet"/(miku?L"miku-note-scene.txt":L"lamu-ataru-scene.txt"));
+    std::ifstream request(std::filesystem::path(root)/L"AIVEXUS Pet"/(miku?L"miku-note-scene.txt":IsRanmaPair()?L"ranma-akane-scene.txt":L"lamu-ataru-scene.txt"));
     int64_t when=0;
     const auto now=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     if((request>>when)&&when>lastDuoRequest&&when<=now&&when>=now-5000){
@@ -619,7 +620,7 @@ inline void DrawSpriteCell(HDC dc,int slot,int frameIndex,int dx=0,int dy=0,bool
   for(int i=1;i<16;++i)DeleteObject(brushes[i]);
 }
 inline void DrawSpritePreset(HDC dc) {
-  const int slot=IsElfSprite()?kind-17+6:kind-30;
+  const int slot=IsElfSprite()?kind-17+6:IsRanmaPair()?kind-36+12:kind-30;
   const int mode=dragging||jumping?2:restTicks?(routine==0?0:3):1;
   const auto& sequence=spritePresetMoves[slot][mode];
   int length=0;
@@ -734,6 +735,16 @@ inline void DrawDuo(HWND h,int stageWidth){
     }
     if(gear) DrawSpriteCell(dc,luffyStageSlots[luffyScene],row[1],row[0],row[3],false,64,row[4],row[5]);
     else DrawSpriteCell(dc,3,row[1],row[0],0,false,row[2]);
+  }else if(IsRanmaPair()){
+    const auto& row=ranmaAkaneTrack[duoTick/3];
+    DrawSpriteCell(dc,row[3],row[2],row[0],row[1],false);
+    DrawSpriteCell(dc,13,row[6],row[4],row[5],true);
+    for(size_t i=7;i+4<std::size(row)&&row[i]>=0;i+=5){
+      const int rgb=row[i+4];
+      HBRUSH ink=CreateSolidBrush(RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255));
+      RECT box{row[i],row[i+1],row[i]+row[i+2],row[i+1]+row[i+3]};
+      FillRect(dc,&box,ink);DeleteObject(ink);
+    }
   }else if(stageMiku){
     const auto& row=mikuNoteTrack[duoTick];
     DrawSpriteCell(dc,2,row[1],row[0],0);
@@ -1011,7 +1022,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
           ResetAmbientStageDelay();
         }
       }
-      if(custom&&kind>=30&&kind<=35&&duoTick<0&&luffyScene<0&&!jumping&&!dropped&&lamuFlight<0&&lamuSpark<0){
+      if(custom&&kind>=30&&kind<=37&&duoTick<0&&luffyScene<0&&!jumping&&!dropped&&lamuFlight<0&&lamuSpark<0){
         if(ambientStageDelay>0)--ambientStageDelay;
         if(ambientStageDelay==0){
           if(kind!=33){
@@ -1032,7 +1043,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
           }
         }
       }
-      if(custom&&kind>=30&&kind<=35&&duoTick>=0){
+      if(custom&&kind>=30&&kind<=37&&duoTick>=0){
         const bool giant=IsChopperMonster();
         if(!duoStage){duoStage=true;duoHomeX=x;duoHomeY=y;}
         const LONG_PTR ex=GetWindowLongPtrW(h,GWL_EXSTYLE);
@@ -1046,7 +1057,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         SetWindowPos(h,HWND_TOPMOST,x,y,sw,sh,SWP_NOACTIVATE);
         if(giant)DrawChopperTransform(h,sw,sh);else DrawDuo(h,sw);
         const auto limit=kind==35?(zoroTree?std::size(zoroTreeTrack):std::size(zoroLostTrack))*3:giant?std::size(chopperTransformBeats[0])*3:kind==34?std::size(chopperSceneFrames)*3:
-          StageLuffy()?luffyStageLengths[luffyScene]*3:stageMiku?std::size(mikuNoteTrack):std::size(lamuAtaruDuoTrack);
+          StageLuffy()?luffyStageLengths[luffyScene]*3:IsRanmaPair()?std::size(ranmaAkaneTrack)*3:stageMiku?std::size(mikuNoteTrack):std::size(lamuAtaruDuoTrack);
         if(++duoTick>=static_cast<int>(limit)){EndDuo(h);Draw(h);}
         return 0;
       }

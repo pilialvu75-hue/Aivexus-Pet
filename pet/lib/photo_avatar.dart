@@ -6,7 +6,7 @@ import 'pet_motion.dart';
 import 'wolf_master.dart';
 import 'sprite_preset_painter.dart';
 
-enum AvatarKind { human, fox, scientist, wolf, cat, dog, spider, butterfly, snail, ants, crocodile, cockroach, dragon, chameleon, penguin, squirrel, hamster, elfWoman, elfMan, fantasyWoman, fantasyMan, fantasyDog, fantasyCat, fantasyRabbit, animeGirl, animeWarrior, animeRival, animeIdol, animeDetective, animeSwordsman, lamu, ataru, miku, luffy, chopper, zoro }
+enum AvatarKind { human, fox, scientist, wolf, cat, dog, spider, butterfly, snail, ants, crocodile, cockroach, dragon, chameleon, penguin, squirrel, hamster, elfWoman, elfMan, fantasyWoman, fantasyMan, fantasyDog, fantasyCat, fantasyRabbit, animeGirl, animeWarrior, animeRival, animeIdol, animeDetective, animeSwordsman, lamu, ataru, miku, luffy, chopper, zoro, ranma, akane }
 
 enum AvatarStyle { chibi, cartoon, amigurumi }
 
@@ -20,6 +20,8 @@ class PhotoAvatar {
   int? get spritePresetSlot => switch (kind) {
     AvatarKind.elfWoman => 6,
     AvatarKind.elfMan => 7,
+    AvatarKind.ranma => 12,
+    AvatarKind.akane => 13,
     _ => kind.index >= AvatarKind.lamu.index
         ? kind.index - AvatarKind.lamu.index : null,
   };

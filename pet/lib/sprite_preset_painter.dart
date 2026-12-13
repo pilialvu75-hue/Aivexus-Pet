@@ -122,3 +122,36 @@ class LuffyStagePainter extends CustomPainter {
   bool shouldRepaint(covariant LuffyStagePainter oldDelegate) =>
     oldDelegate.scene != scene || oldDelegate.beat != beat;
 }
+
+
+/// The free-moving desktop pets and this preview share one original track.
+class RanmaAkanePainter extends CustomPainter {
+  const RanmaAkanePainter(this.beat);
+  final int beat;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final row=ranmaAkaneTrack[beat];
+    final paint=Paint()..isAntiAlias=false;
+    canvas.save();
+    canvas.scale(size.width/192,size.height/96);
+    canvas.save();
+    canvas.translate(row[0].toDouble(),row[1].toDouble());
+    drawSpritePreset(canvas,row[3],PetAction.walk,0,frameOverride:row[2]);
+    canvas.restore();
+    canvas.save();
+    canvas.translate(row[4].toDouble()+96,row[5].toDouble());
+    canvas.scale(-1,1);
+    drawSpritePreset(canvas,13,PetAction.walk,0,frameOverride:row[6]);
+    canvas.restore();
+    for(var i=7;i<row.length;i+=5){
+      paint.color=Color(0xff000000|row[i+4]);
+      canvas.drawRect(Rect.fromLTWH(row[i].toDouble(),row[i+1].toDouble(),
+        row[i+2].toDouble(),row[i+3].toDouble()),paint);
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant RanmaAkanePainter oldDelegate)=>oldDelegate.beat!=beat;
+}

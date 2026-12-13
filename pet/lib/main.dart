@@ -247,22 +247,24 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   int _duoTick = -1;
   bool _mikuOnStage = false;
   bool get _hasDuo => photo?.kind==AvatarKind.lamu || photo?.kind==AvatarKind.ataru;
-  bool get _hasLiveStage => _mikuOnStage ? photo?.kind==AvatarKind.miku : _hasDuo;
-  int get _liveStageLength => _mikuOnStage ? mikuNoteTrack.length : lamuAtaruDuoTrack.length;
+  bool get _isRanmaPair => photo?.kind==AvatarKind.ranma || photo?.kind==AvatarKind.akane;
+  bool get _hasLiveStage => _mikuOnStage ? photo?.kind==AvatarKind.miku : _hasDuo || _isRanmaPair;
+  int get _liveStageLength => _mikuOnStage ? mikuNoteTrack.length : _isRanmaPair ? ranmaAkaneTrack.length*3 : lamuAtaruDuoTrack.length;
   Future<void> _playDuo() => _playLiveStage(miku:false);
   Future<void> _playMiku() => _playLiveStage(miku:true);
   Future<void> _playLiveStage({required bool miku}) async {
-    if(miku ? photo?.kind!=AvatarKind.miku : !_hasDuo)return;
+    final ranma=_isRanmaPair;
+    if(miku ? photo?.kind!=AvatarKind.miku : !(_hasDuo || ranma))return;
     setState((){_mikuOnStage=miku;_duoTick=0;motion.paused=false;toss=0;});
     if(Platform.isAndroid){
-      await overlay('start',duoScene:!miku,mikuScene:miku);
+      await overlay('start',duoScene:!miku && !ranma,mikuScene:miku,ranmaScene:ranma);
     }else if(Platform.isWindows){
       try {
         await syncWindowsAvatar();
         final root=Platform.environment['LOCALAPPDATA'];
         if(root!=null){
           final dir=Directory('$root\\AIVEXUS Pet');
-          final f=File('${dir.path}\\${miku ? 'miku-note-scene.txt' : 'lamu-ataru-scene.txt'}');
+          final f=File('${dir.path}\\${miku ? 'miku-note-scene.txt' : ranma ? 'ranma-akane-scene.txt' : 'lamu-ataru-scene.txt'}');
           final tmp=File('${f.path}.tmp');
           await tmp.writeAsString('${DateTime.now().millisecondsSinceEpoch}',flush:true);
           await tmp.rename(f.path);
@@ -367,9 +369,9 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
   }
   @override
   void dispose() {WidgetsBinding.instance.removeObserver(this);timer?.cancel(); final player=previewAudio;if(player!=null)unawaited(player.dispose()); updater?.manager.state.removeListener(updateChanged); updater?.dispose(); super.dispose();}
-  Future<void> overlay(String method, {int? luffyScene,bool duoScene=false,bool mikuScene=false}) async {
+  Future<void> overlay(String method, {int? luffyScene,bool duoScene=false,bool mikuScene=false,bool ranmaScene=false}) async {
     try {
-      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? <String,Object>{'style':style.name} : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name,'faceWidth':photo!.faceWidth,'eyeSpacing':photo!.eyeSpacing,'hairLength':photo!.hairLength,'kind':photo!.kind.index,if(luffyScene!=null)'luffyScene':luffyScene,if(duoScene)'duoScene':true,if(mikuScene)'mikuScene':true,'portrait':Int32List.fromList(photo!.portrait)});
+      final ok = await const MethodChannel('aivexus/pet').invokeMethod<bool>(method, photo==null ? <String,Object>{'style':style.name} : <String,Object>{'skin':photo!.skin.toARGB32().toSigned(32),'hair':photo!.hair.toARGB32().toSigned(32),'outfit':photo!.outfit.toARGB32().toSigned(32),'style':style.name,'faceWidth':photo!.faceWidth,'eyeSpacing':photo!.eyeSpacing,'hairLength':photo!.hairLength,'kind':photo!.kind.index,if(luffyScene!=null)'luffyScene':luffyScene,if(duoScene)'duoScene':true,if(mikuScene)'mikuScene':true,if(ranmaScene)'ranmaScene':true,'portrait':Int32List.fromList(photo!.portrait)});
       if (!mounted) return;
       if (ok == false) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(exportLabel(['Autorizza la visualizzazione sopra le app, torna qui e premi Mostra sullo schermo.','Autorisez la superposition, revenez et appuyez sur Afficher.','Allow display over other apps, return and press Show on screen.','Autoriza la superposición, vuelve y pulsa Mostrar en pantalla.']))));
     } on PlatformException catch (e) {
@@ -395,7 +397,7 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
           final stageWidth=min(192.0,c.maxWidth);
           return Align(alignment:Alignment.bottomCenter,child:GestureDetector(
             onTap:()=>setState(()=>_duoTick=-1),
-            child:CustomPaint(size:Size(stageWidth,stageWidth/2),painter:_mikuOnStage?MikuNotePainter(_duoTick):LamuAtaruDuoPainter(_duoTick)),
+            child:CustomPaint(size:Size(stageWidth,stageWidth/2),painter:_mikuOnStage?MikuNotePainter(_duoTick):_isRanmaPair?RanmaAkanePainter(_duoTick ~/ 3):LamuAtaruDuoPainter(_duoTick)),
           ));
         }
         final pair=photo==null&&const [13,14,33].contains(previewSheepScene);
@@ -431,6 +433,8 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
       ]),
       if(_hasDuo) TextButton.icon(onPressed:_playDuo,icon:const Icon(Icons.bolt),
         label:Text(exportLabel(['Lamù e Ataru: la scossa','Lamù et Ataru : la décharge','Lamù and Ataru: the zap','Lamù y Ataru: la descarga']))),
+      if(_isRanmaPair) TextButton.icon(onPressed:_playDuo,icon:const Icon(Icons.water_drop),
+        label:Text(exportLabel(['Ranma e Akane: il secchio al dojo','Ranma et Akane : le seau du dojo','Ranma and Akane: the dojo bucket','Ranma y Akane: el cubo del dojo']))),
       if(photo?.kind==AvatarKind.miku) TextButton.icon(onPressed:_playMiku,icon:const Icon(Icons.music_note),
         label:Text(exportLabel(['La nota che scappa','La note qui s’échappe','The runaway note','La nota fugitiva']))),
       if(photo?.kind==AvatarKind.luffy) TextButton.icon(
