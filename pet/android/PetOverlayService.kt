@@ -811,7 +811,7 @@ class PetOverlayService : Service() {
             canvas.save()
             canvas.translate(row[4].toFloat()+96f,row[5].toFloat())
             canvas.scale(-1f,1f)
-            drawSpriteCell(canvas,paint,13,row[6])
+            drawSpriteCell(canvas,paint,15,row[6])
             canvas.restore()
             val oldAA=paint.isAntiAlias
             paint.isAntiAlias=false

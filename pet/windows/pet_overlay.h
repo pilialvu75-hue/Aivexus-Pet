@@ -738,7 +738,7 @@ inline void DrawDuo(HWND h,int stageWidth){
   }else if(IsRanmaPair()){
     const auto& row=ranmaAkaneTrack[duoTick/3];
     DrawSpriteCell(dc,row[3],row[2],row[0],row[1],false);
-    DrawSpriteCell(dc,13,row[6],row[4],row[5],true);
+    DrawSpriteCell(dc,15,row[6],row[4],row[5],true);
     for(size_t i=7;i+4<std::size(row)&&row[i]>=0;i+=5){
       const int rgb=row[i+4];
       HBRUSH ink=CreateSolidBrush(RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255));

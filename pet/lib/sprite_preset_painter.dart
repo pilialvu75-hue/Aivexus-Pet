@@ -142,7 +142,7 @@ class RanmaAkanePainter extends CustomPainter {
     canvas.save();
     canvas.translate(row[4].toDouble()+96,row[5].toDouble());
     canvas.scale(-1,1);
-    drawSpritePreset(canvas,13,PetAction.walk,0,frameOverride:row[6]);
+    drawSpritePreset(canvas,15,PetAction.walk,0,frameOverride:row[6]);
     canvas.restore();
     for(var i=7;i<row.length;i+=5){
       paint.color=Color(0xff000000|row[i+4]);

@@ -16,6 +16,14 @@ void main() {
     expect(AvatarKind.akane.index,37);
     final pair = petPresets.where((p)=>['ranma','akane'].contains(p.id)).toList();
     expect(pair.map((p)=>p.avatar.spritePresetSlot),[12,13]);
+    expect(spritePresetFrames[12],hasLength(22));
+    expect(spritePresetFrames[13],hasLength(22));
+    expect(spritePresetFrames[14],hasLength(22));
+    expect(spritePresetFrames[15],hasLength(22));
+    expect(spritePresetFrames[13].first,isNot(spritePresetFrames[15].first));
+    expect(spritePresetFrames[12].first,isNot(spritePresetFrames[14].first));
+
+
     expect(ranmaAkaneTrack,hasLength(46));
     expect(ranmaAkaneTrack.map((r)=>r[3]).toSet(),{12,14});
     expect(ranmaAkaneTrack.where((r)=>r[3]==14),hasLength(13));

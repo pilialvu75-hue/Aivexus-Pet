@@ -35,6 +35,7 @@ PRESETS = {
     "ranma": ((0,1,0,2), (3,4,5,6), (7,8,9,10,11), (12,15,18,21)),
     "akane": ((0,1,0,2), (4,3,6,5), (7,8,10,9,11), (18,13,15,21)),
     "ranmaGirl": ((0,1,0,2), (3,4,5,6), (7,8,9,10,11), (12,15,18,21)),
+    "akaneGi": ((0,1,0,2), (4,3,6,5), (7,8,10,9,11), (18,13,15,21)),
 }
 LUFFY_STAGE_SLOTS = (3,3,3,*(GEAR5_SLOT,)*4,*GEAR234_SLOTS)
 # A unique action per elf, driven by one shared beat track on both overlays:
