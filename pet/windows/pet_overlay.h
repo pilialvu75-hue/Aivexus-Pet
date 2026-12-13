@@ -416,7 +416,7 @@ inline void Talk(){
   }
 }
 inline bool StageLuffy(){
-  return custom&&kind==33&&(luffyScene==0||luffyScene==2);
+  return custom&&kind==33&&luffyScene>=0&&luffyScene!=1&&luffyScene<static_cast<int>(std::size(luffyStages));
 }
 inline void ResetAmbientStageDelay(bool first=false){
   const int offset=(first||kind==34)?0:2;
@@ -455,7 +455,7 @@ inline void ReadAvatar(){
     std::ifstream request(std::filesystem::path(root)/L"AIVEXUS Pet"/L"luffy-scene.txt");
     int64_t when=0; int scene=-1;
     const auto now=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-    if((request>>when>>scene)&&when>lastLuffyRequest&&when<=now&&when>=now-5000&&scene>=0&&scene<3){
+    if((request>>when>>scene)&&when>lastLuffyRequest&&when<=now&&when>=now-5000&&scene>=0&&scene<static_cast<int>(std::size(luffyScenes))){
       lastLuffyRequest=when;paused=false;StartLuffy(scene);
     }
   }else luffyScene=-1;
@@ -601,7 +601,7 @@ inline void DrawWolf(HDC dc,int id,int offset=0,int scale=96,int yOffset=0,bool 
     if(c!='0'){int index=c<='9'?c-'0':c-'a'+10;RECT rr{(dir>0?xx:64-end)*scale/64+offset,yy*scale/64-6*scale/96+yOffset,(dir>0?end:64-xx)*scale/64+offset,(yy+1)*scale/64-6*scale/96+yOffset};FillRect(dc,&rr,brushes[index]);}xx=end;}}
   for(int i=1;i<16;i++)DeleteObject(brushes[i]);
 }
-inline void DrawSpriteCell(HDC dc,int slot,int frameIndex,int dx=0,int dy=0,bool flip=false,int cropRight=64){
+inline void DrawSpriteCell(HDC dc,int slot,int frameIndex,int dx=0,int dy=0,bool flip=false,int cropRight=64,int width=96,int height=96){
   const char* data=spritePresetFrames[slot][frameIndex];
   HBRUSH brushes[16]{};
   for(int i=1;i<16;++i)brushes[i]=CreateSolidBrush(spritePresetColors[slot][i]);
@@ -611,7 +611,7 @@ inline void DrawSpriteCell(HDC dc,int slot,int frameIndex,int dx=0,int dy=0,bool
     while(end<cropRight&&data[yy*64+end]==c)++end;
     if(c!='0'){
       const int index=c<='9'?c-'0':c-'a'+10;
-      RECT r{dx+(!flip?xx:64-end)*96/64,dy+yy*96/64,dx+(!flip?end:64-xx)*96/64,dy+(yy+1)*96/64};
+      RECT r{dx+(!flip?xx:64-end)*width/64,dy+yy*height/64,dx+(!flip?end:64-xx)*width/64,dy+(yy+1)*height/64};
       FillRect(dc,&r,brushes[index]);
     }
     xx=end;
@@ -725,13 +725,15 @@ inline void DrawDuo(HWND h,int stageWidth){
     DrawSpriteCell(dc,4,chopperSceneFrames[duoTick/3],48);
   }else if(StageLuffy()){
     const auto& row=luffyStages[luffyScene][duoTick/3];
-    for(size_t i=3;i+4<std::size(row)&&row[i]>=0;i+=5){
+    const bool gear=row[2]==0;
+    for(size_t i=gear?6:3;i+4<std::size(row)&&row[i]>=0;i+=5){
       const int rgb=row[i+4];
       HBRUSH ink=CreateSolidBrush(RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255));
       RECT box{row[i],row[i+1],row[i]+row[i+2],row[i+1]+row[i+3]};
       FillRect(dc,&box,ink);DeleteObject(ink);
     }
-    DrawSpriteCell(dc,3,row[1],row[0],0,false,row[2]);
+    if(gear) DrawSpriteCell(dc,luffyGear5Slot,row[1],row[0],row[3],false,64,row[4],row[5]);
+    else DrawSpriteCell(dc,3,row[1],row[0],0,false,row[2]);
   }else if(stageMiku){
     const auto& row=mikuNoteTrack[duoTick];
     DrawSpriteCell(dc,2,row[1],row[0],0);
@@ -1022,8 +1024,9 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
             }
             StartLiveStage(kind==32);
           }else if(x+size*2<=work.right||work.right-work.left<size*2){
-            const int scene=luffyLastScene<0?std::uniform_int_distribution<int>(0,2)(rng):
-              (luffyLastScene+std::uniform_int_distribution<int>(1,2)(rng))%3;
+            const auto orderBegin=std::begin(luffyAmbientOrder), orderEnd=std::end(luffyAmbientOrder);
+            auto nextScene=std::find(orderBegin,orderEnd,luffyLastScene);
+            const int scene=(nextScene==orderEnd||++nextScene==orderEnd)?*orderBegin:*nextScene;
             StartLuffy(scene);
             if(!StageLuffy()){Draw(h);return 0;}
           }

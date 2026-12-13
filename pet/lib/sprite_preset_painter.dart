@@ -93,7 +93,7 @@ class MikuNotePainter extends CustomPainter {
   bool shouldRepaint(covariant MikuNotePainter oldDelegate)=>oldDelegate.tick!=tick;
 }
 
-/// Two wide scenes share the exact sprite and prop commands with Android and Windows.
+/// Wide Luffy scenes share the exact sprite and prop commands with Android and Windows.
 class LuffyStagePainter extends CustomPainter {
   const LuffyStagePainter(this.scene, this.beat);
   final int scene;
@@ -105,13 +105,16 @@ class LuffyStagePainter extends CustomPainter {
     final paint = Paint()..isAntiAlias = false;
     canvas.save();
     canvas.scale(size.width / 192, size.height / 96);
-    for (var i = 3; i < row.length; i += 5) {
+    final gear = row[2] == 0;
+    for (var i = gear ? 6 : 3; i < row.length; i += 5) {
       paint.color = Color(0xff000000 | row[i + 4]);
       canvas.drawRect(Rect.fromLTWH(row[i].toDouble(), row[i+1].toDouble(),
         row[i+2].toDouble(), row[i+3].toDouble()), paint);
     }
-    canvas.translate(row[0].toDouble(), 0);
-    drawSpritePreset(canvas, 3, PetAction.walk, 0, frameOverride:row[1], cropRight:row[2]);
+    canvas.translate(row[0].toDouble(), gear ? row[3].toDouble() : 0);
+    if (gear) canvas.scale(row[4]/96, row[5]/96);
+    drawSpritePreset(canvas, gear ? luffyGear5Slot : 3, PetAction.walk, 0,
+      frameOverride:row[1], cropRight:gear ? 64 : row[2]);
     canvas.restore();
   }
 

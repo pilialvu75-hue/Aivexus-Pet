@@ -14,8 +14,8 @@ void main() {
     final frames=spritePresetFrames[33-30];
     expect(frames.toSet(),hasLength(22));
     expect(spritePresetMoves[33-30][1].toSet(),hasLength(4));
-    expect(luffySceneFrames,hasLength(3));
-    for(final scene in luffySceneFrames){
+    expect(luffySceneFrames,hasLength(7));
+    for(final scene in luffySceneFrames.take(3)){
       expect(scene,hasLength(15));
       expect(scene.first,0);
       expect(scene.last,0);
@@ -48,6 +48,29 @@ void main() {
         expect(row[i+1]+row[i+3],lessThanOrEqualTo(96));
       }
     }
+  });
+
+  test('only the four approved Gear 5 skits rotate with the regular three', () {
+    expect(luffyAmbientOrder, [3,0,4,1,5,2,6]);
+    final motion = <String>{};
+    for(final scene in [3,4,5,6]){
+      final stages=luffyStages[scene];
+      expect(stages.first,[0,0,64]);
+      expect(stages.last,[0,0,64]);
+      final transformed=stages.where((r)=>r[2]==0).toList();
+      expect(transformed,hasLength(22));
+      expect(transformed.map((r)=>r[1]).toSet().length,greaterThanOrEqualTo(4));
+      for(final r in transformed){
+        expect(r[1],inInclusiveRange(0,spritePresetFrames[luffyGear5Slot].length-1));
+        expect(r[0]+r[4],lessThanOrEqualTo(192));
+        expect(r[3]+r[5],lessThanOrEqualTo(96));
+        expect((r.length-6)%5,0);
+      }
+      motion.add(transformed.map((r)=>r.sublist(0,6).join(',')).join(';'));
+    }
+    expect(motion,hasLength(4));
+    expect(luffyStages[3].where((r)=>r[2]==0&&r[3]<18),hasLength(greaterThan(6)));
+    expect(luffyStages[5].where((r)=>r[2]==0&&r[4]<=12),isNotEmpty);
   });
 
   testWidgets('Luffy can be selected in the regular picker and finish a scene', (tester) async {

@@ -776,14 +776,17 @@ class PetOverlayService : Service() {
             val row=SpritePresetData.luffyStages[luffyScene][duoTick/3]
             val aa=paint.isAntiAlias
             paint.isAntiAlias=false
-            for(i in 3 until row.size step 5){
+            val gear=row[2]==0
+            for(i in (if(gear) 6 else 3) until row.size step 5){
                 paint.color=Color.BLACK or row[i+4]
                 canvas.drawRect(row[i].toFloat(),row[i+1].toFloat(),
                     (row[i]+row[i+2]).toFloat(),(row[i+1]+row[i+3]).toFloat(),paint)
             }
             paint.isAntiAlias=aa
-            canvas.save();canvas.translate(row[0].toFloat(),0f)
-            drawSpriteCell(canvas,paint,3,row[1],row[2]);canvas.restore()
+            canvas.save();canvas.translate(row[0].toFloat(),if(gear) row[3].toFloat() else 0f)
+            if(gear) canvas.scale(row[4]/96f,row[5]/96f)
+            drawSpriteCell(canvas,paint,if(gear) SpritePresetData.luffyGear5Slot else 3,row[1],if(gear) 64 else row[2])
+            canvas.restore()
             return
         }
         if(stageMiku){
@@ -931,9 +934,8 @@ class PetOverlayService : Service() {
                         val width=screenArea().width()
                         if(kind!=33 || p.x+size*2<=width || width<size*2){
                             if(kind==33){
-                                val offset=kotlin.random.Random.nextInt(1,SpritePresetData.luffyScenes.size)
-                                luffyScene=if(luffyLastScene<0) kotlin.random.Random.nextInt(SpritePresetData.luffyScenes.size)
-                                    else (luffyLastScene+offset)%SpritePresetData.luffyScenes.size
+                                val order=SpritePresetData.luffyAmbientOrder
+                                luffyScene=order[(order.indexOf(luffyLastScene)+1)%order.size]
                                 luffyLastScene=luffyScene
                                 luffyBeat=0
                             }

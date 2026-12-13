@@ -7,9 +7,11 @@ import zlib
 
 if __package__:
     from .zoro_tree import zoro_tree_track
+    from .luffy_gear5_scenes import gear5_stage, GEAR5_SLOT, AMBIENT_ORDER
     from .chopper_transform import PALETTE as MONSTER_PALETTE, TRANSFORM_BEATS, transformation_frames
 else:
     from zoro_tree import zoro_tree_track
+    from luffy_gear5_scenes import gear5_stage, GEAR5_SLOT, AMBIENT_ORDER
     from chopper_transform import PALETTE as MONSTER_PALETTE, TRANSFORM_BEATS, transformation_frames
 
 # Order is a storage protocol: legacy avatar indices 0 through 29 are unchanged.
@@ -24,6 +26,7 @@ PRESETS = {
     # Existing storage IDs 17 and 18, appended render slots 6 and 7.
     "elfWoman": ((0,0,1,0,2,0), (4,5,6,7,8,9), (10,11,12,13), (14,15,3,0)),
     "elfMan": ((0,1,0,0,2,0), (4,5,6,7,8,9), (10,11,12,13), (15,14,3,0)),
+    "luffyGear5": ((0,7,14), (1,2,3,4), (8,9,10,11), (15,16,17,18)),
 }
 # A unique action per elf, driven by one shared beat track on both overlays:
 # Elfa grows a seed into a mote; Elfo lifts a lantern and a firefly escapes.
@@ -34,6 +37,8 @@ LUFFY_SCENES = (
     (0, 0, 1, 1, 6, 6, 16, 7, 7, 17, 8, 8, 1, 0, 0),
     (0, 0, 4, 15, 18, 18, 19, 9, 9, 9, 10, 10, 20, 0, 0),
     (0, 0, 6, 8, 11, 11, 11, 21, 21, 11, 11, 21, 1, 1, 0),
+    # Four wide Gear 5 scenes use their own tracks (not a second avatar).
+    *((0,)*15,)*4,
 )
 
 
@@ -56,6 +61,8 @@ ZORO_LOST_TRACK = (
 
 def luffy_stage(scene):
     """192x96 stage. Rows: sprite x, frame, crop, then flat x/y/w/h/RGB commands."""
+    if 3 <= scene <= 6:
+        return gear5_stage(scene)
     if scene not in (0, 2):
         return ()
     rows = []
@@ -291,6 +298,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
         nested(("["+ids(s)+"]" for s in v), lambda x:"["+x+"]") for v in moves
     ) + "];\n"
     d += "const elfSceneFrames = <int>[" + ids(ELF_SCENE) + "];\n"
+    d += f"const luffyGear5Slot = {GEAR5_SLOT};\n"
+    d += "const luffyAmbientOrder = <int>[" + ids(AMBIENT_ORDER) + "];\n"
     d += "const luffySceneFrames = <List<int>>[" + ",".join("["+ids(s)+"]" for s in LUFFY_SCENES) + "];\n"
     luffy_stages = [luffy_stage(i) for i in range(len(LUFFY_SCENES))]
     d += "const luffyStages = <List<List<int>>>[" + ",".join("["+",".join("["+ids(row)+"]" for row in stage)+"]" for stage in luffy_stages) + "];\n"
@@ -317,6 +326,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
     k += "val moves = arrayOf(" + ",".join(
         nested(("intArrayOf("+ids(s)+")" for s in v), lambda x:"arrayOf("+x+")") for v in moves
     ) + ")\n}\n"
+    k = k[:-2] + f"const val luffyGear5Slot = {GEAR5_SLOT}\n"
+    k += "val luffyAmbientOrder = intArrayOf("+ids(AMBIENT_ORDER)+")\n}\n"
     k = k[:-2] + "val luffyScenes = arrayOf(" + ",".join("intArrayOf("+ids(s)+")" for s in LUFFY_SCENES) + ")\n}\n"
     k = k[:-2] + "val chopperMonsterFrames = arrayOf("+frames(chopper_art)+")\n"
     k += "val chopperMonsterPalette = intArrayOf("+",".join(str(c) for c in MONSTER_PALETTE)+")\n"
@@ -344,6 +355,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
     w += "inline constexpr int spritePresetMoves[][4][10] = {" + ",".join(
         nested(("{"+ids((*s,*([-1]*(10-len(s)))))+"}" for s in v), lambda x:"{"+x+"}") for v in moves
     ) + "};\n}\n"
+    w = w[:-2] + f"inline constexpr int luffyGear5Slot = {GEAR5_SLOT};\n"
+    w += "inline constexpr int luffyAmbientOrder[] = {"+ids(AMBIENT_ORDER)+"};\n}\n"
     assert len({len(s) for s in LUFFY_SCENES}) == 1
     w = w[:-2] + f"inline constexpr int luffyScenes[][{len(LUFFY_SCENES[0])}] = {{" + ",".join(
         "{"+ids(s)+"}" for s in LUFFY_SCENES
@@ -357,7 +370,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     w = w[:-2] + "inline constexpr int ambientStageTicks[] = {"+ids(AMBIENT_STAGE_TICKS)+"};\n}\n"
     # Stage rows are terminated with a negative x; zero padding is not rendered.
     width = max(len(row) for stage in luffy_stages for row in stage) + 1
-    w = w[:-2] + f"inline constexpr int luffyStages[3][{len(luffy_stages[0])}][{width}] = {{" + ",".join(
+    w = w[:-2] + f"inline constexpr int luffyStages[{len(luffy_stages)}][{len(luffy_stages[0])}][{width}] = {{" + ",".join(
         "{"+",".join("{"+ids((*row,-1))+"}" for row in stage)+"}" for stage in luffy_stages
     ) + "};\n}\n"
     w = w[:-2] + "inline constexpr int lamuFlightTrack[][3] = {" + ",".join("{"+ids(row)+"}" for row in lamu_track) + "};\n}\n"
