@@ -732,7 +732,7 @@ inline void DrawDuo(HWND h,int stageWidth){
       RECT box{row[i],row[i+1],row[i]+row[i+2],row[i+1]+row[i+3]};
       FillRect(dc,&box,ink);DeleteObject(ink);
     }
-    if(gear) DrawSpriteCell(dc,luffyGear5Slot,row[1],row[0],row[3],false,64,row[4],row[5]);
+    if(gear) DrawSpriteCell(dc,luffyStageSlots[luffyScene],row[1],row[0],row[3],false,64,row[4],row[5]);
     else DrawSpriteCell(dc,3,row[1],row[0],0,false,row[2]);
   }else if(stageMiku){
     const auto& row=mikuNoteTrack[duoTick];
@@ -1046,7 +1046,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         SetWindowPos(h,HWND_TOPMOST,x,y,sw,sh,SWP_NOACTIVATE);
         if(giant)DrawChopperTransform(h,sw,sh);else DrawDuo(h,sw);
         const auto limit=kind==35?(zoroTree?std::size(zoroTreeTrack):std::size(zoroLostTrack))*3:giant?std::size(chopperTransformBeats[0])*3:kind==34?std::size(chopperSceneFrames)*3:
-          StageLuffy()?std::size(luffyStages[0])*3:stageMiku?std::size(mikuNoteTrack):std::size(lamuAtaruDuoTrack);
+          StageLuffy()?luffyStageLengths[luffyScene]*3:stageMiku?std::size(mikuNoteTrack):std::size(lamuAtaruDuoTrack);
         if(++duoTick>=static_cast<int>(limit)){EndDuo(h);Draw(h);}
         return 0;
       }

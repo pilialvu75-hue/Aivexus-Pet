@@ -14,7 +14,7 @@ void main() {
     final frames=spritePresetFrames[33-30];
     expect(frames.toSet(),hasLength(22));
     expect(spritePresetMoves[33-30][1].toSet(),hasLength(4));
-    expect(luffySceneFrames,hasLength(7));
+    expect(luffySceneFrames,hasLength(10));
     for(final scene in luffySceneFrames.take(3)){
       expect(scene,hasLength(15));
       expect(scene.first,0);
@@ -50,8 +50,8 @@ void main() {
     }
   });
 
-  test('only the four approved Gear 5 skits rotate with the regular three', () {
-    expect(luffyAmbientOrder, [3,0,4,1,5,2,6]);
+  test('the four approved Gear 5 skits retain their original choreography', () {
+    expect(luffyAmbientOrder.where((i)=>i<7), [3,0,4,1,5,2,6]);
     final motion = <String>{};
     for(final scene in [3,4,5,6]){
       final stages=luffyStages[scene];
@@ -71,6 +71,30 @@ void main() {
     expect(motion,hasLength(4));
     expect(luffyStages[3].where((r)=>r[2]==0&&r[3]<18),hasLength(greaterThan(6)));
     expect(luffyStages[5].where((r)=>r[2]==0&&r[4]<=12),isNotEmpty);
+  });
+
+  test('each new gear gets a turn, has its own art, and restores normal Luffy', () {
+    expect(luffyAmbientOrder.toSet(), {0,1,2,3,4,5,6,7,8,9});
+    expect(luffyAmbientOrder.length,10);
+    final slots = <int>{};
+    for (final scene in [7,8,9]) {
+      final rows = luffyStages[scene];
+      expect(rows.first,[0,0,64]);
+      expect(rows.last,[0,0,64]);
+      expect(slots.add(luffyStageSlots[scene]),isTrue);
+      for (final row in rows.where((r)=>r[2]==0)) {
+        expect(row[1],inInclusiveRange(0,21));
+        expect(row[0]+row[4],lessThanOrEqualTo(192));
+        expect(row[3]+row[5],lessThanOrEqualTo(96));
+        expect((row.length-6)%5,0);
+      }
+    }
+    final heat = luffyStages[7].skip(3).take(26).toList();
+    expect(heat.every((r)=>r[0]==0&&r[3]==10),isTrue);
+    expect(heat.map((r)=>r[1]).toSet().length,greaterThan(6));
+    expect(luffyStages[7].any((r)=>r[0]>=100),isTrue);
+    expect(luffyStages[8].where((r)=>r[2]==0).every((r)=>r[0]==0),isTrue);
+    expect(luffyStages[9].where((r)=>r[2]==0).map((r)=>r[3]),containsAll([15,9,0]));
   });
 
   testWidgets('Luffy can be selected in the regular picker and finish a scene', (tester) async {
