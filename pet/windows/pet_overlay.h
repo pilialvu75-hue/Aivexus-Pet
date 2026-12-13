@@ -1024,9 +1024,9 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
             }
             StartLiveStage(kind==32);
           }else if(x+size*2<=work.right||work.right-work.left<size*2){
-            const auto first=std::begin(luffyAmbientOrder), last=std::end(luffyAmbientOrder);
-            auto it=std::find(first,last,luffyLastScene);
-            const int scene=(it==last||++it==last)?*first:*it;
+            const auto orderBegin=std::begin(luffyAmbientOrder), orderEnd=std::end(luffyAmbientOrder);
+            auto nextScene=std::find(orderBegin,orderEnd,luffyLastScene);
+            const int scene=(nextScene==orderEnd||++nextScene==orderEnd)?*orderBegin:*nextScene;
             StartLuffy(scene);
             if(!StageLuffy()){Draw(h);return 0;}
           }
