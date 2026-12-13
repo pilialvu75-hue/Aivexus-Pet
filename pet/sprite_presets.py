@@ -356,7 +356,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
     k = k[:-2] + "const val lamuSparkTicks = "+str(LAMU_SPARK_TICKS)+"\n"
     k += "val lamuSparkBolts = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in LAMU_SPARKS) + ")\n}\n"
     k = k[:-2] + "val lamuAtaruDuoTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in duo) + ")\n}\n"
-    k = k[:-2] + "val mikuNoteTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in note) + ")\n}\n"
+    k = k[:-2] + "val ranmaAkaneTrack: Array<IntArray> = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in pair) + ")\n"
+    k += "val mikuNoteTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in note) + ")\n}\n"
     z = banner + "package com.aivexus.aivexus_pet\ninternal object ZoroTreeData {\n"
     z += "val track = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in zoro_tree) + ")\n}\n"
     (kotlin_dir / "ZoroTreeData.kt").write_text(z, encoding="utf-8")
