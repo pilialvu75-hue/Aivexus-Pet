@@ -278,6 +278,10 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     ['Il braccio di gomma','Le bras élastique','Gum-Gum reach','El brazo elástico'],
     ['Il cappello al vento','Le chapeau au vent','Hat in the wind','El sombrero al viento'],
     ['Il bottino del pirata','Le butin du pirate','Pirate’s prize','El botín pirata'],
+    ['Gear 2: lo scatto','Gear 2 : la ruée','Gear 2: the steam dash','Gear 2: el esprint'],
+    ['Gear 3: il pugno gigante','Gear 3 : le poing géant','Gear 3: the giant fist','Gear 3: el puño gigante'],
+    ['Gear 4: il rimbalzo','Gear 4 : le rebond','Gear 4: the bounce','Gear 4: el rebote'],
+    ['Gear 5: la risata','Gear 5 : le fou rire','Gear 5: the big laugh','Gear 5: la carcajada'],
   ];
 
   bool get _hasLuffyStage => photo?.kind == AvatarKind.luffy &&

@@ -14,7 +14,7 @@ void main() {
     final frames=spritePresetFrames[33-30];
     expect(frames.toSet(),hasLength(22));
     expect(spritePresetMoves[33-30][1].toSet(),hasLength(4));
-    expect(luffySceneFrames,hasLength(3));
+    expect(luffySceneFrames,hasLength(7));
     for(final scene in luffySceneFrames){
       expect(scene,hasLength(15));
       expect(scene.first,0);
@@ -50,6 +50,26 @@ void main() {
     }
   });
 
+  test('all forms transform, act and return to normal in independent skits', () {
+    expect(luffyAmbientOrder.toSet(), {0, 1, 2, 3, 4, 5, 6});
+    final paths = <String>{};
+    final art = <String>{};
+    for (final scene in [3, 4, 5, 6]) {
+      final gear = luffyStages[scene];
+      expect(gear.first, [0,0,64]);
+      expect(gear.last, [0,0,64]);
+      final slot = luffyStageSlots[scene];
+      final poses = gear.where((r) => r[1]<0).map((r) => -r[1]-1).toSet();
+      expect(poses.length, greaterThan(14));
+      expect(poses.map((i) => spritePresetFrames[slot][i]).toSet(),
+        hasLength(greaterThanOrEqualTo(15)));
+      paths.add(gear.map((r) => r[0]).join(','));
+      art.add(spritePresetFrames[slot][7]);
+    }
+    expect(paths, hasLength(4));
+    expect(art, hasLength(4));
+  });
+
   testWidgets('Luffy can be selected in the regular picker and finish a scene', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const PetApp());
@@ -73,6 +93,7 @@ void main() {
     expect(find.text('Gum-Gum reach'),findsOneWidget);
     expect(find.text('Hat in the wind'),findsOneWidget);
     expect(find.text('Pirate’s prize'),findsOneWidget);
+    expect(find.text('Gear 5: the big laugh'),findsOneWidget);
     await tester.tap(find.text('Gum-Gum reach'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds:520));

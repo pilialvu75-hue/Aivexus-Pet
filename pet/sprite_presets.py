@@ -24,6 +24,11 @@ PRESETS = {
     # Existing storage IDs 17 and 18, appended render slots 6 and 7.
     "elfWoman": ((0,0,1,0,2,0), (4,5,6,7,8,9), (10,11,12,13), (14,15,3,0)),
     "elfMan": ((0,1,0,0,2,0), (4,5,6,7,8,9), (10,11,12,13), (15,14,3,0)),
+    # Render-only transformation, not a selectable or persisted AvatarKind.
+    "luffyGear5": ((0,7,14), (1,2,3,4), (8,9,10,11), (15,16,17,18)),
+    "luffyGear2": ((0,1,2), (6,7,8,9), (10,11,12,13), (15,16,17,18)),
+    "luffyGear3": ((0,1,2), (6,7,8,9), (10,11,12,13), (15,16,17,18)),
+    "luffyGear4": ((0,1,2), (6,7,8,9), (10,11,12,13), (15,16,17,18)),
 }
 # A unique action per elf, driven by one shared beat track on both overlays:
 # Elfa grows a seed into a mote; Elfo lifts a lantern and a firefly escapes.
@@ -34,7 +39,13 @@ LUFFY_SCENES = (
     (0, 0, 1, 1, 6, 6, 16, 7, 7, 17, 8, 8, 1, 0, 0),
     (0, 0, 4, 15, 18, 18, 19, 9, 9, 9, 10, 10, 20, 0, 0),
     (0, 0, 6, 8, 11, 11, 11, 21, 21, 11, 11, 21, 1, 1, 0),
+    # Stage-only scene; keep the regular-size fallback table well formed.
+    *((0, 0, 1, 6, 8, 4, 5, 14, 15, 9, 10, 4, 1, 1, 0),)*4,
 )
+# Each transformation keeps the same AvatarKind. Positive poses still use
+# regular Luffy; negative poses use the render-only slot assigned to the scene.
+LUFFY_STAGE_SLOTS = (3, 3, 3, 9, 10, 11, 8)
+LUFFY_AMBIENT_ORDER = (6, 0, 3, 1, 4, 2, 5)
 
 
 # Both native overlays tick every 40 ms. First cue after 25–45 s, then every 55–95 s.
@@ -55,7 +66,25 @@ ZORO_LOST_TRACK = (
 
 
 def luffy_stage(scene):
-    """192x96 stage. Rows: sprite x, frame, crop, then flat x/y/w/h/RGB commands."""
+    """192x96 stage. Rows: x, signed frame, crop, then x/y/w/h/RGB commands."""
+    if scene in (3,4,5):
+        return luffy_form_stage(scene)
+    if scene == 6:
+        # Keep the normal Luffy asset and old stage row format unchanged.
+        # Small bounce, then an unmistakable sustained hand-over-eyes laugh.
+        x = (0,0,0,0,0,3,7,14,24,33,41,46,48,48,49,49,48,47,45,43,38,27,17,8,2,0,0,0)
+        pose = (0,1,6,4,-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-14,-15,-16,-17,-18,-19,-22,-22,4,1,0)
+        track = []
+        for beat, (dx, frame) in enumerate(zip(x, pose)):
+            puffs = []
+            if beat in (2,3,4,5,23,24,25,26):
+                # Small drifting vapor highlights, never a full-screen flash.
+                q = beat if beat < 10 else beat-21
+                for off, alt in ((-27,0),(23,8),(-12,13),(32,-6)):
+                    xx, yy = 47+dx+off, 57-q*6+alt
+                    puffs.extend((xx,yy,7,5,0xB9BAD4,xx+1,yy-2,5,4,0xE9EDFF))
+            track.append((dx,frame,64,*puffs))
+        return track
     if scene not in (0, 2):
         return ()
     rows = []
@@ -119,6 +148,42 @@ def luffy_stage(scene):
                         rect(135, 38, 10, 2, light)
         rows.append((x, frame, crop, *rects))
     return rows
+
+
+def luffy_form_stage(scene):
+    # Three independent gags: steam dash, an inflated hand's weight, then
+    # a big springy Boundman bounce. Every track ends in ordinary Luffy.
+    if scene == 3:
+        # Crouch and build up steam; two speedy bursts with deliberate holds.
+        x = (0,0,0,0,0,0,0,0,0,1,7,34,65,90,94,92,76,51,29,12,2,0,0,0,0,0,0,0)
+        poses = (0,1,6,-1,-2,-3,-4,-5,-6,-7,-8,-9,-9,-10,-11,-12,-13,-14,-15,-16,-17,-18,-19,-20,-22,4,1,0)
+        color, effect_beats = 0xDCE7ED, range(3,22)
+    elif scene == 4:
+        # He inflates one big hand. It lands, pulls him sideways, then deflates.
+        x = (0,0,0,0,0,0,0,3,6,9,14,22,32,41,46,46,45,43,39,33,26,17,9,3,0,0,0,0)
+        poses = (0,1,6,-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-13,-14,-15,-16,-17,-18,-19,-20,-22,4,1,0)
+        color, effect_beats = 0xE2B681, (12,13,14,15,16,19,20)
+    else:
+        # Boundman flexes then rebounds three times, getting lower each time.
+        x = (0,0,0,0,0,0,1,7,17,28,40,52,61,65,61,55,49,43,35,35,35,21,11,3,0,0,0,0)
+        poses = (0,1,6,-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-14,-15,-15,-15,-17,-18,-19,-20,-22,4,1,0)
+        color, effect_beats = 0xBDB0DD, (9,12,15,17,18,19,21)
+    out = []
+    for beat, (dx, pose) in enumerate(zip(x,poses)):
+        effects = []
+        if beat in effect_beats:
+            if scene == 3:
+                for offset,y in ((-14,35),(-5,47),(5,30)):
+                    xx = max(0,dx+offset)
+                    effects.extend((xx,y,7+(beat%4)*2,2,color))
+            elif scene == 4:
+                for offset,y in ((57,83),(66,87),(73,80)):
+                    effects.extend((dx+offset,y,4,2,color))
+            else:
+                for offset,y in ((14,85),(25,87),(67,86),(74,82)):
+                    effects.extend((dx+offset,y,7,3,color))
+        out.append((dx,pose,64,*effects))
+    return out
 
 
 # Two small zig-zag rays beside the sprite (one pulse, not a screen flash).
@@ -291,6 +356,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
         nested(("["+ids(s)+"]" for s in v), lambda x:"["+x+"]") for v in moves
     ) + "];\n"
     d += "const elfSceneFrames = <int>[" + ids(ELF_SCENE) + "];\n"
+    d += "const luffyStageSlots = <int>[" + ids(LUFFY_STAGE_SLOTS) + "];\n"
+    d += "const luffyAmbientOrder = <int>[" + ids(LUFFY_AMBIENT_ORDER) + "];\n"
     d += "const luffySceneFrames = <List<int>>[" + ",".join("["+ids(s)+"]" for s in LUFFY_SCENES) + "];\n"
     luffy_stages = [luffy_stage(i) for i in range(len(LUFFY_SCENES))]
     d += "const luffyStages = <List<List<int>>>[" + ",".join("["+",".join("["+ids(row)+"]" for row in stage)+"]" for stage in luffy_stages) + "];\n"
@@ -317,6 +384,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
     k += "val moves = arrayOf(" + ",".join(
         nested(("intArrayOf("+ids(s)+")" for s in v), lambda x:"arrayOf("+x+")") for v in moves
     ) + ")\n}\n"
+    k = k[:-2] + "val luffyStageSlots = intArrayOf("+ids(LUFFY_STAGE_SLOTS)+")\n}\n"
+    k = k[:-2] + "val luffyAmbientOrder = intArrayOf("+ids(LUFFY_AMBIENT_ORDER)+")\n}\n"
     k = k[:-2] + "val luffyScenes = arrayOf(" + ",".join("intArrayOf("+ids(s)+")" for s in LUFFY_SCENES) + ")\n}\n"
     k = k[:-2] + "val chopperMonsterFrames = arrayOf("+frames(chopper_art)+")\n"
     k += "val chopperMonsterPalette = intArrayOf("+",".join(str(c) for c in MONSTER_PALETTE)+")\n"
@@ -344,6 +413,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
     w += "inline constexpr int spritePresetMoves[][4][10] = {" + ",".join(
         nested(("{"+ids((*s,*([-1]*(10-len(s)))))+"}" for s in v), lambda x:"{"+x+"}") for v in moves
     ) + "};\n}\n"
+    w = w[:-2] + "inline constexpr int luffyStageSlots[] = {"+ids(LUFFY_STAGE_SLOTS)+"};\n}\n"
+    w = w[:-2] + "inline constexpr int luffyAmbientOrder[] = {"+ids(LUFFY_AMBIENT_ORDER)+"};\n}\n"
     assert len({len(s) for s in LUFFY_SCENES}) == 1
     w = w[:-2] + f"inline constexpr int luffyScenes[][{len(LUFFY_SCENES[0])}] = {{" + ",".join(
         "{"+ids(s)+"}" for s in LUFFY_SCENES
@@ -357,7 +428,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     w = w[:-2] + "inline constexpr int ambientStageTicks[] = {"+ids(AMBIENT_STAGE_TICKS)+"};\n}\n"
     # Stage rows are terminated with a negative x; zero padding is not rendered.
     width = max(len(row) for stage in luffy_stages for row in stage) + 1
-    w = w[:-2] + f"inline constexpr int luffyStages[3][{len(luffy_stages[0])}][{width}] = {{" + ",".join(
+    w = w[:-2] + f"inline constexpr int luffyStages[{len(luffy_stages)}][{len(luffy_stages[0])}][{width}] = {{" + ",".join(
         "{"+",".join("{"+ids((*row,-1))+"}" for row in stage)+"}" for stage in luffy_stages
     ) + "};\n}\n"
     w = w[:-2] + "inline constexpr int lamuFlightTrack[][3] = {" + ",".join("{"+ids(row)+"}" for row in lamu_track) + "};\n}\n"

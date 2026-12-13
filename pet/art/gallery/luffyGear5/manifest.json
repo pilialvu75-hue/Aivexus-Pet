@@ -1,0 +1,94 @@
+{
+  "character": "luffyGear5",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columnCount": 8,
+  "frameCount": 22,
+  "facing": "right",
+  "encoding": "4bpp high nibble first / row-major",
+  "transparentIndex": 0,
+  "palette": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      39,
+      35,
+      59
+    ],
+    [
+      99,
+      86,
+      116
+    ],
+    [
+      151,
+      139,
+      177
+    ],
+    [
+      196,
+      198,
+      223
+    ],
+    [
+      249,
+      248,
+      255
+    ],
+    [
+      195,
+      129,
+      99
+    ],
+    [
+      246,
+      180,
+      129
+    ],
+    [
+      255,
+      214,
+      169
+    ],
+    [
+      143,
+      56,
+      85
+    ],
+    [
+      221,
+      96,
+      119
+    ],
+    [
+      87,
+      59,
+      128
+    ],
+    [
+      135,
+      87,
+      189
+    ],
+    [
+      135,
+      88,
+      48
+    ],
+    [
+      218,
+      179,
+      106
+    ],
+    [
+      221,
+      237,
+      255
+    ]
+  ],
+  "rawSha256": "8549f840f33c85ddf59b95a9e3b3a4a4edf2a9288d497b956cfd6aecf352db9f",
+  "source": "Original fan art; no screenshots, vendor sheets, game or episode frames reused."
+}
