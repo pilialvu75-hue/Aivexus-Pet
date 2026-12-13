@@ -360,6 +360,10 @@ inline void ResetSheepCross(){sheepCrossTicks=0;sheepCrossWindow=nullptr;if(over
 inline COLORREF skin{},hair{},outfit{};
 inline unsigned style=0;
 inline int faceWidth=16,eyeSpacing=9,hairLength=0,kind=0;
+inline bool IsElfKind(int id){return id==17||id==18;}
+inline bool IsElfSprite(){return custom&&IsElfKind(kind);}
+inline constexpr int elfSceneTicks=static_cast<int>(std::size(elfSceneFrames))*3;
+inline constexpr int elfSceneRoutine=24;
 inline bool PairScene(){return restTicks&&((!custom&&(routine==13||routine==14||routine==33))||(custom&&kind==3&&routine==22));}
 inline bool PairChase(){return (routine==13||(custom&&routine==22))&&restTicks>55;}
 inline bool VocalAnimal(){switch(kind){case 1:case 3:case 4:case 5:case 10:case 12:case 14:case 15:case 16:case 21:case 22:return true;default:return false;}}
@@ -440,7 +444,10 @@ inline void ReadAvatar(){
   skin=rgb(a);hair=rgb(b);outfit=rgb(c);style=d;custom=true;
   int fw=16,es=9,hl=0;if(input>>fw>>es>>hl){faceWidth=std::clamp(fw,13,20);eyeSpacing=std::clamp(es,7,12);hairLength=std::clamp(hl,0,2);}else{faceWidth=16;eyeSpacing=9;hairLength=0;}
   int k=0;kind=(input>>k)?std::clamp(k,0,35):0;
-  if(kind!=previousKind&&kind>=30){
+  if(kind!=previousKind&&(IsElfKind(kind)||IsElfKind(previousKind))){
+    restTicks=0;routine=0;walkTicks=0;spriteTicks=0;
+  }
+  if(kind!=previousKind&&(kind>=30||IsElfKind(kind))){
     ResetAmbientStageDelay(true);
     luffyLastScene=-1;duoTick=-1;chopperNextScene=0;chopperMonster=false;zoroNextTree=true;
   }
@@ -612,12 +619,15 @@ inline void DrawSpriteCell(HDC dc,int slot,int frameIndex,int dx=0,int dy=0,bool
   for(int i=1;i<16;++i)DeleteObject(brushes[i]);
 }
 inline void DrawSpritePreset(HDC dc) {
-  const int slot=kind-30;
+  const int slot=IsElfSprite()?kind-17+6:kind-30;
   const int mode=dragging||jumping?2:restTicks?(routine==0?0:3):1;
   const auto& sequence=spritePresetMoves[slot][mode];
   int length=0;
   while(length<10&&sequence[length]>=0)++length;
-  const int index=kind==30&&lamuSpark>=0?15:kind==30&&dragging?7:kind==30&&lamuFlight>=0?lamuFlightTrack[lamuFlight][2]:kind==33&&luffyScene>=0?luffyScenes[luffyScene][luffyBeat/3]:sequence[(spriteTicks/3)%length];
+  const int index=kind==30&&lamuSpark>=0?15:kind==30&&dragging?7:kind==30&&lamuFlight>=0?lamuFlightTrack[lamuFlight][2]:kind==33&&luffyScene>=0?luffyScenes[luffyScene][luffyBeat/3]:
+    IsElfSprite()&&routine==elfSceneRoutine&&mode==3?
+      elfSceneFrames[std::clamp(elfSceneTicks-int(restTicks),0,elfSceneTicks-1)/3]:
+      sequence[(spriteTicks/3)%length];
   DrawSpriteCell(dc,slot,index,0,0,dir<0);
   if(kind==30&&lamuSpark>=0){
     for(int pass=0;pass<2;++pass){
@@ -852,7 +862,7 @@ inline void Draw(HWND h) {
     ellipse(sx+23,68-bob,sx+36,84-bob,dark);ellipse(sx+20,66-bob,sx+29,71-bob,dark);ellipse(sx+31,71-bob,sx+34,75-bob,RGB(255,255,255));
     }
     if(!chase){ellipse(42,47,50,55,RGB(235,130,155));ellipse(49,47,57,55,RGB(235,130,155));ellipse(46,52,53,59,RGB(235,130,155));}
-  }else if(custom&&kind>=30){
+  }else if(custom&&(kind>=30||IsElfSprite())){
     DrawSpritePreset(dc);
   }else if(custom&&kind==3){
     const int t=std::clamp(150-int(restTicks),0,149);
@@ -992,6 +1002,13 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
       if(!custom){++sheepFrame;sheepFacing+=(dir-sheepFacing)*.34;const bool moving=!jumping&&(!restTicks||routine==11||routine==12||routine==15||sheepClimbTicks);sheepGait+=((moving?1.0:0.0)-sheepGait)*.22;double target=restTicks&&routine==10?9.0:restTicks&&(routine==3||routine==5||routine==6)?std::abs(std::sin(restTicks*.22))*12:0.0;sheepHeadDip+=(target-sheepHeadDip)*.28;}
       if(sheepJumpCooldown)--sheepJumpCooldown;
       // Free overlay only. An in-progress stage, flight, pause or drag never starts another scene.
+      if(IsElfSprite()&&!jumping&&!dropped&&!restTicks){
+        if(ambientStageDelay>0)--ambientStageDelay;
+        if(!ambientStageDelay){
+          routine=elfSceneRoutine;restTicks=elfSceneTicks+1;
+          ResetAmbientStageDelay();
+        }
+      }
       if(custom&&kind>=30&&kind<=35&&duoTick<0&&luffyScene<0&&!jumping&&!dropped&&lamuFlight<0&&lamuSpark<0){
         if(ambientStageDelay>0)--ambientStageDelay;
         if(ambientStageDelay==0){
@@ -1057,7 +1074,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         if(++luffyBeat/3<static_cast<int>(std::size(luffyScenes[0]))){Draw(h);return 0;}
         luffyScene=-1;
       }
-      if(custom&&kind>=30)spriteTicks=(spriteTicks+1)%7560;
+      if(custom&&(kind>=30||IsElfSprite()))spriteTicks=(spriteTicks+1)%7560;
       if(custom){ResetWindowJump();sheepClimbTicks=0;sheepClimbWindow=nullptr;sheepDescending=false;if(sheepCrossTicks)ResetSheepCross();}
       if(!custom&&sheepJumpTarget){
         RECT target{};const bool valid=IsWindow(sheepJumpTarget)&&IsWindowVisible(sheepJumpTarget)&&!IsIconic(sheepJumpTarget)&&GetWindowRect(sheepJumpTarget,&target)&&EqualRect(&target,&sheepJumpRect);
