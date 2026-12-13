@@ -785,7 +785,7 @@ class PetOverlayService : Service() {
             paint.isAntiAlias=aa
             canvas.save();canvas.translate(row[0].toFloat(),if(gear) row[3].toFloat() else 0f)
             if(gear) canvas.scale(row[4]/96f,row[5]/96f)
-            drawSpriteCell(canvas,paint,if(gear) SpritePresetData.luffyGear5Slot else 3,row[1],if(gear) 64 else row[2])
+            drawSpriteCell(canvas,paint,if(gear) SpritePresetData.luffyStageSlots[luffyScene] else 3,row[1],if(gear) 64 else row[2])
             canvas.restore()
             return
         }

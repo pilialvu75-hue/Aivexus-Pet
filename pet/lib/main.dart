@@ -282,6 +282,9 @@ class _PetHomeState extends State<PetHome> with WidgetsBindingObserver {
     ['Gear 5: tamburi della liberazione','Gear 5 : tambours de la libération','Gear 5: drums of liberation','Gear 5: tambores de la liberación'],
     ['Gear 5: Luffy come un foglio','Gear 5 : Luffy comme une feuille','Gear 5: paper-thin Luffy','Gear 5: Luffy de papel'],
     ['Gear 5: gambe a ruota','Gear 5 : jambes qui moulinent','Gear 5: spinning legs','Gear 5: piernas en rueda'],
+    ['Gear 2: scatto a vapore','Gear 2 : accélération à vapeur','Gear 2: steam dash','Gear 2: carrera a vapor'],
+    ['Gear 3: pugno verso il cielo','Gear 3 : coup de poing vers le ciel','Gear 3: punch to the sky','Gear 3: puñetazo al cielo'],
+    ['Gear 4: i rimbalzi di Boundman','Gear 4 : les rebonds de Boundman','Gear 4: Boundman bounces','Gear 4: saltos de Boundman'],
   ];
 
   bool get _hasLuffyStage => photo?.kind == AvatarKind.luffy &&

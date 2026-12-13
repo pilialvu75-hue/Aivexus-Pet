@@ -113,7 +113,7 @@ class LuffyStagePainter extends CustomPainter {
     }
     canvas.translate(row[0].toDouble(), gear ? row[3].toDouble() : 0);
     if (gear) canvas.scale(row[4]/96, row[5]/96);
-    drawSpritePreset(canvas, gear ? luffyGear5Slot : 3, PetAction.walk, 0,
+    drawSpritePreset(canvas, gear ? luffyStageSlots[scene] : 3, PetAction.walk, 0,
       frameOverride:row[1], cropRight:gear ? 64 : row[2]);
     canvas.restore();
   }
