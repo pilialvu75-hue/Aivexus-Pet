@@ -17,6 +17,9 @@ def pose(i, rgb):
     skew = (0, 1, 0, -1, 0, 1, -1)[i % 7]
     dy = (0, -6, -11, -9, -6, -3, 0)[i % 7]
     laugh = i not in (0, 7, 14, 21)
+    # Signature Gear 5 laugh: one hand shades the eyes, the other at
+    # the stomach, with bare legs and sandals splayed out while floating.
+    belly_laugh = 9 <= i <= 16
     reach = i % 7 in (2, 3, 4)
     left = (17, 44) if not reach else (11, 34 + i % 4)
     right = (46, 37) if not reach else (53, 26 + i % 4)
@@ -34,7 +37,11 @@ def pose(i, rgb):
 
     # Roll the ring around the shoulders, with white puffs drifting upward.
     cloud_lift = i % 3
-    oval((8, 24-cloud_lift, 54, 43-cloud_lift), None, 2)
+    if belly_laugh:
+        d.arc(pts(((7,17),(56,48))), 153, 500, fill=2, width=5)
+        d.arc(pts(((7,17),(56,48))), 153, 500, fill=5, width=3)
+    else:
+        oval((8, 24-cloud_lift, 54, 43-cloud_lift), None, 2)
     for x,y,r in ((12,33,5),(16,28,5),(21,26,4),(43,27,5),(49,30,5),(51,35,4)):
         y -= cloud_lift
         oval((x-r,y-r,x+r,y+r),4,2)
@@ -48,6 +55,8 @@ def pose(i, rgb):
     front = (40 - (i % 7)//2, 60 if land else 54 + i % 5)
     if reach:
         rear, front = (16+i%4,56+i%3),(48-i%5,53)
+    if belly_laugh:
+        rear, front = (10+i%3,48+i%4),(53-i%3,46+i%4)
     for x,y,is_front in ((*rear,False),(*front,True)):
         start = 36 if is_front else 27
         k = (start+x)//2
@@ -92,7 +101,26 @@ def pose(i, rgb):
     line([(21,12),(27,11),(29,8),(33,9),(35,7),(38,11),(41,12)],4,2)
     line([(26,16),(28,16),(29,17)],9)
     line([(34,16),(37,15),(38,17)],9)
-    if laugh:
+    if belly_laugh:
+        fill([(25,19),(29,17),(37,17),(40,21),(39,25),(35,29),
+              (30,28),(27,25)], 1)
+        fill([(27,20),(31,18),(36,18),(38,21),(37,25),(34,27),
+              (30,26)],9)
+        line([(28,20),(32,19),(36,19),(37,20)],5,2)
+        line([(31,25),(34,25),(36,24)],10,2)
+        # Sleeve curves high, with the palm and knuckles over the forehead.
+        fill([(23,26),(18,24),(15,18),(17,13),(22,9),(28,10),
+              (28,15),(23,16),(22,21),(26,23)],5)
+        line([(19,22),(17,18),(19,14),(22,12)],4,2)
+        fill([(26,10),(30,10),(36,12),(37,14),(34,16),(29,13),(26,14)],8)
+        line([(30,11),(34,13)],6)
+        # Second hand sits across the belly, not beside the body.
+        fill([(41,24),(46,27),(44,32),(39,36),(33,35),(32,33),
+              (34,30),(38,30)],5)
+        fill([(37,30),(40,31),(40,34),(36,36),(30,34),(30,31),
+              (33,30)],8)
+        line([(32,33),(34,34),(37,34)],6)
+    elif laugh:
         line([(26,19),(28,18),(30,19)],1)
         line([(34,19),(36,18),(38,19)],1)
         fill([(28,21),(37,21),(36,25),(33,27),(30,25)],9)
@@ -103,6 +131,10 @@ def pose(i, rgb):
         rect((35,18,36,19),1)
         line([(29,22),(31,24),(34,24),(37,22)],1,2)
         line([(30,22),(35,22)],5)
+    if belly_laugh:
+        # Tilt back and rock without cropping the 64 px cell.
+        im = im.rotate((7,11,14,10)[i%4], resample=Image.Resampling.NEAREST,
+                       center=(32,33), fillcolor=0)
     return im
 
 

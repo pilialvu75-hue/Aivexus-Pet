@@ -71,7 +71,8 @@ def luffy_stage(scene):
         return luffy_form_stage(scene)
     if scene == 6:
         # Keep the normal Luffy asset and old stage row format unchanged.
-        x = (0,0,0,0,0,4,9,17,28,40,52,63,70,75,78,73,66,54,43,33,24,17,10,4,0,0,0,0)
+        # Small bounce, then an unmistakable sustained hand-over-eyes laugh.
+        x = (0,0,0,0,0,3,7,14,24,33,41,46,48,48,49,49,48,47,45,43,38,27,17,8,2,0,0,0)
         pose = (0,1,6,4,-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-14,-15,-16,-17,-18,-19,-22,-22,4,1,0)
         track = []
         for beat, (dx, frame) in enumerate(zip(x, pose)):
