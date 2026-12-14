@@ -11,7 +11,7 @@ palette = [tuple(bytes.fromhex(c)) for c in COLORS]
 def draw(i):
     im = Image.new('P', (64,64))
     d = ImageDraw.Draw(im)
-    stride = (-5,-3,0,4,5,0)[i-3] if 3<=i<=8 else 0
+    stride = (-4,-2,1,5,6,2)[i-3] if 3<=i<=8 else 0
     lift = (2,4,6,3)[i-9] if 9<=i<=12 else 0
     bob = -lift + (1 if i in (1,4,7,13,14,18,19) else 0)
     lean = 1 if i in (2,14,16,17,18,19,20) else 0
@@ -20,19 +20,27 @@ def draw(i):
     def line(points, fill, x=0, y=0, width=1):
         d.line([(a+x,b+y) for a,b in points],fill=fill,width=width)
     for n, s in ((30,-stride),(36,stride)):
-        foot = 56-lift-(2 if s>2 else 0)
-        line([(n,45+bob),(n+s,foot)],1,width=6)
-        line([(n,45+bob),(n+s,foot)],12,width=4)
-        for y in range(48+bob,foot-1,3):
-            x = n + int(s*(y-45-bob)/max(1,foot-45-bob))
-            d.line((x-2,y,x+1,y),fill=13)
-        p([(n+s-3,foot-1),(n+s+2,foot-1),(n+s+5,foot+1),(n+s+5,foot+3),(n+s-4,foot+3)],2,outline=1)
+        # Rear shoe stays a distinct contact; front/right toes lift only in
+        # swing. Keep two cream bands above each shoe at the 96px overlay.
+        hip = n + (-1 if n==30 else 1)
+        end = hip+s
+        swing = 3 if (n==30 and i in (5,6)) or (n==36 and i in (3,8)) else 0
+        foot = 58-lift-swing-(1 if n==30 else 0)
+        top = 44+bob-(bool(swing))
+        line([(hip,top),(end,foot)],1,width=6)
+        line([(hip,top),(end,foot)],13,width=4)
+        for y in (foot-8,foot-4):
+            x = hip + round(s*(y-top)/max(1,foot-top))
+            d.rectangle((x-1,y,x+1,y+1),fill=12)
+        p([(end-2,foot-1),(end+2,foot-1),(end+5,foot+1),
+           (end+4,foot+3),(end-3,foot+3),(end-3,foot+1)],2,outline=1)
     bend = (i in (13,14,15,18,19))
     h = stride//2 if i in range(3,9) else (-2 if i in (10,11) else 0)
     p([(25,10),(36,8),(43,12),(46,19),(45,32),(48-h,45),(42,49),(39,45),(29,48),(21+h,47),(22,42),(19+h,43),(21,30),(19,23),(21,15)],2,lean,bob,1)
     line([(24,18),(22,26),(24+h,42),(22+h,46)],3,lean,bob,2)
     line([(43,22),(42,33),(45-h,44)],4,lean,bob)
     d.ellipse((23+lean,16+bob,43+lean,34+bob),fill=5,outline=1)
+    line([(26,24),(26,27),(28,29)],7,lean,bob)
     d.arc((25+lean,17+bob,43+lean,33+bob),10,105,fill=6)
     p([(21,23),(21,17),(25,12),(32,10),(39,11),(44,16),(44,23),(41,20),(37,22),(37,19),(32,23),(32,20),(27,23),(26,21),(23,26)],3,lean,bob,1)
     line([(25,16),(29,13),(36,12),(40,14)],4,lean,bob)
@@ -40,12 +48,14 @@ def draw(i):
         if i in (1,18):
             line([(x,26),(x+1,26)],1,lean,bob)
         else:
-            d.ellipse((x+lean,24+bob,x+lean+1,27+bob),fill=1)
+            d.ellipse((x+lean,24+bob,x+lean+1,26+bob),fill=1)
     line([(27,29),(29,29)],6,lean,bob)
     line([(40,29),(41,29)],6,lean,bob)
-    p([(28,33),(35,33),(39,35),(40,40),(45,47),(41,49),(32,50),(24,49),(22,47),(27,40),(26,36)],9,0,bob,1)
-    p([(32,35),(36,35),(37,41),(42,46),(35,48),(29,47),(32,40)],10,0,bob)
-    line([(24,46),(30,48),(38,48),(43,46)],11,0,bob)
+    hem = round(stride/3) if 3<=i<=8 else 0
+    p([(28,33),(35,33),(39,35),(40,40),(45+hem,44),(41+hem,46),(32+hem,47),
+       (24+hem,46),(22+hem,44),(27,40),(26,36)],9,0,bob,1)
+    p([(32,35),(36,35),(37,41),(41+hem,43),(35+hem,46),(30+hem,45),(32,40)],10,0,bob)
+    line([(25+hem,43),(31+hem,45),(38+hem,45),(42+hem,43)],11,0,bob)
     p([(29,33),(32,36),(34,35),(36,37),(38,34),(35,33)],12,0,bob,8)
     armx = 46 if 16<=i<=20 else (41+stride//3)
     army = (37 if i in (16,20) else 32 if i in (17,18,19) else 42)
@@ -58,7 +68,7 @@ def draw(i):
         line([(lx-4,ly+3),(lx+1,ly)],15)
     if i == 21:
         p([(49,55),(52,53),(56,53),(54,56),(50,57)],14,outline=8)
-    return bytes(im.getdata())
+    return bytes(im.get_flattened_data() if hasattr(im, 'get_flattened_data') else im.getdata())
 
 def export():
     frames = [draw(i) for i in range(22)]

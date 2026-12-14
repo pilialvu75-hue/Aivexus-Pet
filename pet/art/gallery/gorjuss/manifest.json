@@ -7,7 +7,7 @@
   "facing": "right",
   "encoding": "4bpp high nibble first / row-major",
   "transparentIndex": 0,
-  "drawnPoseCount": 19,
+  "drawnPoseCount": 21,
   "palette": [
     [
       0,
@@ -90,5 +90,5 @@
       107
     ]
   ],
-  "rawSha256": "d2abfb5354326545f1eeaa0000d8b6f0f7a3d1bd3ce7d7f7a6d3a08cea1e16c9"
+  "rawSha256": "70c81de203b5d1805ebb8a71b0797b0296ec6ad049ff278a13de1f9827364d6f"
 }
