@@ -1,10 +1,12 @@
 {
   "character": "ranma",
-  "frameWidth": 64,
-  "frameHeight": 64,
+  "frameWidth": 128,
+  "frameHeight": 128,
   "columnCount": 8,
   "frameCount": 22,
   "facing": "right",
+  "encoding": "4bpp high nibble first / row-major",
+  "transparentIndex": 0,
   "palette": [
     [
       0,
@@ -12,81 +14,81 @@
       0
     ],
     [
+      30,
+      23,
+      44
+    ],
+    [
       37,
-      32,
-      57
+      37,
+      59
     ],
     [
-      55,
-      53,
-      79
+      59,
+      61,
+      88
     ],
     [
-      85,
-      86,
-      117
-    ],
-    [
-      173,
       100,
-      85
+      105,
+      137
     ],
     [
-      239,
-      173,
-      132
+      156,
+      56,
+      66
+    ],
+    [
+      207,
+      116,
+      91
+    ],
+    [
+      242,
+      175,
+      121
     ],
     [
       255,
-      215,
-      165
+      218,
+      166
+    ],
+    [
+      123,
+      35,
+      58
+    ],
+    [
+      187,
+      48,
+      47
+    ],
+    [
+      242,
+      88,
+      65
+    ],
+    [
+      34,
+      44,
+      74
+    ],
+    [
+      58,
+      84,
+      117
+    ],
+    [
+      96,
+      124,
+      155
     ],
     [
       255,
       241,
-      210
-    ],
-    [
-      134,
-      50,
-      72
-    ],
-    [
-      190,
-      55,
-      75
-    ],
-    [
-      245,
-      101,
-      101
-    ],
-    [
-      143,
-      93,
-      71
-    ],
-    [
-      36,
-      63,
-      99
-    ],
-    [
-      65,
-      103,
-      147
-    ],
-    [
-      103,
-      150,
-      186
-    ],
-    [
-      222,
-      232,
-      239
+      202
     ]
   ],
-  "rawSha256": "bec6f095e4d699bbc44120ef1a4790cdce6af173a9721b1fe10f0025b4e330fa",
-  "source": "Original Pet art; no third-party frames reproduced."
+  "rawSha256": "56ed953d01775f09086b75e031934aea5d25614b5a4773c2892790e1932fcd09",
+  "source": "Original native 128px artwork by AIVEXUS Pet; no third-party frame pixels."
 }
