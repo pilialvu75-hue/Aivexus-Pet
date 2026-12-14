@@ -35,6 +35,7 @@ const petPresets=[
   PetPreset('chopper',['Tony Tony Chopper','Tony Tony Chopper','Tony Tony Chopper','Tony Tony Chopper'],PhotoAvatar(Color(0xfff7c88c),Color(0xff714831),Color(0xffe85f7a),kind:AvatarKind.chopper)),
   PetPreset('zoro',['Roronoa Zoro','Roronoa Zoro','Roronoa Zoro','Roronoa Zoro'],PhotoAvatar(Color(0xfff8c892),Color(0xff76a15b),Color(0xff292d25),kind:AvatarKind.zoro)),
   PetPreset('ranma',['Ranma Saotome','Ranma Saotome','Ranma Saotome','Ranma Saotome'],PhotoAvatar(Color(0xffffd7a5),Color(0xff37354f),Color(0xffbe374b),kind:AvatarKind.ranma)),
+  PetPreset('gorjuss',['Gorjuss','Gorjuss','Gorjuss','Gorjuss'],PhotoAvatar(Color(0xffefc9ae),Color(0xff28202e),Color(0xff813f65),kind:AvatarKind.gorjuss)),
   PetPreset('akane',['Akane Tendo','Akane Tendô','Akane Tendo','Akane Tendo'],PhotoAvatar(Color(0xffffd7a5),Color(0xff243f63),Color(0xff416793),kind:AvatarKind.akane)),
   PetPreset('cat',["Gatto","Chat","Cat","Gato"],PhotoAvatar(Color(0xffffecd5),Color(0xffdf9147),Color(0xffa7c7a2),kind:AvatarKind.cat)),
   PetPreset('dog',["Cane","Chien","Dog","Perro"],PhotoAvatar(Color(0xffffecd5),Color(0xffa87852),Color(0xffa7c7a2),kind:AvatarKind.dog)),

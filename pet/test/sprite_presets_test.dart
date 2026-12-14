@@ -11,10 +11,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   test('legacy Wolf ID unchanged and new sprite presets have real frame cycles', () {
     expect(AvatarKind.wolf.index, 3);
-    for (final (label, kind) in [('lamu', AvatarKind.lamu), ('ataru', AvatarKind.ataru), ('miku', AvatarKind.miku)]) {
+    expect(AvatarKind.gorjuss.index, 38);
+    for (final (label, kind) in [('lamu', AvatarKind.lamu), ('ataru', AvatarKind.ataru), ('miku', AvatarKind.miku), ('gorjuss', AvatarKind.gorjuss)]) {
       final preset = petPresets.singleWhere((p) => p.id == label);
       expect(PhotoAvatar.fromStorage(preset.avatar.toStorage())?.kind, kind);
-      final slot = kind.index - AvatarKind.lamu.index;
+      final slot = preset.avatar.spritePresetSlot!;
+      if (kind == AvatarKind.gorjuss) {
+        expect(slot, gorjussPresetSlot);
+        expect(spritePresetMoves[slot][3], containsAllInOrder([16,17,18,19,20,21]));
+      }
       expect(spritePresetFrames[slot], hasLength(22));
       expect(spritePresetFrames[slot].every((frame) => frame.length == 4096), isTrue);
       final steps = {for (var phase = 0.0; phase < 1200; phase += 120) spritePresetFrame(slot, PetAction.walk, phase)};
@@ -30,7 +35,7 @@ void main() {
       (w) => w is CustomPaint && w.painter is AvatarPainter &&
         (w.painter as AvatarPainter).avatar.kind == kind,
     );
-    for (final (name, kind) in [('Lamù', AvatarKind.lamu), ('Ataru', AvatarKind.ataru), ('Miku', AvatarKind.miku)]) {
+    for (final (name, kind) in [('Lamù', AvatarKind.lamu), ('Ataru', AvatarKind.ataru), ('Miku', AvatarKind.miku), ('Gorjuss', AvatarKind.gorjuss)]) {
       await tester.tap(find.byTooltip('Preset characters'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -46,7 +51,7 @@ void main() {
     }
     await tester.tap(find.byTooltip('Restore sheep'));
     await tester.pump();
-    expect(painterFor(AvatarKind.miku), findsNothing);
+    expect(painterFor(AvatarKind.gorjuss), findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.containsKey('pet.avatar.colors'), isFalse);
   });
