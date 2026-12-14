@@ -1,10 +1,12 @@
 {
   "character": "ranmaGirl",
-  "frameWidth": 64,
-  "frameHeight": 64,
+  "frameWidth": 128,
+  "frameHeight": 128,
   "columnCount": 8,
   "frameCount": 22,
   "facing": "right",
+  "encoding": "4bpp high nibble first / row-major",
+  "transparentIndex": 0,
   "palette": [
     [
       0,
@@ -12,81 +14,81 @@
       0
     ],
     [
-      37,
-      32,
-      57
+      39,
+      24,
+      46
     ],
     [
-      55,
-      53,
-      79
+      121,
+      25,
+      56
     ],
     [
-      85,
-      86,
-      117
+      192,
+      52,
+      97
     ],
     [
-      173,
-      100,
-      85
+      244,
+      120,
+      151
     ],
     [
-      239,
-      173,
-      132
+      160,
+      66,
+      73
     ],
     [
-      255,
       215,
-      165
-    ],
-    [
-      255,
-      241,
-      210
-    ],
-    [
-      134,
-      50,
-      72
-    ],
-    [
-      190,
-      55,
-      75
-    ],
-    [
-      245,
-      101,
+      121,
       101
     ],
     [
-      143,
-      93,
-      71
+      248,
+      185,
+      137
+    ],
+    [
+      255,
+      224,
+      183
+    ],
+    [
+      128,
+      37,
+      65
+    ],
+    [
+      186,
+      48,
+      72
+    ],
+    [
+      232,
+      88,
+      83
     ],
     [
       36,
-      63,
-      99
+      49,
+      77
     ],
     [
-      65,
-      103,
-      147
+      66,
+      94,
+      134
     ],
     [
-      103,
+      114,
       150,
-      186
+      180
     ],
     [
-      222,
-      232,
-      239
+      255,
+      240,
+      206
     ]
   ],
-  "rawSha256": "ee02ed621a0a7d2f639017bbb1504e1382c936436db861da5d889593b9e46f9f",
-  "source": "Original Pet art; no third-party frames reproduced."
+  "rawSha256": "2408e923c05674cde644cae1fafb37f08618defa18576a5aa174667eb92e0d44",
+  "source": "Original native 128px artwork by AIVEXUS Pet; no third-party frame pixels."
 }

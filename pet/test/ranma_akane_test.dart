@@ -20,6 +20,11 @@ void main() {
     expect(spritePresetFrames[13],hasLength(22));
     expect(spritePresetFrames[14],hasLength(22));
     expect(spritePresetFrames[15],hasLength(22));
+    expect(spritePresetSourceSizes.take(12),everyElement(64));
+    expect(spritePresetSourceSizes.skip(12),[128,128,128,128]);
+    for(final frames in spritePresetFrames.skip(12)) {
+      expect(frames.map((frame)=>frame.length),everyElement(128*128));
+    }
     expect(spritePresetFrames[13].first,isNot(spritePresetFrames[15].first));
     expect(spritePresetFrames[12].first,isNot(spritePresetFrames[14].first));
 

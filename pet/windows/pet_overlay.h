@@ -604,15 +604,17 @@ inline void DrawWolf(HDC dc,int id,int offset=0,int scale=96,int yOffset=0,bool 
 }
 inline void DrawSpriteCell(HDC dc,int slot,int frameIndex,int dx=0,int dy=0,bool flip=false,int cropRight=64,int width=96,int height=96){
   const char* data=spritePresetFrames[slot][frameIndex];
+  const int source=spritePresetSourceSizes[slot];
+  const int sourceCrop=(cropRight<0?0:cropRight>64?64:cropRight)*source/64;
   HBRUSH brushes[16]{};
   for(int i=1;i<16;++i)brushes[i]=CreateSolidBrush(spritePresetColors[slot][i]);
-  for(int yy=0;yy<64;++yy)for(int xx=0;xx<cropRight;){
-    const char c=data[yy*64+xx];
+  for(int yy=0;yy<source;++yy)for(int xx=0;xx<sourceCrop;){
+    const char c=data[yy*source+xx];
     int end=xx+1;
-    while(end<cropRight&&data[yy*64+end]==c)++end;
+    while(end<sourceCrop&&data[yy*source+end]==c)++end;
     if(c!='0'){
       const int index=c<='9'?c-'0':c-'a'+10;
-      RECT r{dx+(!flip?xx:64-end)*width/64,dy+yy*height/64,dx+(!flip?end:64-xx)*width/64,dy+(yy+1)*height/64};
+      RECT r{dx+(!flip?xx:source-end)*width/source,dy+yy*height/source,dx+(!flip?end:source-xx)*width/source,dy+(yy+1)*height/source};
       FillRect(dc,&r,brushes[index]);
     }
     xx=end;
