@@ -18,13 +18,15 @@ int spritePresetFrame(int slot, PetAction action, double elapsedMs) {
 void drawSpritePreset(Canvas canvas, int slot, PetAction action, double elapsedMs, {int? frameOverride, int cropRight = 64}) {
   final frame = spritePresetFrames[slot][frameOverride ?? spritePresetFrame(slot, action, elapsedMs)];
   final palette = spritePresetColors[slot];
-  const pixel = 96 / 64;
+  final source = spritePresetSourceSizes[slot];
+  final sourceCrop = (cropRight.clamp(0, 64) * source / 64).round();
+  final pixel = 96 / source;
   final paint = Paint()..isAntiAlias = false;
-  for (var y = 0; y < 64; y++) {
-    for (var x = 0; x < cropRight;) {
-      final code = frame.codeUnitAt(y * 64 + x);
+  for (var y = 0; y < source; y++) {
+    for (var x = 0; x < sourceCrop;) {
+      final code = frame.codeUnitAt(y * source + x);
       var end = x + 1;
-      while (end < cropRight && frame.codeUnitAt(y * 64 + end) == code) {
+      while (end < sourceCrop && frame.codeUnitAt(y * source + end) == code) {
         end++;
       }
       if (code != 48) {
