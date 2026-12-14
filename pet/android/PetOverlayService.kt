@@ -659,8 +659,10 @@ class PetOverlayService : Service() {
     private var duoTick = -1
     private val stageLuffy get() = custom && kind==33 &&
         luffyScene in SpritePresetData.luffyStages.indices && SpritePresetData.luffyStages[luffyScene].isNotEmpty()
+    private var shampooScene = false
+    private var shampooNext = false
     private val isRanmaPair get() = custom && kind in 36..37
-    private val stageLength get() = if(isRanmaPair) SpritePresetData.ranmaAkaneTrack.size*3 else if(kind==35) (if(zoroTree) ZoroTreeData.track.size else SpritePresetData.zoroLostTrack.size)*3 else if(isChopperMonster) SpritePresetData.chopperTransformBeats[chopperSceneIndex].size*3 else if(kind==34) SpritePresetData.chopperSceneFrames.size*3 else if(stageLuffy) SpritePresetData.luffyStages[luffyScene].size*3 else if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
+    private val stageLength get() = if(isRanmaPair) (if(shampooScene) SpritePresetData.shampooRamenTrack.size else SpritePresetData.ranmaAkaneTrack.size)*3 else if(kind==35) (if(zoroTree) ZoroTreeData.track.size else SpritePresetData.zoroLostTrack.size)*3 else if(isChopperMonster) SpritePresetData.chopperTransformBeats[chopperSceneIndex].size*3 else if(kind==34) SpritePresetData.chopperSceneFrames.size*3 else if(stageLuffy) SpritePresetData.luffyStages[luffyScene].size*3 else if(stageMiku) SpritePresetData.mikuNoteTrack.size else SpritePresetData.lamuAtaruDuoTrack.size
     private var duoHomeX = 0
     private var duoHomeY = 0
     private fun startDuo(p: WindowManager.LayoutParams) {
@@ -800,6 +802,28 @@ class PetOverlayService : Service() {
                 canvas.drawLine(x+2,y,x+2,y-9,paint);canvas.drawLine(x+2,y-9,x+7,y-7,paint)
                 paint.strokeWidth=old
             }
+            return
+        }
+        if(isRanmaPair && shampooScene){
+            val row=SpritePresetData.shampooRamenTrack[duoTick/3]
+            fun actor(slot:Int,pose:Int,x:Int,flip:Boolean=false){
+                canvas.save()
+                canvas.translate(x.toFloat()+(if(flip)96f else 0f),0f)
+                if(flip)canvas.scale(-1f,1f)
+                drawSpriteCell(canvas,paint,slot,pose)
+                canvas.restore()
+            }
+            if(row[5]>=0)actor(16,row[6],row[5])
+            actor(12,row[1],row[0])
+            actor(13,row[3],row[2],row[4]==1)
+            val aa=paint.isAntiAlias
+            paint.isAntiAlias=false
+            for(i in 7 until row.size step 5){
+                paint.color=Color.BLACK or row[i+4]
+                canvas.drawRect(row[i].toFloat(),row[i+1].toFloat(),
+                    (row[i]+row[i+2]).toFloat(),(row[i+1]+row[i+3]).toFloat(),paint)
+            }
+            paint.isAntiAlias=aa
             return
         }
         if(isRanmaPair){
@@ -973,6 +997,8 @@ class PetOverlayService : Service() {
                                     chopperMonster=chopperSceneIndex<count
                                     chopperNextScene=(chopperNextScene+1)%(count+1)
                                 }
+                                shampooScene=isRanmaPair && shampooNext
+                                if(isRanmaPair)shampooNext=!shampooNext
                                 try { startDuo(p) } catch (_: IllegalArgumentException) { stopSelf(); return }
                             }
                             v.invalidate()
@@ -1124,6 +1150,7 @@ class PetOverlayService : Service() {
             restTicks=when(initialScene){0->100;3,8->90;28,34->240;35->if(style=="chibi")240 else 200;in 13..33->150;in 5..12->65;else->45};walkTicks=0;paused=false
             if(initialScene==3)playJumpEffect(true)
         }
+        if(initialDuo)shampooScene=false
         if (pet != null) { paused=false;dragging=false;if(initialDuo)params?.let{startDuo(it)};handler.removeCallbacks(frame);handler.post(frame);pet?.invalidate(); return START_NOT_STICKY }
         window = getSystemService(WINDOW_SERVICE) as WindowManager
         val p = WindowManager.LayoutParams(size,size,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,

@@ -7,12 +7,14 @@ import zlib
 
 if __package__:
     from .ranma_akane_scene import ranma_akane_track
+    from .shampoo_ramen import track as shampoo_ramen_track
     from .zoro_tree import zoro_tree_track
     from .luffy_gear5_scenes import gear5_stage, GEAR5_SLOT
     from .luffy_gear234_scenes import gear234_stage, GEAR234_SLOTS, AMBIENT_ORDER
     from .chopper_transform import PALETTE as MONSTER_PALETTE, TRANSFORM_BEATS, transformation_frames
 else:
     from ranma_akane_scene import ranma_akane_track
+    from shampoo_ramen import track as shampoo_ramen_track
     from zoro_tree import zoro_tree_track
     from luffy_gear5_scenes import gear5_stage, GEAR5_SLOT
     from luffy_gear234_scenes import gear234_stage, GEAR234_SLOTS, AMBIENT_ORDER
@@ -36,6 +38,7 @@ PRESETS = {
     "akane": ((0,1,0,2), (4,3,6,5), (7,8,10,9,11), (18,13,15,21)),
     "ranmaGirl": ((0,1,0,2), (3,4,5,6), (7,8,9,10,11), (12,15,18,21)),
     "akaneGi": ((0,1,0,2), (4,3,6,5), (7,8,10,9,11), (18,13,15,21)),
+    "shampooCameo": ((10,), (0,1,2,3), (6,7), (10,11,12)),
 }
 LUFFY_STAGE_SLOTS = (3,3,3,*(GEAR5_SLOT,)*4,*GEAR234_SLOTS)
 # A unique action per elf, driven by one shared beat track on both overlays:
@@ -336,7 +339,9 @@ def generate_sprite_presets(root, out, kotlin_dir):
     duo = lamu_ataru_duo_track()
     d += "const lamuAtaruDuoTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in duo) + "];\n"
     pair = ranma_akane_track()
+    ramen = shampoo_ramen_track()
     d += "const ranmaAkaneTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in pair) + "];\n"
+    d += "const shampooRamenTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in ramen) + "];\n"
     note = miku_note_track()
     d += "const mikuNoteTrack = <List<int>>[" + ",".join("["+ids(row)+"]" for row in note) + "];\n"
     (out / "lib/sprite_preset_data.dart").write_text(d, encoding="utf-8")
@@ -366,6 +371,7 @@ def generate_sprite_presets(root, out, kotlin_dir):
     k += "val lamuSparkBolts = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in LAMU_SPARKS) + ")\n}\n"
     k = k[:-2] + "val lamuAtaruDuoTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in duo) + ")\n}\n"
     k = k[:-2] + "val ranmaAkaneTrack: Array<IntArray> = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in pair) + ")\n"
+    k += "val shampooRamenTrack: Array<IntArray> = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in ramen) + ")\n"
     k += "val mikuNoteTrack = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in note) + ")\n}\n"
     z = banner + "package com.aivexus.aivexus_pet\ninternal object ZoroTreeData {\n"
     z += "val track = arrayOf(" + ",".join("intArrayOf("+ids(row)+")" for row in zoro_tree) + ")\n}\n"
@@ -411,6 +417,8 @@ def generate_sprite_presets(root, out, kotlin_dir):
     w = w[:-2] + "inline constexpr int lamuAtaruDuoTrack[][7] = {" + ",".join("{"+ids(row)+"}" for row in duo) + "};\n}\n"
     pair_width = max(map(len,pair))+1
     w = w[:-2] + f"inline constexpr int ranmaAkaneTrack[][{pair_width}] = {{" + ",".join("{"+ids((*row,-1))+"}" for row in pair) + "};\n"
+    width = max(len(row) for row in ramen)+1
+    w += f"inline constexpr int shampooRamenTrack[][{width}] = {{" + ",".join("{"+ids((*row,-1))+"}" for row in ramen) + "};\n"
     w += "inline constexpr int mikuNoteTrack[][5] = {" + ",".join("{"+ids(row)+"}" for row in note) + "};\n}\n"
     size = max(map(len,zoro_tree))+1
     w = w[:-2] + f"inline constexpr int zoroTreeTrack[][{size}] = {{" + ",".join("{"+ids((*row,-1))+"}" for row in zoro_tree) + "};\n}\n"
