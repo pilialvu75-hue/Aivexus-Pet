@@ -1,0 +1,94 @@
+{
+  "character": "gorjuss",
+  "frameWidth": 64,
+  "frameHeight": 64,
+  "columnCount": 8,
+  "frameCount": 22,
+  "facing": "right",
+  "encoding": "4bpp high nibble first / row-major",
+  "transparentIndex": 0,
+  "drawnPoseCount": 19,
+  "palette": [
+    [
+      0,
+      0,
+      0
+    ],
+    [
+      24,
+      19,
+      32
+    ],
+    [
+      40,
+      32,
+      46
+    ],
+    [
+      58,
+      44,
+      59
+    ],
+    [
+      102,
+      67,
+      82
+    ],
+    [
+      239,
+      201,
+      174
+    ],
+    [
+      204,
+      144,
+      132
+    ],
+    [
+      247,
+      223,
+      199
+    ],
+    [
+      84,
+      45,
+      73
+    ],
+    [
+      129,
+      63,
+      101
+    ],
+    [
+      169,
+      87,
+      125
+    ],
+    [
+      206,
+      118,
+      153
+    ],
+    [
+      240,
+      217,
+      193
+    ],
+    [
+      60,
+      51,
+      66
+    ],
+    [
+      215,
+      155,
+      83
+    ],
+    [
+      243,
+      191,
+      107
+    ]
+  ],
+  "rawSha256": "d2abfb5354326545f1eeaa0000d8b6f0f7a3d1bd3ce7d7f7a6d3a08cea1e16c9"
+}

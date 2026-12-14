@@ -445,7 +445,7 @@ inline void ReadAvatar(){
   auto rgb=[](uint32_t v){return RGB((v>>16)&255,(v>>8)&255,v&255);};
   skin=rgb(a);hair=rgb(b);outfit=rgb(c);style=d;custom=true;
   int fw=16,es=9,hl=0;if(input>>fw>>es>>hl){faceWidth=std::clamp(fw,13,20);eyeSpacing=std::clamp(es,7,12);hairLength=std::clamp(hl,0,2);}else{faceWidth=16;eyeSpacing=9;hairLength=0;}
-  int k=0;kind=(input>>k)?std::clamp(k,0,37):0;
+  int k=0;kind=(input>>k)?std::clamp(k,0,38):0;
   if(kind!=previousKind&&(IsElfKind(kind)||IsElfKind(previousKind))){
     restTicks=0;routine=0;walkTicks=0;spriteTicks=0;
   }
@@ -623,7 +623,7 @@ inline void DrawSpriteCell(HDC dc,int slot,int frameIndex,int dx=0,int dy=0,bool
   for(int i=1;i<16;++i)DeleteObject(brushes[i]);
 }
 inline void DrawSpritePreset(HDC dc) {
-  const int slot=IsElfSprite()?kind-17+6:IsRanmaPair()?kind-36+12:kind-30;
+  const int slot=IsElfSprite()?kind-17+6:IsRanmaPair()?kind-36+12:kind==38?gorjussPresetSlot:kind-30;
   const int mode=dragging||jumping?2:restTicks?(routine==0?0:3):1;
   const auto& sequence=spritePresetMoves[slot][mode];
   int length=0;

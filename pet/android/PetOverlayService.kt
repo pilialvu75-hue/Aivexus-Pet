@@ -890,11 +890,11 @@ class PetOverlayService : Service() {
         ambientStageDelay=kotlin.random.Random.nextInt(limits[interval],limits[interval+1]+1)
     }
     private val isElfSprite get() = custom && kind in 17..18
-    private val isSpritePreset get() = isElfSprite || (custom && kind in 30..37)
+    private val isSpritePreset get() = isElfSprite || (custom && kind in 30..38)
     private val elfSceneTicks get() = SpritePresetData.elfSceneFrames.size*3
     private val elfSceneRoutine = 24
     private fun drawSpritePreset(canvas: Canvas, paint: Paint) {
-        val slot=if(isElfSprite) kind-17+6 else if(isRanmaPair) kind-36+12 else kind-30
+        val slot=if(isElfSprite) kind-17+6 else if(isRanmaPair) kind-36+12 else if(kind==38) SpritePresetData.gorjussPresetSlot else kind-30
         val mode=when { dragging || jumping -> 2; restTicks>0 && routine!=0 -> 3; restTicks>0 -> 0; else -> 1 }
         val sequence=SpritePresetData.moves[slot][mode]
         val index=when {
@@ -1121,7 +1121,7 @@ class PetOverlayService : Service() {
         faceWidth=(intent?.getIntExtra("faceWidth",16) ?: 16).coerceIn(13,20)
         eyeSpacing=(intent?.getIntExtra("eyeSpacing",9) ?: 9).coerceIn(7,12)
         hairLength=(intent?.getIntExtra("hairLength",0) ?: 0).coerceIn(0,2)
-        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,37)
+        kind=(intent?.getIntExtra("kind",0) ?: 0).coerceIn(0,38)
         luffyScene=if(isSpritePreset && kind==33) (intent?.getIntExtra("luffyScene",-1) ?: -1).takeIf { it in SpritePresetData.luffyScenes.indices } ?: -1 else -1
         luffyBeat=0
         if(luffyScene>=0)luffyLastScene=luffyScene else if(kind!=33)luffyLastScene=-1
