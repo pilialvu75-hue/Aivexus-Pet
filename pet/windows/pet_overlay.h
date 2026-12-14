@@ -59,6 +59,7 @@ inline int lamuFlight = -1, lamuDelay = 350, lamuReleaseHeight = 0, lamuSpark = 
 inline int luffyScene = -1, luffyBeat = 0, ambientStageDelay = 0, luffyLastScene = -1;
 inline int64_t lastLuffyRequest = 0;
 inline int64_t lastDuoRequest = 0;
+inline bool shampooScene=false,shampooNext=false;
 inline int duoTick = -1, duoHomeX = 0, duoHomeY = 0;
 inline bool duoStage = false, stageMiku = false, chopperMonster = false;
 inline int chopperNextScene = 0, chopperSceneIndex = 0;
@@ -467,7 +468,7 @@ inline void ReadAvatar(){
     int64_t when=0;
     const auto now=std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
     if((request>>when)&&when>lastDuoRequest&&when<=now&&when>=now-5000){
-      lastDuoRequest=when;paused=false;StartLiveStage(miku);
+      lastDuoRequest=when;paused=false;shampooScene=false;StartLiveStage(miku);
     }
   }else if(kind!=34&&kind!=35&&!StageLuffy())duoTick=-1;
   if(kind==0){hasPortrait=true;for(auto& v:portrait){if(!(input>>v)||v>0xffffff){hasPortrait=false;break;}}}
@@ -604,15 +605,17 @@ inline void DrawWolf(HDC dc,int id,int offset=0,int scale=96,int yOffset=0,bool 
 }
 inline void DrawSpriteCell(HDC dc,int slot,int frameIndex,int dx=0,int dy=0,bool flip=false,int cropRight=64,int width=96,int height=96){
   const char* data=spritePresetFrames[slot][frameIndex];
+  const int source=spritePresetSourceSizes[slot];
+  const int sourceCrop=(cropRight<0?0:cropRight>64?64:cropRight)*source/64;
   HBRUSH brushes[16]{};
   for(int i=1;i<16;++i)brushes[i]=CreateSolidBrush(spritePresetColors[slot][i]);
-  for(int yy=0;yy<64;++yy)for(int xx=0;xx<cropRight;){
-    const char c=data[yy*64+xx];
+  for(int yy=0;yy<source;++yy)for(int xx=0;xx<sourceCrop;){
+    const char c=data[yy*source+xx];
     int end=xx+1;
-    while(end<cropRight&&data[yy*64+end]==c)++end;
+    while(end<sourceCrop&&data[yy*source+end]==c)++end;
     if(c!='0'){
       const int index=c<='9'?c-'0':c-'a'+10;
-      RECT r{dx+(!flip?xx:64-end)*width/64,dy+yy*height/64,dx+(!flip?end:64-xx)*width/64,dy+(yy+1)*height/64};
+      RECT r{dx+(!flip?xx:source-end)*width/source,dy+yy*height/source,dx+(!flip?end:source-xx)*width/source,dy+(yy+1)*height/source};
       FillRect(dc,&r,brushes[index]);
     }
     xx=end;
@@ -735,6 +738,17 @@ inline void DrawDuo(HWND h,int stageWidth){
     }
     if(gear) DrawSpriteCell(dc,luffyStageSlots[luffyScene],row[1],row[0],row[3],false,64,row[4],row[5]);
     else DrawSpriteCell(dc,3,row[1],row[0],0,false,row[2]);
+  }else if(IsRanmaPair()&&shampooScene){
+    const auto& row=shampooRamenTrack[duoTick/3];
+    if(row[5]>=0)DrawSpriteCell(dc,16,row[6],row[5]);
+    DrawSpriteCell(dc,12,row[1],row[0]);
+    DrawSpriteCell(dc,13,row[3],row[2],0,row[4]==1);
+    for(size_t i=7;i+4<std::size(row)&&row[i]>=0;i+=5){
+      const int rgb=row[i+4];
+      HBRUSH ink=CreateSolidBrush(RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255));
+      RECT box{row[i],row[i+1],row[i]+row[i+2],row[i+1]+row[i+3]};
+      FillRect(dc,&box,ink);DeleteObject(ink);
+    }
   }else if(IsRanmaPair()){
     const auto& row=ranmaAkaneTrack[duoTick/3];
     DrawSpriteCell(dc,row[3],row[2],row[0],row[1],false);
@@ -1033,6 +1047,8 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
               chopperMonster=chopperSceneIndex<count;
               chopperNextScene=(chopperNextScene+1)%(count+1);
             }
+            shampooScene=IsRanmaPair()&&shampooNext;
+            if(IsRanmaPair())shampooNext=!shampooNext;
             StartLiveStage(kind==32);
           }else if(x+size*2<=work.right||work.right-work.left<size*2){
             const auto orderBegin=std::begin(luffyAmbientOrder), orderEnd=std::end(luffyAmbientOrder);
@@ -1057,7 +1073,7 @@ inline LRESULT CALLBACK Proc(HWND h,UINT msg,WPARAM wp,LPARAM lp) {
         SetWindowPos(h,HWND_TOPMOST,x,y,sw,sh,SWP_NOACTIVATE);
         if(giant)DrawChopperTransform(h,sw,sh);else DrawDuo(h,sw);
         const auto limit=kind==35?(zoroTree?std::size(zoroTreeTrack):std::size(zoroLostTrack))*3:giant?std::size(chopperTransformBeats[0])*3:kind==34?std::size(chopperSceneFrames)*3:
-          StageLuffy()?luffyStageLengths[luffyScene]*3:IsRanmaPair()?std::size(ranmaAkaneTrack)*3:stageMiku?std::size(mikuNoteTrack):std::size(lamuAtaruDuoTrack);
+          StageLuffy()?luffyStageLengths[luffyScene]*3:IsRanmaPair()?(shampooScene?std::size(shampooRamenTrack):std::size(ranmaAkaneTrack))*3:stageMiku?std::size(mikuNoteTrack):std::size(lamuAtaruDuoTrack);
         if(++duoTick>=static_cast<int>(limit)){EndDuo(h);Draw(h);}
         return 0;
       }

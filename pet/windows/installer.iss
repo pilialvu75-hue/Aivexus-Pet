@@ -1,7 +1,10 @@
+#ifndef APP_VERSION
+#define APP_VERSION "0.1.0-preview"
+#endif
 [Setup]
 AppId=AIVEXUS.Pet
 AppName=AIVEXUS Pet
-AppVersion=0.1.0-preview
+AppVersion={#APP_VERSION}
 DefaultDirName={localappdata}\Programs\AIVEXUS Pet
 DefaultGroupName=AIVEXUS Pet
 PrivilegesRequired=lowest
