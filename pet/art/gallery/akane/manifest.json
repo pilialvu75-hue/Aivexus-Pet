@@ -1,10 +1,12 @@
 {
   "character": "akane",
-  "frameWidth": 64,
-  "frameHeight": 64,
+  "frameWidth": 128,
+  "frameHeight": 128,
   "columnCount": 8,
   "frameCount": 22,
   "facing": "right",
+  "encoding": "4bpp high nibble first / row-major",
+  "transparentIndex": 0,
   "palette": [
     [
       0,
@@ -12,81 +14,81 @@
       0
     ],
     [
-      37,
+      27,
+      27,
+      56
+    ],
+    [
       32,
-      57
-    ],
-    [
-      55,
-      53,
-      79
-    ],
-    [
-      85,
-      86,
-      117
-    ],
-    [
-      173,
-      100,
+      51,
       85
     ],
     [
-      239,
-      173,
+      49,
+      88,
+      128
+    ],
+    [
+      96,
+      148,
+      186
+    ],
+    [
+      166,
+      67,
+      85
+    ],
+    [
+      208,
+      124,
+      102
+    ],
+    [
+      244,
+      177,
       132
     ],
     [
       255,
-      215,
-      165
+      218,
+      173
+    ],
+    [
+      55,
+      88,
+      126
+    ],
+    [
+      112,
+      154,
+      202
+    ],
+    [
+      154,
+      188,
+      229
+    ],
+    [
+      169,
+      181,
+      209
+    ],
+    [
+      208,
+      221,
+      238
+    ],
+    [
+      240,
+      243,
+      246
     ],
     [
       255,
-      241,
-      210
-    ],
-    [
-      134,
-      50,
-      72
-    ],
-    [
-      190,
-      55,
-      75
-    ],
-    [
-      245,
-      101,
-      101
-    ],
-    [
-      143,
-      93,
-      71
-    ],
-    [
-      36,
-      63,
-      99
-    ],
-    [
-      65,
-      103,
-      147
-    ],
-    [
-      103,
-      150,
-      186
-    ],
-    [
-      222,
-      232,
-      239
+      249,
+      238
     ]
   ],
-  "rawSha256": "432579b5e831c6aaf03cb39b0cf2d0b71de75a86affbf703abceed0edd7251f3",
-  "source": "Original Pet art; no third-party frames reproduced."
+  "rawSha256": "ae243e0bec2b4d72e0aed311840f2de52d061e7c33d14af53ab1529a3395f326",
+  "source": "Original native 128px artwork by AIVEXUS Pet; no third-party frame pixels."
 }

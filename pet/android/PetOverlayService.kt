@@ -902,13 +902,15 @@ class PetOverlayService : Service() {
         val colors=SpritePresetData.colors[slot]
         val aa=paint.isAntiAlias
         paint.isAntiAlias=false
-        val step=96f/64
-        for(y in 0 until 64) {
+        val source=SpritePresetData.sourceSizes[slot]
+        val sourceCrop=cropRight.coerceIn(0,64)*source/64
+        val step=96f/source
+        for(y in 0 until source) {
             var x=0
-            while(x<cropRight) {
-                val code=data[y*64+x]
+            while(x<sourceCrop) {
+                val code=data[y*source+x]
                 var end=x+1
-                while(end<cropRight && data[y*64+end]==code)end++
+                while(end<sourceCrop && data[y*source+end]==code)end++
                 if(code!='0'){
                     paint.color=colors[code.digitToInt(16)]
                     canvas.drawRect(x*step,y*step,end*step,(y+1)*step,paint)
